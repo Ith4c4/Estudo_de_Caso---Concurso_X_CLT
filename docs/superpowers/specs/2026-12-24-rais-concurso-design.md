@@ -1,7 +1,7 @@
 # Desenho: "Passar em concurso é ficar bem de vida?"
 
 ## Objetivo
-Aprender Databricks na prática e ter um projeto de portfólio, respondendo se o servidor ganha mais e fica mais tempo no emprego que o celetista privado de mesma escolaridade.
+Aprender Databricks na prática e ter um projeto de portfólio, respondendo se o servidor ganha mais e está há mais tempo no emprego atual que o celetista privado de mesma escolaridade.
 
 ## Fora do escopo
 - Provar causa (que o concurso é o que aumenta o salário).
@@ -22,9 +22,9 @@ Aprender Databricks na prática e ter um projeto de portfólio, respondendo se o
 **Escolhida:** as três em sequência (A → B → C). A fase A é construída com ano e UF como parâmetros, para a B ser carga de mais dados. Cada fase termina publicável. Só a A é planejada agora.
 
 ## Como a fase A funciona
-1. **Coleta (local, Python):** baixar o arquivo da RAIS que contém o RJ, filtrar UF e colunas necessárias, gravar Parquet.
+1. **Coleta (local, Python):** baixar o arquivo da RAIS que contém o RJ, filtrar apenas UF e colunas, gravar Parquet. As colunas incluem idade ou faixa etária: não é usada na fase A, evita refazer a coleta.
 2. **Envio:** copiar o Parquet para um volume do Unity Catalog pelo Databricks CLI.
-3. **Pipeline (Lakeflow Spark Declarative Pipelines):** bronze (como chegou), silver (tipos, códigos traduzidos, grupos definidos no CONTEXT.md), gold (mediana de salário e de tempo de emprego por grupo, esfera e escolaridade, com contagem de vínculos).
+3. **Pipeline (Lakeflow Spark Declarative Pipelines):** bronze (como chegou), silver (tipos, códigos traduzidos, grupos definidos no CONTEXT.md, filtros de vínculo ativo em 31/12 e de servidor efetivo, com a contagem do que saiu em cada um), gold (mediana de salário mensal, de salário por hora contratada e de tempo de emprego por grupo, esfera e escolaridade, com contagem de vínculos).
 4. **Qualidade:** regras no pipeline para código desconhecido, salário zerado ou negativo e campo obrigatório vazio, com contagem do que foi descartado.
 5. **Dashboard AI/BI:** resposta principal no topo, recortes por esfera e escolaridade, limitações visíveis.
 6. **Versionamento:** pipeline e dashboard descritos em Declarative Automation Bundle no repositório.
@@ -33,6 +33,13 @@ Aprender Databricks na prática e ter um projeto de portfólio, respondendo se o
 - Do arquivo baixado ao dashboard seguindo só o README.
 - Contagem de vínculos do RJ conferida contra um número oficial do mesmo ano.
 - As três perguntas do README respondidas, com o n de cada grupo.
+
+## Decisões (aprovadas em 2026-12-24)
+- **Servidor:** só estatutário efetivo. Comissionados e militares à parte.
+- **Vínculos:** ativos em 31/12. O tempo de emprego é medido até essa data.
+- **Jornada:** salário mensal como principal, mais uma visão por hora contratada.
+- **Salário:** média do ano.
+- **Condição de parada:** se o dicionário oficial não permitir separar efetivos, comissionados e militares, ou não tiver a média do ano, parar e apresentar as opções.
 
 ## A confirmar no plano
 - Último ano disponível e definitivo da RAIS (indício de 2025, ainda não conferido na fonte).

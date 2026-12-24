@@ -1,13 +1,13 @@
 # Passar em concurso é ficar bem de vida?
 
-Estudo com os microdados públicos da RAIS comparando salário e tempo no emprego de servidores e de trabalhadores de carteira assinada com a mesma escolaridade. Projeto de aprendizado em Databricks.
+Estudo com os microdados públicos da RAIS comparando salário e tempo no emprego atual de servidores efetivos e de trabalhadores de carteira assinada com a mesma escolaridade. Projeto de aprendizado em Databricks.
 
 **Status:** fase A em planejamento. Ainda não há resultados.
 
 ## Perguntas
 1. O salário mediano do servidor é maior que o do celetista privado com a mesma escolaridade?
 2. Quanto isso muda entre município, estado e União?
-3. Quem é servidor fica mais tempo no emprego?
+3. Quem é servidor está há mais tempo no emprego atual?
 
 ## Fases
 | Fase | Entrega |
@@ -25,6 +25,8 @@ Será preenchido quando a fase A estiver funcionando.
 ## Limitações
 - A RAIS não diz quem passou em concurso. O vínculo estatutário é usado como aproximação.
 - Cada linha é um vínculo, não uma pessoa.
+- Entram os vínculos ativos em 31/12: o tempo de emprego é o tempo até essa data, não a duração total.
+- A comparação mostra a diferença entre grupos, não o efeito de passar em concurso.
 - Só cobre o emprego formal.
 
 Os dados não são versionados neste repositório.
