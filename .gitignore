@@ -1,0 +1,14 @@
+# dados nunca vao pro GitHub
+dados/
+*.7z
+*.txt
+*.csv
+*.parquet
+!requirements.txt
+
+# credenciais
+.env
+.databrickscfg
+
+__pycache__/
+.databricks/
