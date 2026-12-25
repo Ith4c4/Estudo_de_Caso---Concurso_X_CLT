@@ -39,7 +39,16 @@ Descompactado, o arquivo do RJ, MG e ES tem 5,0 GB (medido com `7z t`), mas **n�
 ## Regras de classificação
 Um só arquivo, `src/pipeline/regras.py`, guarda as expressões SQL. Elas rodam no DuckDB (PC) e no Spark (pipeline), para as duas pontas nunca divergirem.
 
-Nomes internos: `municipio`, `tipo_vinculo`, `natureza`, `cbo`, `escolaridade`, `rem_media`, `horas`, `tempo_meses`, `ativo_3112`, `idade`. A ligação com os nomes reais sai da tarefa 2.
+Nomes internos: `municipio`, `tipo_vinculo`, `natureza`, `cbo`, `escolaridade`, `rem_media`, `horas`, `tempo_meses`, `ativo_3112`, `idade`, `vinculo_abandonado`, `categoria`. A ligação com os nomes reais está em `src/ingestao/colunas.py`.
+
+**Vínculos analisados** (tarefas 5, 6, 7 e 9 usam o mesmo filtro):
+
+| Regra | Expressão | O que conta quando falha |
+|---|---|---|
+| `ATIVO` | `ativo_3112 = '1'` | inativos |
+| `NAO_ABANDONADO` | `ativo_3112 <> '1' OR vinculo_abandonado = '0'` | ativos abandonados |
+
+A `categoria` serve só para conferir os militares; o grupo é definido pela CBO.
 
 **Grupo** (vale a primeira regra que bater):
 
@@ -68,7 +77,7 @@ CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` 
 | `nao_classificado` | todo o resto: 1198, 1210, 1228, as estatais (2011, 2038) e códigos desconhecidos |
 
 **Medidas:**
-- Os números chegam como texto: converter com `try_cast(replace(coluna, ',', '.') AS DOUBLE)` (o separador é conferido na tarefa 2).
+- Os números chegam como texto, com ponto decimal (`.00` é zero): converter com `try_cast(coluna AS DOUBLE)`.
 - `salario` = `rem_media` quando maior que zero; senão, vazio. A linha **não** é descartada.
 - `salario_hora` = `salario / (horas * 52 / 12)` quando `horas > 0`; senão, vazio.
 - `tempo_meses` entra na mediana mesmo sem salário.
@@ -82,7 +91,7 @@ CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` 
 | Quando | Condição |
 |---|---|
 | Tarefa 2 | falta uma coluna, não há código de CBO do grupo 0, ou há duas versões de escolaridade |
-| Tarefa 5 | a contagem de ativos no RJ difere de 4.871.282 |
+| Tarefa 5 | a contagem de ativos não abandonados no RJ difere de 4.871.282, ou CBO grupo 0 e categorias 307/314 divergem em mais de 1% |
 | Tarefa 6 | mais de 20% sem salário entre os efetivos de alguma esfera |
 
 ## Cuidados que o plano cobre
@@ -91,7 +100,7 @@ CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` 
 | CBO sem o zero inicial (`21105`) | continua militar | tarefa 3 |
 | CBO vazio, `-1` ou `0000-1` | não vira militar | tarefa 3 |
 | Natureza nova ou ignorada | `outros` ou `nao_classificado`, nunca `celetista_privado` | tarefa 3 |
-| Vírgula decimal em salário e tempo | valor lido corretamente | tarefa 3 |
+| Zero escrito `.00` e tempo `.9` | salário vazio; tempo 0,9 | tarefa 3 |
 | Acento no cabeçalho (codificação errada) | o script falha com mensagem, sem gerar Parquet vazio | tarefa 4 |
 
 ---
@@ -124,7 +133,7 @@ CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` 
 
 **Arquivos:** criar `src/pipeline/regras.py` e `tests/test_regras.py`.
 
-**Entrega:** constantes `GRUPO`, `ESFERA`, `SALARIO`, `SALARIO_HORA`, `TEMPO_MESES` (expressões SQL em `str`, usando os nomes internos; `ESFERA` usa a coluna `grupo`) e `GOLD` (a consulta de agregação da tarefa 7).
+**Entrega:** constantes `GRUPO`, `ESFERA`, `SALARIO`, `SALARIO_HORA`, `TEMPO_MESES`, `ESCOLARIDADE`, `ATIVO`, `NAO_ABANDONADO` (expressões SQL em `str`, usando os nomes internos; `ESFERA` usa a coluna `grupo`) e `GOLD` (a consulta de agregação da tarefa 7).
 
 - [ ] Escrever os testes com DuckDB e linhas inventadas, um caso por linha das tabelas acima. Obrigatórios:
   - tipo 30, natureza 1244, CBO `225125` → `servidor`, `municipal`
@@ -134,9 +143,10 @@ CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` 
   - tipo 10, natureza 2062 → `celetista_privado`, `nao_se_aplica`
   - tipo 10, natureza 1210 → `celetista_publico`, `nao_classificado`
   - tipo 10, natureza `-1` → `outros`
-  - `rem_media` `'0,00'` → `salario` vazio
-  - `rem_media` `'4400,00'` e `horas` `'40'` → `salario_hora` 25,38 (duas casas)
-  - `tempo_meses` `'12,5'` → 12.5
+  - `rem_media` `'.00'` → `salario` vazio
+  - `rem_media` `'4400.00'` e `horas` `'40'` → `salario_hora` 25,38 (duas casas)
+  - `tempo_meses` `'12.5'` → 12.5
+  - ativo abandonado falha só em `NAO_ABANDONADO`; inativo falha só em `ATIVO`
 - [ ] Rodar e ver falhar; escrever as expressões; rodar e ver passar.
 
 **Deu certo quando:** `pytest tests/test_regras.py` passa.
@@ -159,16 +169,17 @@ Filtra **só** UF (`municipio` começa com o código) e colunas. Grava tudo como
 **Você vai aprender:** reconciliação, ou seja, conferir o seu número contra uma fonte oficial antes de confiar nele.
 
 - [ ] Rodar o filtro sem limite, gravando em `dados/parquet/completo/ano=2025/`.
-- [ ] Contar `ativo_3112 = '1'` e comparar com **4.871.282** (Tabela 2 oficial da RAIS 2025).
+- [ ] Contar os vínculos que passam em `ATIVO` e `NAO_ABANDONADO` e comparar com **4.871.282** (Tabela 2 oficial da RAIS 2025).
+- [ ] Entre os analisados, cruzar CBO grupo 0 com as categorias 307 e 314: mostrar quantos concordam (os dois) e quantos divergem (só um). Divergência = só um ÷ (pelo menos um). **Parar** se passar de 1%.
 
-**Deu certo quando:** os números são iguais. Se forem diferentes, **parar**, explicar a diferença (candidatos: vínculo abandonado, município ignorado) e só então seguir.
+**Deu certo quando:** os números são iguais. Se forem diferentes, **parar**, explicar a diferença (candidato: município ignorado) e só então seguir.
 
 ## Tarefa 6: salário faltando (antes de gastar cota)
 **Você vai aprender:** como dado ausente pode enviesar um resultado.
 
 **Arquivos:** criar `src/ingestao/sem_salario.py`; registrar o resultado em `docs/analises/salario-faltando.md` (só percentuais e contagens).
 
-- [ ] Entre os ativos, calcular o percentual sem salário por grupo e esfera.
+- [ ] Entre os analisados (`ATIVO` e `NAO_ABANDONADO`), calcular o percentual sem salário por grupo e esfera.
 
 **Deu certo quando:** a tabela está no documento e todo efetivo de cada esfera tem no máximo 20% sem salário. Acima disso, **parar** e mostrar; se o usuário quiser, baixar 2024, conferir o cabeçalho dele e comparar.
 
@@ -179,15 +190,15 @@ Filtra **só** UF (`municipio` começa com o código) e colunas. Grava tudo como
 
 Antes de escrever o código, carregar as skills databricks-dabs e databricks-pipelines.
 
-- [ ] Gerar a amostra com até 200 ativos e 20 inativos por grupo e esfera.
+- [ ] Gerar a amostra com até 200 analisados, 20 inativos e 20 abandonados por grupo e esfera.
 - [ ] Criar o volume e enviar a amostra para `amostra/ano=2025/` com `databricks fs cp`.
 - [ ] `bronze.vinculos`: o Parquet como chegou. A pasta de origem é parâmetro do pipeline.
-- [ ] `silver.vinculos`: regra `expect_or_drop` em `ativo_3112 = '1'`, para o pipeline contar os inativos que saíram; tipos convertidos, escolaridade traduzida, colunas `grupo`, `esfera`, `salario`, `salario_hora`. Regras de qualidade que **contam sem descartar**: salário vazio, grupo `outros`, esfera `nao_classificado`, escolaridade ignorada.
+- [ ] `silver.vinculos`: duas regras `expect_or_drop`, `ATIVO` e `NAO_ABANDONADO`, para o pipeline contar quantos saíram por cada motivo; tipos convertidos, escolaridade traduzida, colunas `grupo`, `esfera`, `salario`, `salario_hora`. Regras de qualidade que **contam sem descartar**: salário vazio, grupo `outros`, esfera `nao_classificado`, escolaridade ignorada.
 - [ ] `gold.indicadores`: `GROUPING SETS` em quatro níveis: `ano, grupo, escolaridade, esfera`; `ano, grupo, escolaridade`; `ano, grupo, esfera`; `ano, grupo`. A coluna agregada vale `todas` (marcada com `GROUPING()`, para não confundir com valor vazio). Medidas: `vinculos`, `com_salario` e medianas exatas (`median`) de `salario`, `salario_hora` e `tempo_meses`. A consulta fica em `regras.py`, como `GOLD`, e é a mesma no PC e no Spark.
 - [ ] No bundle, não usar o modo `development` (ele põe um prefixo nos nomes): os recursos devem começar com `rais_concurso`.
 - [ ] `databricks bundle validate`, `deploy` e `run`, com `--profile free`.
 
-**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos da amostra; a soma de `vinculos` com `esfera = 'todas'` e `escolaridade = 'todas'` = linhas da silver; os grupos `militar` e `servidor` aparecem separados; `conferir.py` mostra que, em cada recorte da gold, as contagens são iguais e as três medianas exatas coincidem (até 2 casas) entre o DuckDB no PC e o Databricks, sobre a mesma amostra. Nada de `percentile_approx` ou `approx_quantile`.
+**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos + abandonados da amostra, e cada motivo bate com o PC; a soma de `vinculos` com `esfera = 'todas'` e `escolaridade = 'todas'` = linhas da silver; os grupos `militar` e `servidor` aparecem separados; `conferir.py` mostra que, em cada recorte da gold, as contagens são iguais e as três medianas exatas coincidem (até 2 casas) entre o DuckDB no PC e o Databricks, sobre a mesma amostra. Nada de `percentile_approx` ou `approx_quantile`.
 
 ## Tarefa 8: dashboard com a amostra
 **Você vai aprender:** como um dashboard AI/BI lê a camada gold.
@@ -204,7 +215,7 @@ Antes de escrever o código, carregar as skills databricks-dabs e databricks-pip
 
 - [ ] Enviar o Parquet completo para `completo/ano=2025/`, mudar o parâmetro de origem e rodar o pipeline uma vez.
 
-**Deu certo quando:** linhas ativas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5); os percentuais sem salário batem com a tarefa 6; `conferir.py` mostra contagens iguais e medianas exatas de salário, salário por hora e tempo coincidentes (até 2 casas) entre o PC e o Databricks.
+**Deu certo quando:** linhas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5) e os descartes por motivo batem com o PC; os percentuais sem salário batem com a tarefa 6; `conferir.py` mostra contagens iguais e medianas exatas de salário, salário por hora e tempo coincidentes (até 2 casas) entre o PC e o Databricks.
 
 ## Tarefa 10: respostas e README
 **Você vai aprender:** a apresentar um resultado com os limites dele.
@@ -220,4 +231,4 @@ Antes de escrever o código, carregar as skills databricks-dabs e databricks-pip
 - Nota técnica, tabelas e sumário: https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/rais/rais-2025/rais-2025
 - Natureza jurídica: conferida no PDF oficial da CONCLA 2021, com ajuda do Claude, em 2026-12-24: https://concla.ibge.gov.br/images/concla/documentacao/CONCLA-TNJ2021-EstruturaDetalhada.pdf
 
-**Não confirmado:** se 2025 é chamado oficialmente de "definitivo"; os nomes reais das colunas (tarefa 2).
+**Não confirmado:** se 2025 é chamado oficialmente de "definitivo"; se a coluna de escolaridade do arquivo é a original ou a tratada.

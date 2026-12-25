@@ -9,7 +9,8 @@
 - **Escolaridade:** grau de instrução informado na RAIS. Comparações sempre dentro do mesmo grau.
 - **Salário:** remuneração mensal média do ano de cada vínculo. Entre vínculos, usar a mediana. A visão principal é mensal; há uma segunda visão por hora contratada.
 - **Tempo de emprego:** há quanto tempo a pessoa está no emprego em 31/12 (não é a duração total do vínculo). Aproximação para "estabilidade".
-- **Vínculos analisados:** os ativos em 31/12.
+- **Vínculos analisados:** os ativos em 31/12 e não abandonados.
+- **Vínculo abandonado:** pela nota técnica da RAIS 2025 (seção 16), o que atende a todos estes critérios: sem desligamento formal no eSocial; sem remuneração informada no ano-base inteiro; e CNPJ do estabelecimento em situação "diferente de ativa" na Receita Federal. Fica fora do estoque oficial.
 - **Bronze / silver / gold:** dado bruto / limpo e padronizado / agregado para análise.
 
 ## Organização no Databricks

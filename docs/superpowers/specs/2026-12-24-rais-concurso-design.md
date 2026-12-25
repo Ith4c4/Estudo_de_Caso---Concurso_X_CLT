@@ -25,7 +25,7 @@ Aprender Databricks na prática e ter um projeto de portfólio, respondendo se o
 ## Como a fase A funciona
 1. **Coleta (local, Python):** baixar o arquivo da RAIS que contém o RJ, filtrar apenas UF e colunas, gravar Parquet. As colunas incluem idade ou faixa etária: não é usada na fase A, evita refazer a coleta.
 2. **Envio:** copiar o Parquet para um volume do Unity Catalog pelo Databricks CLI.
-3. **Pipeline (Lakeflow Spark Declarative Pipelines):** bronze (como chegou), silver (tipos, códigos traduzidos, grupos definidos no CONTEXT.md, filtros de vínculo ativo em 31/12 e de servidor efetivo, com a contagem do que saiu em cada um), gold (mediana de salário mensal, de salário por hora contratada e de tempo de emprego por grupo, esfera e escolaridade, com contagem de vínculos).
+3. **Pipeline (Lakeflow Spark Declarative Pipelines):** bronze (como chegou), silver (tipos, códigos traduzidos, grupos definidos no CONTEXT.md, filtros de vínculo ativo em 31/12 e não abandonado, com a contagem do que saiu em cada um, e separação do servidor efetivo), gold (mediana de salário mensal, de salário por hora contratada e de tempo de emprego por grupo, esfera e escolaridade, com contagem de vínculos).
 4. **Qualidade:** regras no pipeline para código desconhecido, salário zerado ou vazio e campo obrigatório vazio, com contagem. Salário zerado ou vazio não descarta a linha: ela só fica fora das medianas de salário.
 5. **Dashboard AI/BI:** resposta principal no topo, recortes por esfera e escolaridade, limitações visíveis.
 6. **Versionamento:** pipeline e dashboard descritos em Declarative Automation Bundle no repositório.
@@ -41,8 +41,9 @@ Aprender Databricks na prática e ter um projeto de portfólio, respondendo se o
 - **Estatais:** celetista em 2011 ou 2038 é celetista público.
 - **Esfera:** pela natureza jurídica (CONCLA 2021). 1198, 1210 e 1228 são "não classificado".
 - **Salário faltando:** medir no PC antes de gastar cota; parar se passar de 20% entre os efetivos de alguma esfera.
-- **Conferência:** ativos em 31/12 no RJ = 4.871.282.
-- **Vínculos:** ativos em 31/12. O tempo de emprego é medido até essa data.
+- **Conferência:** ativos em 31/12 não abandonados no RJ = 4.871.282.
+- **Categoria do trabalhador:** coletada só para conferir os militares (307 e 314).
+- **Vínculos:** ativos em 31/12 e não abandonados. O tempo de emprego é medido até essa data.
 - **Jornada:** salário mensal como principal, mais uma visão por hora contratada.
 - **Salário:** média do ano.
 - **Condição de parada:** se o dicionário oficial não permitir separar efetivos, comissionados e militares, ou não tiver a média do ano, parar e apresentar as opções.

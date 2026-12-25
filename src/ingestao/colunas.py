@@ -17,4 +17,5 @@ COLUNAS = {
     "ativo_3112": "Ind Vínculo Ativo 31/12 - Código",
     "idade": "Idade",
     "vinculo_abandonado": "Ind Vínculo Abandonado - Código",
+    "categoria": "Categoria Trabalhador - Código",
 }

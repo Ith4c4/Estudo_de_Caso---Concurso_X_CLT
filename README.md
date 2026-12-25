@@ -54,7 +54,7 @@ foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
 ## Limitações
 - A RAIS não diz quem passou em concurso. O vínculo estatutário é usado como aproximação.
 - Cada linha é um vínculo, não uma pessoa.
-- Entram os vínculos ativos em 31/12: o tempo de emprego é o tempo até essa data, não a duração total.
+- Entram os vínculos ativos em 31/12 e não abandonados: o tempo de emprego é o tempo até essa data, não a duração total.
 - A comparação mostra a diferença entre grupos, não o efeito de passar em concurso.
 - Só cobre o emprego formal.
 - Militares, policiais e bombeiros militares ficam em grupo próprio: na RAIS 2025 só 15% deles têm remuneração declarada (nota técnica oficial), eles quase sumiriam da mediana salarial, mas pesariam no tempo de emprego.
