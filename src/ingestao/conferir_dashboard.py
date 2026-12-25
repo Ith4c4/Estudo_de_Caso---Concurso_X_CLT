@@ -90,7 +90,7 @@ def main() -> None:
 
     for l in linhas_do_painel(sql["tempo"], ["quem", "tipo", "rotulo", "anos", "vinculos"]):
         g = servidor_ou_privado(l["quem"])
-        confere(f"tempo {l['quem']} anos", g["tempo_meses"] / 12, l["anos"])
+        confere(f"tempo {l['quem']} anos", round(g["tempo_meses"] / 12, 1), l["anos"])
         confere(f"tempo {l['quem']} vínculos", g["vinculos"], l["vinculos"])
         rotulos.setdefault("tempo", set()).add(l["rotulo"])
 

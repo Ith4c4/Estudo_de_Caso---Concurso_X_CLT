@@ -54,7 +54,7 @@
         "  IF(grupo = 'celetista_privado', 'Privado', 'Servidor') AS tipo,\n",
         "  concat(CASE WHEN grupo = 'celetista_privado' THEN 'Privado' ELSE initcap(esfera) END,\n",
         "    ' (', replace(format_number(vinculos, 0), ',', '.'), ' vínculos)') AS rotulo,\n",
-        "  tempo_meses / 12 AS anos, vinculos\n",
+        "  ROUND(tempo_meses / 12, 1) AS anos, vinculos\n",
         "FROM indicadores\n",
         "WHERE ano = 2025 AND tempo_casa = 'todos' AND escolaridade = 'todas'\n",
         "  AND ((grupo = 'servidor' AND esfera IN ('municipal', 'estadual', 'federal'))\n",
@@ -82,7 +82,7 @@
             "x": 0,
             "y": 0,
             "width": 12,
-            "height": 1
+            "height": 2
           }
         },
         {
@@ -98,7 +98,7 @@
           },
           "position": {
             "x": 0,
-            "y": 1,
+            "y": 2,
             "width": 12,
             "height": 3
           }
@@ -234,7 +234,7 @@
           },
           "position": {
             "x": 0,
-            "y": 4,
+            "y": 5,
             "width": 12,
             "height": 7
           }
@@ -370,7 +370,7 @@
           },
           "position": {
             "x": 0,
-            "y": 11,
+            "y": 12,
             "width": 12,
             "height": 7
           }
@@ -455,7 +455,7 @@
           },
           "position": {
             "x": 0,
-            "y": 18,
+            "y": 19,
             "width": 6,
             "height": 6
           }
@@ -540,7 +540,7 @@
           },
           "position": {
             "x": 6,
-            "y": 18,
+            "y": 19,
             "width": 6,
             "height": 6
           }
@@ -638,7 +638,7 @@
           },
           "position": {
             "x": 0,
-            "y": 24,
+            "y": 25,
             "width": 12,
             "height": 6
           }
@@ -664,7 +664,7 @@
           },
           "position": {
             "x": 0,
-            "y": 30,
+            "y": 31,
             "width": 12,
             "height": 6
           }
@@ -681,7 +681,7 @@
           },
           "position": {
             "x": 0,
-            "y": 36,
+            "y": 37,
             "width": 12,
             "height": 1
           }

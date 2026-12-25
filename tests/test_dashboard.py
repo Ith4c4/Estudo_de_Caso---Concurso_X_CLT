@@ -71,6 +71,9 @@ def test_numeros_em_portugues_e_sem_abreviar():
 
 
 def test_tempo_de_emprego_com_uma_casa():
+    # arredondado na consulta: o rótulo da barra ignora o formato
+    sql = "".join(next(d for d in PAINEL["datasets"] if d["name"] == "tempo")["queryLines"])
+    assert "ROUND(tempo_meses / 12, 1) AS anos" in sql
     formato = GRAFICOS["tempo"]["spec"]["encodings"]["y"]["format"]
     assert formato == {"type": "number-plain", "decimalPlaces": {"type": "exact", "places": 1}}
 
@@ -89,7 +92,7 @@ def test_graficos_de_diferenca_lado_a_lado_na_mesma_escala_com_rotulos_curtos():
 def test_resposta_em_letra_maior_e_caixas_na_altura_do_texto():
     linhas = next(w for w in WIDGETS if w["name"] == "resposta")["multilineTextboxSpec"]["lines"]
     assert linhas[0] == "## Depende de qual concurso.\n" and linhas[-1].startswith("### ")
-    assert [posicao(n)["height"] for n in ["pergunta", "resposta", "limitacoes", "rodape"]] == [1, 3, 6, 1]
+    assert [posicao(n)["height"] for n in ["pergunta", "resposta", "limitacoes", "rodape"]] == [2, 3, 6, 1]
     # sem buracos nem sobreposição: cada faixa começa onde a anterior termina
     y = 0
     for topo, altura in sorted({(i["position"]["y"], i["position"]["height"]) for i in PAINEL["pages"][0]["layout"]}):
