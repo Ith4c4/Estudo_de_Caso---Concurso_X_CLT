@@ -123,3 +123,28 @@ SELECT uf, escolaridade, tempo_casa, s.vinculos_servidor, s.vinculos_privado, s.
 FROM (SELECT * FROM todas WHERE clt = 'sem') AS s
 JOIN (SELECT * FROM todas WHERE clt = 'com') AS c USING (uf, escolaridade, tempo_casa)
 LEFT JOIN peso USING (uf)"""
+
+
+# B2: até 36 meses, por esfera; a célula do ajuste é UF x faixa. sem_df tira o DF dos dois lados
+_B2 = classificar(comparar(f"""SELECT profissao, escolaridade, e.esfera_b2, m.medida, a.abrangencia, {_LADO},
+        concat(uf, '|', faixa) AS celula, CASE WHEN m.medida = 'mensal' THEN salario ELSE salario_hora END AS valor
+    FROM {{fato}}
+    CROSS JOIN (VALUES ('municipal'), ('estadual'), ('federal'), ('todas')) AS e(esfera_b2)
+    CROSS JOIN (VALUES ('mensal'), ('hora')) AS m(medida)
+    CROSS JOIN (VALUES ('com_df'), ('sem_df')) AS a(abrangencia)
+    WHERE profissao IS NOT NULL AND ate_36 AND ({regras.ESCOLARIDADE_DA_PROFISSAO})
+        AND (a.abrangencia = 'com_df' OR uf <> '53')
+        AND (grupo = 'celetista_privado' OR (grupo = 'servidor' AND (e.esfera_b2 = 'todas' OR esfera = e.esfera_b2)))""",
+    "profissao, escolaridade, esfera_b2, medida, abrangencia"))
+
+_MUDA_SEM_DF = "(c.esfera_b2 = 'federal' AND c.resultado <> coalesce(s.resultado, 'depende'))"
+B2_PROFISSOES = f"""WITH todas AS ({_B2})
+SELECT profissao, escolaridade, c.esfera_b2 AS esfera, medida, c.vinculos_servidor, c.vinculos_privado,
+    c.salario_servidor, c.salario_privado, c.diferenca, c.salario_privado_ajustado, c.diferenca_ajustada,
+    c.cobertura, c.resultado_direto, c.resultado_ajustado,
+    CASE WHEN {_MUDA_SEM_DF} THEN 'depende' ELSE c.resultado END AS resultado,
+    CASE WHEN {_MUDA_SEM_DF} THEN 'muda sem o DF' ELSE c.motivo END AS motivo,
+    c.marcado_salario, s.diferenca AS diferenca_sem_df, s.diferenca_ajustada AS diferenca_ajustada_sem_df,
+    s.resultado AS resultado_sem_df
+FROM (SELECT * FROM todas WHERE abrangencia = 'com_df' AND NOT poucos_dados) AS c
+LEFT JOIN (SELECT * FROM todas WHERE abrangencia = 'sem_df') AS s USING (profissao, escolaridade, esfera_b2, medida)"""

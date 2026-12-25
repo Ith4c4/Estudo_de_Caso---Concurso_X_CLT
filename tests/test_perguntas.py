@@ -120,3 +120,47 @@ def test_b1_tem_os_26_estados_sem_df_e_os_recortes_de_tempo():
     for tempo in ("todos", "ate_36_meses"):
         estados = [l["uf"] for l in r if l["tempo_casa"] == tempo]
         assert len(estados) == 26 and "53" not in estados and "99" not in estados
+
+
+def b2(silver, esfera="municipal", medida="mensal"):
+    con = estrela(silver)
+    return [l for l in linhas(con, perguntas.B2_PROFISSOES.format(fato="fato"))
+            if (l["esfera"], l["medida"]) == (esfera, medida)]
+
+
+def enfermeiros(n, servidores=True, **campos):
+    base = {"cbo": "223505", "escolaridade": SUPERIOR} | campos
+    return servidor(n, **base) if servidores else vinculos(n, **base)
+
+
+def test_b2_menos_de_100_nao_aparece_e_100_aparece():
+    assert b2(enfermeiros(99) + enfermeiros(100, False)) == []
+    [r] = b2(enfermeiros(100, salario=2000.0, salario_hora=30.0) + enfermeiros(100, False, salario=1000.0))
+    assert (r["profissao"], r["escolaridade"], r["resultado"], r["diferenca"]) == ("Enfermeiro", SUPERIOR, "ganha", 100.0)
+    [h] = b2(enfermeiros(100, salario_hora=30.0) + enfermeiros(100, False), medida="hora")
+    assert h["salario_servidor"] == 30.0
+
+
+def test_b2_so_ate_36_meses_e_escolaridade_da_profissao():
+    silver = (enfermeiros(100, tempo_meses=37.0) + enfermeiros(100, escolaridade=MEDIO)
+              + enfermeiros(100, False))
+    assert b2(silver) == []
+
+
+def test_b2_total_das_esferas_e_ajuste_por_uf_e_faixa():
+    silver = (enfermeiros(100, salario=1080.0) + enfermeiros(100, esfera="estadual", salario=1080.0)
+              + enfermeiros(100, False) + enfermeiros(200, False, municipio="350001", salario=1050.0))
+    [municipal] = b2(silver)
+    assert (municipal["resultado_direto"], municipal["resultado_ajustado"], municipal["resultado"]) == (
+        "empata", "ganha", "depende")
+    [todas] = b2(silver, esfera="todas")
+    assert todas["vinculos_servidor"] == 200
+
+
+def test_b2_federal_que_muda_sem_o_df_depende():
+    silver = (enfermeiros(100, esfera="federal", municipio="530010", salario=3000.0)
+              + enfermeiros(100, False, municipio="530010")
+              + enfermeiros(100, esfera="federal", salario=1000.0) + enfermeiros(100, False))
+    [r] = b2(silver, esfera="federal")
+    assert (r["resultado_sem_df"], r["resultado"], r["motivo"]) == ("empata", "depende", "muda sem o DF")
+    assert r["diferenca_sem_df"] == 0.0 and r["diferenca"] > 5
