@@ -227,8 +227,8 @@ Ordem trocada em 2026-12-24: as medianas da amostra não servem para decidir os 
 
 **Arquivos:** criar `src/dashboard/rais_concurso.lvdash.json` e `resources/rais_concurso_dashboard.yml`. Usar a skill databricks-aibi-dashboards.
 
-- [ ] Testar cada consulta no warehouse antes de montar o painel. Toda consulta filtra um `tempo_casa` (`todos` ou `ate_36_meses`): um contém o outro e nunca se somam.
-- [ ] Topo: a diferença geral (`escolaridade = 'todas'`) entre as medianas de salário de servidor e celetista privado e, ao lado, a diferença com a mesma escolaridade. Abaixo: por esfera; salário por hora; tempo de emprego. Contagem de vínculos visível em todos. Recorte com `com_salario < 100` marcado como "poucos dados"; Recorte com `pct_sem_salario > 20` marcado como "muito salário faltando". Uma diferença herda as marcas se um dos dois lados as tiver. Aviso de limitações.
+- [x] Testar cada consulta no warehouse antes de montar o painel. Toda consulta filtra um `tempo_casa` (`todos` ou `ate_36_meses`): um contém o outro e nunca se somam.
+- [x] Topo: a diferença geral (`escolaridade = 'todas'`) entre as medianas de salário de servidor e celetista privado e, ao lado, a diferença com a mesma escolaridade. Abaixo: por esfera; salário por hora; tempo de emprego. Contagem de vínculos visível em todos. Recorte com `com_salario < 100` marcado como "poucos dados"; Recorte com `pct_sem_salario > 20` marcado como "muito salário faltando". Uma diferença herda as marcas se um dos dois lados as tiver. Aviso de limitações.
 
 **Deu certo quando:** o dashboard publicado abre, os números batem com uma consulta direta na gold e todo recorte com menos de 100 vínculos com salário aparece marcado.
 

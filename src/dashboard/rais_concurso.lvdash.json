@@ -1,0 +1,689 @@
+{
+  "datasets": [
+    {
+      "name": "salario",
+      "displayName": "Salário até 36 meses",
+      "queryLines": [
+        "WITH base AS (\n",
+        "  SELECT escolaridade, CASE WHEN grupo = 'celetista_privado' THEN 'Privado' ELSE initcap(esfera) END AS quem,\n",
+        "         salario, vinculos, com_salario, pct_sem_salario\n",
+        "  FROM indicadores\n",
+        "  WHERE ano = 2025 AND tempo_casa = 'ate_36_meses' AND escolaridade IN ('Médio completo', 'Superior completo')\n",
+        "    AND ((grupo = 'servidor' AND esfera IN ('municipal', 'estadual', 'federal'))\n",
+        "      OR (grupo = 'celetista_privado' AND esfera = 'todas'))\n",
+        ")\n",
+        "SELECT b.escolaridade, b.quem, IF(b.quem = 'Privado', 'Privado', 'Servidor') AS tipo,\n",
+        "  concat(b.quem,\n",
+        "    IF(b.quem = 'Privado', '',\n",
+        "       concat(': ', IF(b.salario > p.salario, '+', ''), CAST(CAST(round((b.salario / p.salario - 1) * 100) AS INT) AS STRING), '%')),\n",
+        "    ' (', replace(format_number(b.vinculos, 0), ',', '.'), ' vínculos)',\n",
+        "    IF(least(b.com_salario, p.com_salario) < 100, ' poucos dados', ''),\n",
+        "    IF(greatest(b.pct_sem_salario, p.pct_sem_salario) > 20, ' muito salário faltando', '')) AS rotulo,\n",
+        "  b.salario, b.vinculos, b.pct_sem_salario\n",
+        "FROM base b JOIN base p ON p.escolaridade = b.escolaridade AND p.quem = 'Privado'\n"
+      ]
+    },
+    {
+      "name": "compara",
+      "displayName": "Diferença por passo",
+      "queryLines": [
+        "WITH passos(nivel, passo, escolaridade, tempo_casa) AS (VALUES\n",
+        "  ('Superior completo', 'Todo mundo', 'todas', 'todos'),\n",
+        "  ('Superior completo', 'Mesma escolaridade', 'Superior completo', 'todos'),\n",
+        "  ('Superior completo', 'E até 36 meses', 'Superior completo', 'ate_36_meses'),\n",
+        "  ('Médio completo', 'Todo mundo', 'todas', 'todos'),\n",
+        "  ('Médio completo', 'Mesma escolaridade', 'Médio completo', 'todos'),\n",
+        "  ('Médio completo', 'E até 36 meses', 'Médio completo', 'ate_36_meses')\n",
+        "),\n",
+        "g AS (SELECT * FROM indicadores WHERE ano = 2025 AND esfera = 'todas')\n",
+        "SELECT p.nivel, p.passo,\n",
+        "  concat(p.passo, ' (', replace(format_number(s.vinculos, 0), ',', '.'), ' serv. x ', replace(format_number(r.vinculos, 0), ',', '.'), ' priv.)',\n",
+        "    IF(least(s.com_salario, r.com_salario) < 100, ' poucos dados', ''),\n",
+        "    IF(greatest(s.pct_sem_salario, r.pct_sem_salario) > 20, ' muito salário faltando', '')) AS rotulo,\n",
+        "  s.salario / r.salario - 1 AS diferenca, s.vinculos AS vinculos_servidor, r.vinculos AS vinculos_privado\n",
+        "FROM passos p\n",
+        "JOIN g s ON s.grupo = 'servidor' AND s.escolaridade = p.escolaridade AND s.tempo_casa = p.tempo_casa\n",
+        "JOIN g r ON r.grupo = 'celetista_privado' AND r.escolaridade = p.escolaridade AND r.tempo_casa = p.tempo_casa\n"
+      ]
+    },
+    {
+      "name": "tempo",
+      "displayName": "Tempo de emprego",
+      "queryLines": [
+        "SELECT CASE WHEN grupo = 'celetista_privado' THEN 'Privado' ELSE initcap(esfera) END AS quem,\n",
+        "  IF(grupo = 'celetista_privado', 'Privado', 'Servidor') AS tipo,\n",
+        "  concat(CASE WHEN grupo = 'celetista_privado' THEN 'Privado' ELSE initcap(esfera) END,\n",
+        "    ' (', replace(format_number(vinculos, 0), ',', '.'), ' vínculos)') AS rotulo,\n",
+        "  tempo_meses / 12 AS anos, vinculos\n",
+        "FROM indicadores\n",
+        "WHERE ano = 2025 AND tempo_casa = 'todos' AND escolaridade = 'todas'\n",
+        "  AND ((grupo = 'servidor' AND esfera IN ('municipal', 'estadual', 'federal'))\n",
+        "    OR (grupo = 'celetista_privado' AND esfera = 'todas'))\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "principal",
+      "displayName": "Concurso vale a pena?",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "pergunta",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Passar em concurso é ficar bem de vida?"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "resposta",
+            "multilineTextboxSpec": {
+              "lines": [
+                "**Depende de qual concurso.** Com superior completo e até 3 anos no emprego, o servidor federal ganha 261% a mais que o empregado privado, o estadual 72% a mais e o municipal, 2% a menos. E 66% desses novos servidores são municipais."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "salario-superior",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "salario",
+                  "fields": [
+                    {
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
+                    },
+                    {
+                      "name": "salario",
+                      "expression": "`salario`"
+                    },
+                    {
+                      "name": "tipo",
+                      "expression": "`tipo`"
+                    },
+                    {
+                      "name": "pct_sem_salario",
+                      "expression": "`pct_sem_salario`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`escolaridade` = 'Superior completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "rotulo",
+                  "axis": {
+                    "hideTitle": true
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Privado (411.124 vínculos)",
+                        "Municipal: -2% (26.614 vínculos)",
+                        "Estadual: +72% (7.488 vínculos)",
+                        "Federal: +261% (6.226 vínculos)"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "salario",
+                  "displayName": "Salário mensal",
+                  "scale": {
+                    "type": "quantitative",
+                    "domain": {
+                      "min": 0,
+                      "max": 14500
+                    }
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "BRL",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                },
+                "color": {
+                  "fieldName": "tipo",
+                  "displayName": "Grupo",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Privado",
+                        "color": "#9CA3AF"
+                      },
+                      {
+                        "value": "Servidor",
+                        "color": "#2563EB"
+                      }
+                    ]
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "pct_sem_salario",
+                    "displayName": "% sem salário"
+                  }
+                ]
+              },
+              "frame": {
+                "title": "Com superior completo, o recém-chegado no município ganha quase o mesmo que no privado; no estado e na União, bem mais",
+                "showTitle": true,
+                "description": "Salário mensal mediano: metade ganha menos, metade ganha mais. Recém-chegado: até 36 meses no emprego.",
+                "showDescription": true
+              },
+              "annotations": [
+                {
+                  "type": "horizontal-line",
+                  "encodings": {
+                    "y": {
+                      "dataValue": "1518",
+                      "dataType": "INTEGER"
+                    },
+                    "label": {
+                      "value": "Salário mínimo 2025: R$ 1.518"
+                    },
+                    "color": {
+                      "value": "#11171C"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "salario-medio",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "salario",
+                  "fields": [
+                    {
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
+                    },
+                    {
+                      "name": "salario",
+                      "expression": "`salario`"
+                    },
+                    {
+                      "name": "tipo",
+                      "expression": "`tipo`"
+                    },
+                    {
+                      "name": "pct_sem_salario",
+                      "expression": "`pct_sem_salario`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`escolaridade` = 'Médio completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "rotulo",
+                  "axis": {
+                    "hideTitle": true
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Privado (1.334.360 vínculos)",
+                        "Municipal: +25% (11.184 vínculos)",
+                        "Estadual: +214% (941 vínculos)",
+                        "Federal: +211% (1.163 vínculos)"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "salario",
+                  "displayName": "Salário mensal",
+                  "scale": {
+                    "type": "quantitative",
+                    "domain": {
+                      "min": 0,
+                      "max": 14500
+                    }
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "BRL",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                },
+                "color": {
+                  "fieldName": "tipo",
+                  "displayName": "Grupo",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Privado",
+                        "color": "#9CA3AF"
+                      },
+                      {
+                        "value": "Servidor",
+                        "color": "#2563EB"
+                      }
+                    ]
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "pct_sem_salario",
+                    "displayName": "% sem salário"
+                  }
+                ]
+              },
+              "frame": {
+                "title": "Com médio completo, o recém-chegado servidor ganha mais nas três esferas",
+                "showTitle": true,
+                "description": "Salário mensal mediano: metade ganha menos, metade ganha mais. Recém-chegado: até 36 meses no emprego.",
+                "showDescription": true
+              },
+              "annotations": [
+                {
+                  "type": "horizontal-line",
+                  "encodings": {
+                    "y": {
+                      "dataValue": "1518",
+                      "dataType": "INTEGER"
+                    },
+                    "label": {
+                      "value": "Salário mínimo 2025: R$ 1.518"
+                    },
+                    "color": {
+                      "value": "#11171C"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "compara-superior",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "compara",
+                  "fields": [
+                    {
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
+                    },
+                    {
+                      "name": "diferenca",
+                      "expression": "`diferenca`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`nivel` = 'Superior completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "rotulo",
+                  "axis": {
+                    "hideTitle": true
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Todo mundo (545.128 serv. x 3.547.678 priv.)",
+                        "Mesma escolaridade (338.965 serv. x 724.857 priv.)",
+                        "E até 36 meses (40.328 serv. x 411.124 priv.)"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "diferenca",
+                  "displayName": "Diferença sobre o privado",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "title": "A vantagem do servidor encolhe quando se compara gente parecida: superior completo",
+                "showTitle": true,
+                "description": "Quanto o salário mediano do servidor é maior que o do privado. \"Todo mundo\" mistura todas as escolaridades.",
+                "showDescription": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "compara-medio",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "compara",
+                  "fields": [
+                    {
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
+                    },
+                    {
+                      "name": "diferenca",
+                      "expression": "`diferenca`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`nivel` = 'Médio completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "rotulo",
+                  "axis": {
+                    "hideTitle": true
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Todo mundo (545.128 serv. x 3.547.678 priv.)",
+                        "Mesma escolaridade (124.629 serv. x 1.992.626 priv.)",
+                        "E até 36 meses (13.288 serv. x 1.334.360 priv.)"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "diferenca",
+                  "displayName": "Diferença sobre o privado",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "title": "A vantagem do servidor encolhe quando se compara gente parecida: médio completo",
+                "showTitle": true,
+                "description": "Quanto o salário mediano do servidor é maior que o do privado. \"Todo mundo\" mistura todas as escolaridades.",
+                "showDescription": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 23,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "tempo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "tempo",
+                  "fields": [
+                    {
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
+                    },
+                    {
+                      "name": "anos",
+                      "expression": "`anos`"
+                    },
+                    {
+                      "name": "tipo",
+                      "expression": "`tipo`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "rotulo",
+                  "axis": {
+                    "hideTitle": true
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Privado (3.547.678 vínculos)",
+                        "Municipal (316.003 vínculos)",
+                        "Estadual (137.270 vínculos)",
+                        "Federal (91.855 vínculos)"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "anos",
+                  "displayName": "Anos no emprego",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                },
+                "color": {
+                  "fieldName": "tipo",
+                  "displayName": "Grupo",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Privado",
+                        "color": "#9CA3AF"
+                      },
+                      {
+                        "value": "Servidor",
+                        "color": "#2563EB"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "title": "O servidor está há 14 a 19 anos no emprego; no privado, há 2",
+                "showTitle": true,
+                "description": "Tempo mediano no emprego atual em 31/12, em anos, todas as escolaridades.",
+                "showDescription": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 28,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "limitacoes",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## O que estes números não dizem\n",
+                "\n",
+                "- A RAIS não diz quem passou em concurso; usamos o vínculo estatutário.\n",
+                "- Empregados de estatais e outros celetistas públicos também podem ter feito concurso, mas não entram em servidor.\n",
+                "- Isto mostra diferença entre grupos, não o efeito de passar em concurso.\n",
+                "- Tempo no emprego atual não é primeiro emprego.\n",
+                "- Estabilidade, aposentadoria e FGTS não entram.\n",
+                "- Os federais recém-chegados têm idade mediana de 44 anos no superior e 46 no médio; não investigamos o motivo.\n",
+                "- Cada número conta vínculos, não pessoas. Só Rio de Janeiro, 2025, emprego formal.\n",
+                "- Cedidos, militares, comissionados e temporários ficam fora de \"servidor\".\n",
+                "- Há salários não informados, cerca de 10% entre servidores e 8% no privado.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 34,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "rodape",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Fonte: RAIS 2025, Ministério do Trabalho e Emprego. Recorte: estado do Rio de Janeiro. Salário mínimo: Decreto nº 12.342/2024. Código: ",
+                "[https://github.com/Ith4c4/rais-concurso](https://github.com/Ith4c4/rais-concurso)"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 41,
+            "width": 12,
+            "height": 2
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "visualizationColors": [
+        "#2563EB",
+        "#9CA3AF"
+      ],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}

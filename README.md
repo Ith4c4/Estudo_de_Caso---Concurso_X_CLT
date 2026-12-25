@@ -2,7 +2,7 @@
 
 Estudo com os microdados públicos da RAIS comparando salário e tempo no emprego atual de servidores efetivos e de trabalhadores de carteira assinada com a mesma escolaridade. Projeto de aprendizado em Databricks.
 
-**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); os militares são confirmados por duas fontes ([conferência](docs/analises/conferencia-fase-a.md)). O [salário faltando](docs/analises/salario-faltando.md) foi medido. O pipeline bronze → silver → gold roda no Databricks com o arquivo completo do RJ, conferido com o PC. Os [primeiros números](docs/analises/primeira-resposta.md) saíram, com [recortes por idade, tempo de emprego e pós-graduação](docs/analises/idade-tempo-e-pos.md); falta o dashboard e a leitura deles.
+**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); os militares são confirmados por duas fontes ([conferência](docs/analises/conferencia-fase-a.md)). O [salário faltando](docs/analises/salario-faltando.md) foi medido. O pipeline bronze → silver → gold roda no Databricks com o arquivo completo do RJ, conferido com o PC. Os [primeiros números](docs/analises/primeira-resposta.md) saíram, com [recortes por idade, tempo de emprego e pós-graduação](docs/analises/idade-tempo-e-pos.md); O dashboard `rais_concurso_dashboard` está publicado no workspace, com os números conferidos com a gold; falta escrever as respostas.
 
 ## Perguntas
 1. O salário mediano do servidor é maior que o do celetista privado com a mesma escolaridade?
@@ -122,6 +122,14 @@ Para comparar o Databricks com o PC (contagens, somas, vazios, regras de qualida
 $env:PYTHONIOENCODING = "utf-8"
 .\.venv\Scripts\python.exe src\ingestao\conferir.py completo
 .\.venv\Scripts\python.exe src\ingestao\resultados.py   # gera docs\analises\primeira-resposta.md
+```
+
+### 5. Dashboard
+O `databricks bundle deploy -t free` acima também publica o painel (`src/dashboard/rais_concurso.lvdash.json`), sem credenciais embutidas: quem abre precisa ter permissão nos dados. Os textos, os rótulos das barras e a ordem delas estão escritos no arquivo; para conferir com a gold:
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+.\.venv\Scripts\python.exe src\ingestao\conferir_dashboard.py
 ```
 
 As expectations do Databricks contam as reprovações sobre todas as linhas que chegam à silver, inclusive as que outra regra descarta.

@@ -1,0 +1,11 @@
+resources:
+  dashboards:
+    rais_concurso_dashboard:
+      display_name: rais_concurso_dashboard
+      file_path: ../src/dashboard/rais_concurso.lvdash.json
+      warehouse_id: 1d6e959359ea5ca3  # Serverless Starter Warehouse
+      # as consultas usam só o nome da tabela
+      dataset_catalog: rais_concurso
+      dataset_schema: gold
+      # quem abrir consulta com a própria permissão, não com a de quem publicou
+      embed_credentials: false
