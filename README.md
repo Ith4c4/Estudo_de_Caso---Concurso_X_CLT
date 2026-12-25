@@ -38,6 +38,8 @@ Baixe de `ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/` para `dados/brutos/`
 & "C:\Program Files\7-Zip\7z.exe" t dados\brutos\RAIS_VINC_PUB_MG_ES_RJ.7z
 ```
 
+O arquivo de 2025 é separado por vírgula, em Latin-1, com ponto decimal. Os nomes reais das colunas estão em `src/ingestao/colunas.py`.
+
 ### 1. Criar o catálogo e os schemas
 Na pasta do projeto, em PowerShell. O CLI envia um comando SQL por vez, por isso o laço:
 
