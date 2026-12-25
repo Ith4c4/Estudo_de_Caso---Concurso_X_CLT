@@ -40,6 +40,13 @@ Baixe de `ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/` para `dados/brutos/`
 
 O arquivo de 2025 é separado por vírgula, em Latin-1, com ponto decimal. Os nomes reais das colunas estão em `src/ingestao/colunas.py`.
 
+### Rodar os testes
+As regras de classificação (`src/pipeline/regras.py`) são testadas no seu PC, com linhas inventadas:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+```
+
 ### 1. Criar o catálogo e os schemas
 Na pasta do projeto, em PowerShell. O CLI envia um comando SQL por vez, por isso o laço:
 

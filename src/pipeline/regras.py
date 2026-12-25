@@ -1,0 +1,76 @@
+"""Regras de classificação em SQL: as mesmas rodam no DuckDB (PC) e no Spark (pipeline).
+
+Todas leem as colunas com os nomes internos, ainda como texto.
+"""
+
+_CELETISTAS = "('10', '15', '20', '25', '60', '65', '70', '75')"
+_PUBLICO = "natureza LIKE '1%'"
+_ESTATAIS = "('2011', '2038')"
+# Grupo 0 da CBO vem sem o zero inicial; -1, vazio e zeros são "ignorado"
+_CBO_MILITAR = "try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999"
+
+# Vale a primeira regra que bater
+GRUPO = f"""CASE
+    WHEN {_PUBLICO} AND {_CBO_MILITAR} THEN 'militar'
+    WHEN {_PUBLICO} AND tipo_vinculo IN ('30', '31') THEN 'servidor'
+    WHEN {_PUBLICO} AND tipo_vinculo = '35' THEN 'comissionado'
+    WHEN {_PUBLICO} AND tipo_vinculo IN ('95', '96', '97') THEN 'temporario_publico'
+    WHEN tipo_vinculo IN {_CELETISTAS} AND ({_PUBLICO} OR natureza IN {_ESTATAIS}) THEN 'celetista_publico'
+    WHEN tipo_vinculo IN {_CELETISTAS} AND substr(natureza, 1, 1) IN ('2', '3', '4', '5') THEN 'celetista_privado'
+    ELSE 'outros'
+END"""
+
+# Usa a coluna grupo, calculada antes
+ESFERA = """CASE
+    WHEN grupo = 'celetista_privado' THEN 'nao_se_aplica'
+    WHEN grupo = 'outros' THEN 'nao_classificado'
+    WHEN natureza IN ('1015', '1040', '1074', '1104', '1139', '1163', '1252', '1287', '1317', '1341') THEN 'federal'
+    WHEN natureza IN ('1023', '1058', '1082', '1112', '1147', '1171', '1236', '1260', '1295', '1325') THEN 'estadual'
+    WHEN natureza IN ('1031', '1066', '1120', '1155', '1180', '1244', '1279', '1309', '1333') THEN 'municipal'
+    ELSE 'nao_classificado'
+END"""
+
+SALARIO = "CASE WHEN try_cast(rem_media AS DOUBLE) > 0 THEN try_cast(rem_media AS DOUBLE) END"
+
+SALARIO_HORA = f"""CASE WHEN try_cast(horas AS DOUBLE) > 0
+    THEN ({SALARIO}) / (try_cast(horas AS DOUBLE) * 52 / 12) END"""
+
+TEMPO_MESES = "try_cast(tempo_meses AS DOUBLE)"
+
+ESCOLARIDADE = """CASE escolaridade
+    WHEN '1' THEN 'Analfabeto'
+    WHEN '2' THEN 'Até o 5º ano incompleto'
+    WHEN '3' THEN '5º ano completo'
+    WHEN '4' THEN '6º ao 9º ano incompleto'
+    WHEN '5' THEN 'Fundamental completo'
+    WHEN '6' THEN 'Médio incompleto'
+    WHEN '7' THEN 'Médio completo'
+    WHEN '8' THEN 'Superior incompleto'
+    WHEN '9' THEN 'Superior completo'
+    WHEN '10' THEN 'Mestrado'
+    WHEN '11' THEN 'Doutorado'
+    ELSE 'ignorada'
+END"""
+
+# Vínculos analisados: cada regra conta um motivo de saída, sem sobreposição
+ATIVO = "ativo_3112 = '1'"
+NAO_ABANDONADO = "ativo_3112 <> '1' OR vinculo_abandonado = '0'"
+
+# origem: tabela já com grupo, esfera, escolaridade traduzida e medidas numéricas
+GOLD = """SELECT
+    ano,
+    grupo,
+    CASE WHEN GROUPING(escolaridade) = 1 THEN 'todas' ELSE escolaridade END AS escolaridade,
+    CASE WHEN GROUPING(esfera) = 1 THEN 'todas' ELSE esfera END AS esfera,
+    count(*) AS vinculos,
+    count(salario) AS com_salario,
+    median(salario) AS salario,
+    median(salario_hora) AS salario_hora,
+    median(tempo_meses) AS tempo_meses
+FROM {origem}
+GROUP BY GROUPING SETS (
+    (ano, grupo, escolaridade, esfera),
+    (ano, grupo, escolaridade),
+    (ano, grupo, esfera),
+    (ano, grupo)
+)"""

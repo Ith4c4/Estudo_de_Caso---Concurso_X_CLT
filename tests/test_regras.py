@@ -1,0 +1,147 @@
+"""Regras de classificação, testadas no DuckDB com linhas inventadas."""
+import duckdb
+import pytest
+
+import regras
+
+PADRAO = {"tipo_vinculo": "10", "natureza": "2062", "cbo": "411005", "escolaridade": "7",
+          "rem_media": "2000.00", "horas": "44", "tempo_meses": "10.0",
+          "ativo_3112": "1", "vinculo_abandonado": "0"}
+
+
+def aplicar(**campos):
+    """Cria uma linha inventada e devolve o que cada regra responde sobre ela."""
+    linha = PADRAO | campos
+    colunas = ", ".join(f"? AS {nome}" for nome in linha)
+    sql = f"""
+        WITH base AS (SELECT {colunas}),
+        grupos AS (SELECT *, {regras.GRUPO} AS grupo FROM base)
+        SELECT grupo, {regras.ESFERA} AS esfera, {regras.SALARIO} AS salario,
+               {regras.SALARIO_HORA} AS salario_hora, {regras.TEMPO_MESES} AS tempo,
+               {regras.ESCOLARIDADE} AS escolaridade_nome,
+               {regras.ATIVO} AS ativo, {regras.NAO_ABANDONADO} AS nao_abandonado
+        FROM grupos
+    """
+    cursor = duckdb.execute(sql, list(linha.values()))
+    nomes = [d[0] for d in cursor.description]
+    return dict(zip(nomes, cursor.fetchone()))
+
+
+def grupo_e_esfera(tipo, natureza, cbo="411005"):
+    r = aplicar(tipo_vinculo=tipo, natureza=natureza, cbo=cbo)
+    return r["grupo"], r["esfera"]
+
+
+def test_servidor_municipal():
+    assert grupo_e_esfera("30", "1244", "225125") == ("servidor", "municipal")
+
+
+@pytest.mark.parametrize("cbo", ["21105", "021105", "10305", "31205"])
+def test_militar_com_ou_sem_zero_inicial(cbo):
+    assert grupo_e_esfera("30", "1023", cbo) == ("militar", "estadual")
+
+
+@pytest.mark.parametrize("cbo", ["", "-1", "0000-1", "000000", "{ñ class}"])
+def test_cbo_ignorada_nao_vira_militar(cbo):
+    assert grupo_e_esfera("30", "1023", cbo)[0] == "servidor"
+
+
+def test_militar_so_em_orgao_publico():
+    assert grupo_e_esfera("10", "2062", "21105")[0] == "celetista_privado"
+
+
+@pytest.mark.parametrize("tipo, grupo", [("31", "servidor"), ("35", "comissionado"), ("95", "temporario_publico"),
+                                         ("96", "temporario_publico"), ("97", "temporario_publico")])
+def test_cada_vinculo_publico_no_seu_grupo(tipo, grupo):
+    assert grupo_e_esfera(tipo, "1023")[0] == grupo
+
+
+@pytest.mark.parametrize("natureza", ["2011", "2038"])
+def test_estatal_nao_e_setor_privado(natureza):
+    assert grupo_e_esfera("10", natureza) == ("celetista_publico", "nao_classificado")
+
+
+@pytest.mark.parametrize("tipo", ["10", "15", "20", "25", "60", "65", "70", "75"])
+def test_todos_os_tipos_celetistas(tipo):
+    assert grupo_e_esfera(tipo, "2062")[0] == "celetista_privado"
+
+
+@pytest.mark.parametrize("natureza", ["2062", "3999", "4120", "5010"])
+def test_celetista_privado_nao_tem_esfera(natureza):
+    assert grupo_e_esfera("10", natureza) == ("celetista_privado", "nao_se_aplica")
+
+
+@pytest.mark.parametrize("esfera, codigos", [
+    ("federal", "1015 1040 1074 1104 1139 1163 1252 1287 1317 1341"),
+    ("estadual", "1023 1058 1082 1112 1147 1171 1236 1260 1295 1325"),
+    ("municipal", "1031 1066 1120 1155 1180 1244 1279 1309 1333"),
+    ("nao_classificado", "1198 1210 1228 1999"),
+])
+def test_esfera_pela_natureza_juridica(esfera, codigos):
+    for natureza in codigos.split():
+        assert grupo_e_esfera("10", natureza) == ("celetista_publico", esfera), natureza
+
+
+@pytest.mark.parametrize("tipo, natureza", [("10", "-1"), ("10", "9999"), ("10", ""), ("30", "2062"), ("55", "2062")])
+def test_o_que_nao_se_encaixa_vai_para_outros(tipo, natureza):
+    assert grupo_e_esfera(tipo, natureza) == ("outros", "nao_classificado")
+
+
+def test_salario_zero_ou_vazio_fica_vazio():
+    assert aplicar(rem_media="4400.00")["salario"] == 4400
+    assert aplicar(rem_media=".00")["salario"] is None
+    assert aplicar(rem_media="")["salario"] is None
+
+
+def test_salario_por_hora():
+    assert round(aplicar(rem_media="4400.00", horas="40")["salario_hora"], 2) == 25.38
+    assert aplicar(horas="0")["salario_hora"] is None
+    assert aplicar(rem_media=".00")["salario_hora"] is None
+
+
+def test_tempo_de_emprego_com_ponto_decimal():
+    assert aplicar(tempo_meses="12.5")["tempo"] == 12.5
+    assert aplicar(tempo_meses=".9")["tempo"] == 0.9
+
+
+def test_escolaridade_traduzida():
+    assert aplicar(escolaridade="7")["escolaridade_nome"] == "Médio completo"
+    assert aplicar(escolaridade="11")["escolaridade_nome"] == "Doutorado"
+    assert aplicar(escolaridade="-1")["escolaridade_nome"] == "ignorada"
+
+
+@pytest.mark.parametrize("ativo, abandonado, passa_ativo, passa_abandonado", [
+    ("1", "0", True, True),    # entra na análise
+    ("0", "0", False, True),   # sai e conta só como inativo
+    ("1", "1", True, False),   # sai e conta só como abandonado
+])
+def test_cada_descarte_e_contado_por_um_motivo_so(ativo, abandonado, passa_ativo, passa_abandonado):
+    r = aplicar(ativo_3112=ativo, vinculo_abandonado=abandonado)
+    assert (r["ativo"], r["nao_abandonado"]) == (passa_ativo, passa_abandonado)
+
+
+def test_gold_totais_e_medianas():
+    con = duckdb.connect()
+    con.execute("""
+        CREATE TABLE silver AS SELECT * FROM (VALUES
+            (2025, 'servidor', 'Médio completo', 'estadual',  1000.0, 10.0, 12.0),
+            (2025, 'servidor', 'Médio completo', 'estadual',  3000.0, 30.0, 24.0),
+            (2025, 'servidor', 'Médio completo', 'municipal', NULL,   NULL, 96.0),
+            (2025, 'servidor', 'Doutorado',      'municipal', 9000.0, 90.0, 48.0)
+        ) AS t(ano, grupo, escolaridade, esfera, salario, salario_hora, tempo_meses)
+    """)
+    cursor = con.execute(regras.GOLD.format(origem="silver"))
+    nomes = [d[0] for d in cursor.description]
+    linhas = [dict(zip(nomes, valores)) for valores in cursor.fetchall()]
+    gold = {(l.get("escolaridade"), l.get("esfera")): l for l in linhas}
+
+    # 3 combinações detalhadas, 2 por escolaridade, 2 por esfera e 1 total do grupo
+    assert len(linhas) == 8
+    total = gold[("todas", "todas")]
+    assert (total["vinculos"], total["com_salario"]) == (4, 3)
+    assert total["salario"] == 3000          # mediana de 1000, 3000 e 9000
+    assert total["salario_hora"] == 30
+    assert total["tempo_meses"] == 36        # o vínculo sem salário conta aqui
+    medio = gold[("Médio completo", "todas")]
+    assert (medio["vinculos"], medio["com_salario"], medio["salario"]) == (3, 2, 2000)
+    assert gold[("todas", "municipal")]["vinculos"] == 2
