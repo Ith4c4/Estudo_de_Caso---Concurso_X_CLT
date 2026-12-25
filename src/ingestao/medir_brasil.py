@@ -89,7 +89,10 @@ def main() -> None:
         n = soma(**filtro)
         return n - soma("com", **filtro), n
 
-    tabela("salario", "1. Servidor sem salário", 10, lambda u, e: sem_salario(uf=u, grupo=servidores, esfera=e))
+    tabela("salario", "1. Servidor sem salário", 10, lambda u, e: sem_salario(uf=u, grupo="servidor", esfera=e))
+    brasil = ", ".join(f"{e} {br(pct(*sem_salario(grupo='servidor', esfera=e)))}%" for e in ESFERAS)
+    doc.extend([f"**Brasil, servidor sem salário:** {brasil}. Cedidos ficam fora, como nas comparações.", ""])
+    print("Brasil sem salário:", brasil)
     tabela("salario_privado", "1b. CLT privado sem salário", 10,
            lambda u, e: sem_salario(uf=u, grupo="celetista_privado"), esferas=("nao_se_aplica",))
 
@@ -102,7 +105,7 @@ def main() -> None:
             for uf in ufs:
                 if uf == "53":
                     continue
-                lados = [dict(uf=uf, escolaridade=esc, novo=novo, grupo=servidores, esfera="municipal"),
+                lados = [dict(uf=uf, escolaridade=esc, novo=novo, grupo="servidor", esfera="municipal"),
                          dict(uf=uf, escolaridade=esc, novo=novo, grupo="celetista_privado")]
                 if any((pct(*sem_salario(**f)) or 0) > 20 for f in lados):
                     marcados.append(UFS[uf])
@@ -135,8 +138,8 @@ def main() -> None:
     tabela("clt", "3. CLT de prefeitura, sobre CLT mais efetivos (acima de 30% o estado é marcado na B1)", 10,
            clt, esferas=("municipal",))
     tabela("generica", "4. Servidores na ocupação genérica 411005", 5,
-           lambda u, e: (soma("g411", uf=u, esfera=e, grupo=servidores), soma(uf=u, esfera=e, grupo=servidores)))
-    brasil_411 = pct(soma("g411", grupo=servidores, esfera="municipal"), soma(grupo=servidores, esfera="municipal"))
+           lambda u, e: (soma("g411", uf=u, esfera=e, grupo="servidor"), soma(uf=u, esfera=e, grupo="servidor")))
+    brasil_411 = pct(soma("g411", grupo="servidor", esfera="municipal"), soma(grupo="servidor", esfera="municipal"))
     doc.extend([f"**Brasil, servidores municipais em 411005: {br(brasil_411)}%** (limite da parada: 30%).", ""])
 
     # tempo de casa incoerente: todos os vínculos de quem começou o ano empregado, antes do filtro de ativos
@@ -174,7 +177,7 @@ def main() -> None:
             print(nome, "|", len(valor), "fora:", ", ".join(f"{UFS[u]} {e} {v:.1f}" for u, e, v in valor))
     print("411005 municipal Brasil:", round(brasil_411, 2))
     acima = [UFS[u] for u in ufs if u != "53"
-             and (pct(*sem_salario(uf=u, grupo=servidores, esfera="municipal")) or 0) > 20]
+             and (pct(*sem_salario(uf=u, grupo="servidor", esfera="municipal")) or 0) > 20]
     print("servidor municipal com mais de 20% sem salário:", len(acima), acima)
     for k in sorted(total):
         if k[0] in ("BR", "RJ"):
