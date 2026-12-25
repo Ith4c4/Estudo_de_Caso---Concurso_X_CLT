@@ -205,3 +205,14 @@ Uma execução em cada degrau, sem falha nem aviso de cota. Antes de cada carga 
 
 ### 21. README e critérios de pronto
 - As quatro respostas com o número de vínculos; "como rodar" do download ao painel; teste em clone novo até o resultado local.
+
+## 18a. Medianas mais leves (antes do degrau 3)
+
+Linhas iguais (recorte, UF, faixa de população, idade e salário) viram uma linha com a contagem, e a conta com idade sai na mesma passada. Resultado idêntico, linha a linha, às tabelas anteriores do PC (Brasil):
+
+| Tabela | Antes | Depois |
+|---|---|---|
+| b0_brasil | 506 s | 194 s |
+| b1_estados | 1.098 s | 439 s |
+| b2_profissoes | 1.870 s | 464 s |
+| b4_cidades | 179 s | 116 s |

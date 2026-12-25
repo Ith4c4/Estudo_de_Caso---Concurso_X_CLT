@@ -33,11 +33,18 @@ DIM_ESCOLARIDADE = "SELECT DISTINCT escolaridade FROM {fato}"
 DIM_GRUPO = "SELECT DISTINCT grupo, esfera FROM {fato}"
 
 
-def comparar(base: str, chaves: str) -> str:
+def _resumo(dimensoes: str, filtro: str) -> str:
+    """Vínculos iguais viram uma linha com a contagem n, antes de qualquer cruzamento ou mediana."""
+    return f"(SELECT {dimensoes}, count(*) AS n FROM {{fato}} WHERE {filtro} GROUP BY {dimensoes}) AS resumo"
+
+
+def comparar(base: str, chaves: str, idade: bool = False) -> str:
     """Salário do servidor x privado por recorte, na conta direta e na ajustada.
 
-    base devolve: as chaves, lado ('servidor' ou 'privado'), celula e valor (pode ser nulo).
+    base devolve: as chaves, lado ('servidor' ou 'privado'), celula, valor (pode ser nulo) e n (vínculos iguais).
     Na ajustada, cada privado pesa (servidores da célula) / (privados da célula), só entre quem tem valor.
+    idade=True: base traz também faixa_idade e sai uma terceira conta, com o privado na distribuição de lugar E
+    idade do servidor. É teste de robustez: não entra no resultado.
     Mediana ponderada: média entre o menor valor com acumulado >= 0,5 e o menor com acumulado > 0,5;
     com pesos iguais dá o mesmo que median().
     """
@@ -46,21 +53,30 @@ def comparar(base: str, chaves: str) -> str:
         f"sum(CASE WHEN lado = '{l}' THEN n ELSE 0 END) AS vinculos_{l}, "
         f"sum(CASE WHEN lado = '{l}' AND valor IS NOT NULL THEN n ELSE 0 END) AS com_{l}" for l in lados)
     mediana = lambda serie: f"max(CASE WHEN serie = '{serie}' THEN mediana END)"
-    return f"""WITH base AS ({base}),
-v AS (SELECT {chaves}, lado, celula, valor, count(*) AS n FROM base GROUP BY {chaves}, lado, celula, valor),
-tot AS (SELECT {chaves}, {contagens} FROM v GROUP BY {chaves}),
-cel AS (SELECT {chaves}, celula, sum(CASE WHEN lado = 'servidor' THEN n ELSE 0 END) AS s,
+    contas = [("", "ajustado", "celula")] + ([("_idade", "idade", "celula, faixa_idade")] if idade else [])
+    finas = "celula, faixa_idade" if idade else "celula"
+    celulas = "".join(f"""
+cel{s} AS (SELECT {chaves}, {cel}, sum(CASE WHEN lado = 'servidor' THEN n ELSE 0 END) AS s,
         sum(CASE WHEN lado = 'privado' THEN n ELSE 0 END) AS p
-    FROM v WHERE valor IS NOT NULL GROUP BY {chaves}, celula),
-cob AS (SELECT {chaves}, CAST(sum(CASE WHEN p > 0 THEN s ELSE 0 END) AS DOUBLE) / nullif(sum(s), 0) AS cobertura
-    FROM cel GROUP BY {chaves}),
+    FROM v WHERE valor IS NOT NULL GROUP BY {chaves}, {cel}),
+cob{s} AS (SELECT {chaves}, CAST(sum(CASE WHEN p > 0 THEN s ELSE 0 END) AS DOUBLE) / nullif(sum(s), 0) AS cobertura{s}
+    FROM cel{s} GROUP BY {chaves}),""" for s, _, cel in contas)
+    repesados = "".join(f"""
+    UNION ALL
+    SELECT {chaves}, '{serie}' AS serie, valor, sum(n * (CAST(s AS DOUBLE) / p)) AS peso
+    FROM v JOIN cel{s} USING ({chaves}, {cel})
+    WHERE lado = 'privado' AND valor IS NOT NULL AND s > 0 GROUP BY {chaves}, valor""" for s, serie, cel in contas)
+    medianas = ", ".join(f"{mediana(serie)} AS salario_privado_{serie}" for _, serie, _ in contas)
+    extras = (", salario_privado_idade, cobertura_idade, "
+              "(salario_servidor / salario_privado_idade - 1) * 100 AS diferenca_idade") if idade else ""
+    juntas = "".join(f" LEFT JOIN cob{s} USING ({chaves})" for s, _, _ in contas)
+    return f"""WITH base AS ({base}),
+v AS (SELECT {chaves}, lado, {finas}, valor, CAST(sum(n) AS BIGINT) AS n
+    FROM base GROUP BY {chaves}, lado, {finas}, valor),
+tot AS (SELECT {chaves}, {contagens} FROM v GROUP BY {chaves}),{celulas}
 pontos AS (
     SELECT {chaves}, lado AS serie, valor, CAST(sum(n) AS DOUBLE) AS peso
-    FROM v WHERE valor IS NOT NULL GROUP BY {chaves}, lado, valor
-    UNION ALL
-    SELECT {chaves}, 'ajustado' AS serie, valor, sum(n * (CAST(s AS DOUBLE) / p)) AS peso
-    FROM v JOIN cel USING ({chaves}, celula)
-    WHERE lado = 'privado' AND valor IS NOT NULL AND s > 0 GROUP BY {chaves}, valor),
+    FROM v WHERE valor IS NOT NULL GROUP BY {chaves}, lado, valor{repesados}),
 acum AS (SELECT {chaves}, serie, valor,
         sum(peso) OVER (PARTITION BY {chaves}, serie ORDER BY valor)
         / sum(peso) OVER (PARTITION BY {chaves}, serie) AS c
@@ -69,22 +85,10 @@ med AS (SELECT {chaves}, serie,
         (min(CASE WHEN c >= 0.5 - 1e-9 THEN valor END) + min(CASE WHEN c > 0.5 + 1e-9 THEN valor END)) / 2 AS mediana
     FROM acum GROUP BY {chaves}, serie),
 por_lado AS (SELECT {chaves}, {mediana('servidor')} AS salario_servidor, {mediana('privado')} AS salario_privado,
-        {mediana('ajustado')} AS salario_privado_ajustado FROM med GROUP BY {chaves})
+        {medianas} FROM med GROUP BY {chaves})
 SELECT {chaves}, vinculos_servidor, vinculos_privado, com_servidor, com_privado, cobertura,
-    salario_servidor, salario_privado, salario_privado_ajustado
-FROM tot LEFT JOIN cob USING ({chaves}) LEFT JOIN por_lado USING ({chaves})"""
-
-
-def com_idade(base, lugar: str, chaves: str) -> str:
-    """A mesma comparação, mais uma terceira conta com o privado na distribuição de lugar E idade do servidor.
-
-    base(celula) monta o SQL de entrada. A terceira conta é teste de robustez: não entra no resultado.
-    """
-    lugar_e_idade = f"concat({lugar}, '|', faixa_idade)"
-    return f"""SELECT l.*, i.salario_privado_ajustado AS salario_privado_idade, i.cobertura AS cobertura_idade,
-    (l.salario_servidor / i.salario_privado_ajustado - 1) * 100 AS diferenca_idade
-FROM ({comparar(base(lugar), chaves)}) AS l
-JOIN ({comparar(base(lugar_e_idade), chaves)}) AS i USING ({chaves})"""
+    salario_servidor, salario_privado, salario_privado_ajustado{extras}
+FROM tot{juntas} LEFT JOIN por_lado USING ({chaves})"""
 
 
 def classificar(comparacao: str) -> str:
@@ -118,13 +122,14 @@ _TEMPOS = "(VALUES ('todos'), ('ate_36_meses')) AS t(tempo_casa)"
 _NO_TEMPO = "(t.tempo_casa = 'todos' OR ate_36)"
 
 # B1: servidor municipal x CLT privado do mesmo estado; a célula do ajuste é a faixa de população
-_B1 = classificar(com_idade(lambda celula: f"""SELECT uf, escolaridade, t.tempo_casa, c.clt, {_LADO}, {celula} AS celula,
-        salario AS valor
-    FROM {{fato}} CROSS JOIN {_TEMPOS} CROSS JOIN (VALUES ('sem'), ('com')) AS c(clt)
-    WHERE uf NOT IN ('53', '99') AND {_ESCOLARIDADES} AND {_NO_TEMPO}
-        AND (grupo = 'celetista_privado' OR (esfera = 'municipal'
-            AND (grupo = 'servidor' OR (c.clt = 'com' AND grupo = 'celetista_publico'))))""",
-    "faixa", "uf, escolaridade, tempo_casa, clt"))
+_R1 = _resumo("uf, faixa, faixa_idade, grupo, esfera, escolaridade, ate_36, salario",
+              f"uf NOT IN ('53', '99') AND {_ESCOLARIDADES} AND (grupo = 'celetista_privado' "
+              "OR (esfera = 'municipal' AND grupo IN ('servidor', 'celetista_publico')))")
+_B1 = classificar(comparar(f"""SELECT uf, escolaridade, t.tempo_casa, c.clt, {_LADO}, faixa AS celula, faixa_idade,
+        salario AS valor, n
+    FROM {_R1} CROSS JOIN {_TEMPOS} CROSS JOIN (VALUES ('sem'), ('com')) AS c(clt)
+    WHERE {_NO_TEMPO} AND (c.clt = 'com' OR grupo <> 'celetista_publico')""",
+    "uf, escolaridade, tempo_casa, clt", idade=True))
 
 B1_ESTADOS = f"""WITH todas AS ({_B1}),
 peso AS (SELECT uf, CAST(sum(CASE WHEN grupo = 'celetista_publico' THEN 1 ELSE 0 END) AS DOUBLE) * 100 / count(*) AS peso_clt
@@ -142,16 +147,19 @@ LEFT JOIN peso USING (uf)"""
 
 
 # B2: até 36 meses, por esfera; a célula do ajuste é UF x faixa. sem_df tira o DF dos dois lados
-_B2 = classificar(com_idade(lambda celula: f"""SELECT profissao, escolaridade, e.esfera_b2, m.medida, a.abrangencia,
-        {_LADO}, {celula} AS celula, CASE WHEN m.medida = 'mensal' THEN salario ELSE salario_hora END AS valor
-    FROM {{fato}}
+_R2 = _resumo("profissao, escolaridade, uf, faixa, faixa_idade, grupo, esfera, salario, salario_hora",
+              f"profissao IS NOT NULL AND ate_36 AND ({regras.ESCOLARIDADE_DA_PROFISSAO}) "
+              "AND grupo IN ('servidor', 'celetista_privado')")
+_B2 = classificar(comparar(f"""SELECT profissao, escolaridade, e.esfera_b2, m.medida, a.abrangencia, {_LADO},
+        concat(uf, '|', faixa) AS celula, faixa_idade,
+        CASE WHEN m.medida = 'mensal' THEN salario ELSE salario_hora END AS valor, n
+    FROM {_R2}
     CROSS JOIN (VALUES ('municipal'), ('estadual'), ('federal'), ('todas')) AS e(esfera_b2)
     CROSS JOIN (VALUES ('mensal'), ('hora')) AS m(medida)
     CROSS JOIN (VALUES ('com_df'), ('sem_df')) AS a(abrangencia)
-    WHERE profissao IS NOT NULL AND ate_36 AND ({regras.ESCOLARIDADE_DA_PROFISSAO})
-        AND (a.abrangencia = 'com_df' OR uf <> '53')
-        AND (grupo = 'celetista_privado' OR (grupo = 'servidor' AND (e.esfera_b2 = 'todas' OR esfera = e.esfera_b2)))""",
-    "concat(uf, '|', faixa)", "profissao, escolaridade, esfera_b2, medida, abrangencia"))
+    WHERE (a.abrangencia = 'com_df' OR uf <> '53')
+        AND (grupo = 'celetista_privado' OR e.esfera_b2 = 'todas' OR esfera = e.esfera_b2)""",
+    "profissao, escolaridade, esfera_b2, medida, abrangencia", idade=True))
 
 # horas contratadas por semana, até 36 meses. "Muito horista": mais de 25% dos privados com menos de 20 h
 _HORAS = f"""SELECT profissao, escolaridade, e.esfera_b2,
@@ -241,10 +249,12 @@ LEFT JOIN vale USING (grupo, esfera, escolaridade, contrato, variante)"""
 
 # B4: prefeitura x CLT privado por faixa de população; a célula do ajuste é a UF.
 # O DF não tem prefeitura e fica fora dos dois lados.
-_B4 = classificar(comparar(f"""SELECT faixa, escolaridade, t.tempo_casa, {_LADO}, uf AS celula, salario AS valor
-    FROM {{fato}} CROSS JOIN {_TEMPOS}
-    WHERE uf NOT IN ('53', '99') AND faixa <> 'não informado' AND {_ESCOLARIDADES} AND {_NO_TEMPO}
-        AND (grupo = 'celetista_privado' OR (grupo = 'servidor' AND esfera = 'municipal'))""",
+_R4 = _resumo("uf, faixa, grupo, escolaridade, ate_36, salario",
+              f"uf NOT IN ('53', '99') AND faixa <> 'não informado' AND {_ESCOLARIDADES} "
+              "AND (grupo = 'celetista_privado' OR (grupo = 'servidor' AND esfera = 'municipal'))")
+_B4 = classificar(comparar(f"""SELECT faixa, escolaridade, t.tempo_casa, {_LADO}, uf AS celula, salario AS valor, n
+    FROM {_R4} CROSS JOIN {_TEMPOS}
+    WHERE {_NO_TEMPO}""",
     "faixa, escolaridade, tempo_casa"))
 
 _PARTES = ", ".join(
@@ -285,14 +295,15 @@ FROM lados"""
 
 
 # B0: o Brasil por esfera, até 36 meses. Mesmas regras da B2, sem recorte de profissão
-_B0 = classificar(com_idade(lambda celula: f"""SELECT escolaridade, e.esfera_b0, a.abrangencia, {_LADO},
-        {celula} AS celula, salario AS valor
-    FROM {{fato}}
+_R0 = _resumo("escolaridade, uf, faixa, faixa_idade, grupo, esfera, salario",
+              f"ate_36 AND {_ESCOLARIDADES} AND grupo IN ('servidor', 'celetista_privado')")
+_B0 = classificar(comparar(f"""SELECT escolaridade, e.esfera_b0, a.abrangencia, {_LADO},
+        concat(uf, '|', faixa) AS celula, faixa_idade, salario AS valor, n
+    FROM {_R0}
     CROSS JOIN (VALUES ('municipal'), ('estadual'), ('federal')) AS e(esfera_b0)
     CROSS JOIN (VALUES ('com_df'), ('sem_df')) AS a(abrangencia)
-    WHERE ate_36 AND {_ESCOLARIDADES} AND (a.abrangencia = 'com_df' OR uf <> '53')
-        AND (grupo = 'celetista_privado' OR (grupo = 'servidor' AND esfera = e.esfera_b0))""",
-    "concat(uf, '|', faixa)", "escolaridade, esfera_b0, abrangencia"))
+    WHERE (a.abrangencia = 'com_df' OR uf <> '53') AND (grupo = 'celetista_privado' OR esfera = e.esfera_b0)""",
+    "escolaridade, esfera_b0, abrangencia", idade=True))
 
 _MUDA_B0 = "(c.esfera_b0 = 'federal' AND c.resultado <> coalesce(s.resultado, 'depende'))"
 B0_BRASIL = f"""WITH todas AS ({_B0})
