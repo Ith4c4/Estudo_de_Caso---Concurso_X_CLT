@@ -102,17 +102,17 @@ CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` 
 **Arquivos:** criar `requirements.txt` (`pyarrow`, `duckdb`, `pytest`); modificar `.gitignore` (acrescentar `.venv/`).
 
 - [ ] Criar `.venv` próprio do projeto e instalar o `requirements.txt`.
-- [ ] Instalar o 7-Zip (`winget install 7zip.7zip`).
+- [ ] Usar o 7-Zip já instalado, pelo caminho completo `C:\Program Files\7-Zip\7z.exe` (não está no `PATH`; não instalar de novo).
 - [ ] Baixar de `ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/` para `dados/brutos/`: `RAIS_VINC_PUB_NI.7z` (209 KB, para ver o cabeçalho) e `RAIS_VINC_PUB_MG_ES_RJ.7z`.
 
-**Deu certo quando:** `pip list` mostra as três bibliotecas; `7z t` responde "Everything is Ok" nos dois arquivos; o tamanho do arquivo do RJ é 766.814.132 bytes; `git status` não mostra nada de `dados/`.
+**Deu certo quando:** `pip list` mostra as três bibliotecas; `& "C:\Program Files\7-Zip\7z.exe" t` responde "Everything is Ok" nos dois arquivos; o tamanho do arquivo do RJ é 766.814.132 bytes; `git status` não mostra nada de `dados/`.
 
 ## Tarefa 2: conferir o cabeçalho real
 **Você vai aprender:** como inspecionar um arquivo grande sem abri-lo inteiro, e o que são separador e codificação.
 
 **Arquivos:** criar `src/ingestao/colunas.py` com `COLUNAS: dict[str, str]` (nome interno → nome real), `SEPARADOR`, `CODIFICACAO` e `DECIMAL`.
 
-- [ ] Ler o índice com `7z l` (tamanho descompactado) e as primeiras linhas com `7z e -so`.
+- [ ] Ler o índice com `7z l` (tamanho descompactado) e as primeiras linhas com `7z e -so`, sempre pelo caminho completo.
 - [ ] Anotar os nomes reais das dez colunas, o separador, a codificação e o separador decimal.
 - [ ] Procurar também colunas de vínculo abandonado, de escolaridade tratada, de CBO tratada e de categoria do trabalhador.
 - [ ] No arquivo do RJ, contar os códigos de CBO do grupo 0 e anotar como vêm escritos. Se existir coluna de vínculo abandonado, incluí-la na coleta.
@@ -146,7 +146,7 @@ CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` 
 
 **Arquivos:** criar `src/ingestao/filtrar.py` e `tests/test_filtrar.py`.
 
-**Entrega:** `filtrar(origem: BinaryIO, destino: Path, uf: str = "33", limite: int | None = None) -> int` (devolve as linhas gravadas) e um comando `python src/ingestao/filtrar.py --ano 2025 --uf 33 [--limite N]`.
+**Entrega:** o caminho do 7-Zip vem da variável de ambiente `SEVENZIP`, com padrão `C:\Program Files\7-Zip\7z.exe`. `filtrar(origem: BinaryIO, destino: Path, uf: str = "33", limite: int | None = None) -> int` (devolve as linhas gravadas) e um comando `python src/ingestao/filtrar.py --ano 2025 --uf 33 [--limite N]`.
 
 Filtra **só** UF (`municipio` começa com o código) e colunas. Grava tudo como texto, com os nomes internos.
 
