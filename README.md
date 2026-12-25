@@ -218,6 +218,6 @@ As expectations do Databricks contam as reprovações sobre todas as linhas que 
 | B (em andamento) | Brasil, RAIS 2025, com perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
 | C | Comparação agregada com a PNAD Contínua (inclui informais) |
 
-Para o Brasil, o filtro grava um Parquet por UF: `python src/ingestao/filtrar.py --ano 2025 --regiao SUL`, com o arquivo da região (FTP do governo) em `dados/brutos/2025/`.
+Para o Brasil, o filtro grava um Parquet por UF: `python src/ingestao/filtrar.py --ano 2025 --regiao SUL`, com o arquivo da região (FTP do governo) em `dados/brutos/2025/`. O Brasil são sete arquivos (3,8 GB compactados, 1,5 GB em Parquet).
 
 Termos usados no projeto: [glossário](CONTEXT.md).
