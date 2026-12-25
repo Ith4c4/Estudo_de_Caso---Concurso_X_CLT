@@ -128,7 +128,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 44, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"Passar em concurso é ficar bem de vida?\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.24\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 28, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Depende de qual concurso.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.56\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Salário de quem tem superior e entrou há até 3 anos\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.86\"}}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 44, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"Passar em concurso é ficar bem de vida?\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.24\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 28, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Depende de qual concurso.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.56\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Rio de Janeiro, 2025. Salário de quem tem superior e entrou há até 3 anos\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.86\"}}}}]}"
               },
               "encodings": {
                 "fields": [
@@ -193,7 +193,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"x\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": null, \"scale\": {\"paddingInner\": 0.45, \"paddingOuter\": 0.25}}, \"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\", \"scale\": {\"domain\": [-3400, 14800], \"nice\": false, \"zero\": false}, \"axis\": null}, \"tooltip\": [{\"field\": \"rotulo\", \"type\": \"nominal\", \"title\": \"Detalhe\"}]}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"bottom\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dy\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\"}, \"text\": {\"field\": \"valor_texto\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\"}, \"encoding\": {\"y\": {\"datum\": -900}, \"text\": {\"field\": \"quem\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 26, \"fontWeight\": \"bold\"}, \"encoding\": {\"y\": {\"datum\": -2500}, \"text\": {\"field\": \"dif_texto\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"x\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": null, \"scale\": {\"paddingInner\": 0.45, \"paddingOuter\": 0.25}}, \"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\", \"scale\": {\"domain\": [-4300, 15500], \"nice\": false, \"zero\": false}, \"axis\": null}, \"tooltip\": [{\"field\": \"rotulo\", \"type\": \"nominal\", \"title\": \"Detalhe\"}]}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"bottom\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dy\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\"}, \"text\": {\"field\": \"valor_texto\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\"}, \"encoding\": {\"y\": {\"datum\": -1100}, \"text\": {\"field\": \"quem\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 26, \"fontWeight\": \"bold\"}, \"encoding\": {\"y\": {\"datum\": -3000}, \"text\": {\"field\": \"dif_texto\"}}}]}"
               },
               "encodings": {
                 "fields": [
@@ -223,7 +223,7 @@
             "x": 0,
             "y": 4,
             "width": 12,
-            "height": 12
+            "height": 9
           }
         },
         {
@@ -270,9 +270,9 @@
           },
           "position": {
             "x": 0,
-            "y": 16,
+            "y": 13,
             "width": 12,
-            "height": 4
+            "height": 3
           }
         }
       ]
@@ -311,7 +311,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 36, \"fontWeight\": \"bold\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"No nível médio, o concurso compensa nas três esferas\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.5\"}}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 36, \"fontWeight\": \"bold\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"No nível médio, o servidor ganha mais nas três esferas\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.35\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Rio de Janeiro, 2025. Quem entrou há até 3 anos\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.78\"}}}}]}"
               },
               "encodings": {
                 "fields": [
@@ -376,7 +376,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"x\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": null, \"scale\": {\"paddingInner\": 0.45, \"paddingOuter\": 0.25}}, \"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\", \"scale\": {\"domain\": [-3400, 14800], \"nice\": false, \"zero\": false}, \"axis\": null}, \"tooltip\": [{\"field\": \"rotulo\", \"type\": \"nominal\", \"title\": \"Detalhe\"}]}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"bottom\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dy\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\"}, \"text\": {\"field\": \"valor_texto\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\"}, \"encoding\": {\"y\": {\"datum\": -900}, \"text\": {\"field\": \"quem\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 26, \"fontWeight\": \"bold\"}, \"encoding\": {\"y\": {\"datum\": -2500}, \"text\": {\"field\": \"dif_texto\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"x\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": null, \"scale\": {\"paddingInner\": 0.45, \"paddingOuter\": 0.25}}, \"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\", \"scale\": {\"domain\": [-4300, 15500], \"nice\": false, \"zero\": false}, \"axis\": null}, \"tooltip\": [{\"field\": \"rotulo\", \"type\": \"nominal\", \"title\": \"Detalhe\"}]}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"bottom\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dy\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\"}, \"text\": {\"field\": \"valor_texto\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\"}, \"encoding\": {\"y\": {\"datum\": -1100}, \"text\": {\"field\": \"quem\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 26, \"fontWeight\": \"bold\"}, \"encoding\": {\"y\": {\"datum\": -3000}, \"text\": {\"field\": \"dif_texto\"}}}]}"
               },
               "encodings": {
                 "fields": [
@@ -406,7 +406,7 @@
             "x": 0,
             "y": 3,
             "width": 12,
-            "height": 12
+            "height": 9
           }
         },
         {
@@ -453,9 +453,9 @@
           },
           "position": {
             "x": 0,
-            "y": 15,
+            "y": 12,
             "width": 12,
-            "height": 4
+            "height": 3
           }
         }
       ]
@@ -502,7 +502,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"A vantagem encolhe quando se compara gente parecida\", \"fontSize\": 28, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 24}, \"encoding\": {\"y\": {\"field\": \"passo\", \"type\": \"nominal\", \"sort\": [\"Todo mundo\", \"Mesma escolaridade\", \"Até 36 meses\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 320, \"labelPadding\": 12, \"labelExpr\": \"datum.label == 'Até 36 meses' ? 'E até 3 anos de casa' : datum.label\"}, \"scale\": {\"paddingInner\": 0.35}}, \"x\": {\"field\": \"diferenca\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1.9]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"value\": \"#AFA9EC\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dx\": 10, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"diferenca\", \"type\": \"quantitative\", \"format\": \".0%\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"A vantagem encolhe quando se compara gente parecida\", \"fontSize\": 28, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 24, \"subtitle\": \"Quanto o servidor ganha a mais que o privado. Superior completo a partir da segunda barra\", \"subtitleFontSize\": 18, \"subtitleColor\": \"#E8ECF0\", \"subtitlePadding\": 8}, \"encoding\": {\"y\": {\"field\": \"passo\", \"type\": \"nominal\", \"sort\": [\"Todo mundo\", \"Mesma escolaridade\", \"Até 36 meses\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 320, \"labelPadding\": 12, \"labelExpr\": \"datum.label == 'Até 36 meses' ? 'E até 3 anos de casa' : datum.label\"}, \"scale\": {\"paddingInner\": 0.35}}, \"x\": {\"field\": \"diferenca\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1.9]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"value\": \"#AFA9EC\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dx\": 10, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"diferenca\", \"type\": \"quantitative\", \"format\": \".0%\"}}}]}"
               },
               "encodings": {
                 "fields": [
@@ -556,7 +556,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"Anos no mesmo emprego\", \"fontSize\": 28, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 24}, \"encoding\": {\"y\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 320, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.35}}, \"x\": {\"field\": \"anos\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 22]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dx\": 10, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"anos_texto\", \"type\": \"nominal\"}}}], \"transform\": [{\"calculate\": \"replace(format(datum.anos, '.1f'), '.', ',')\", \"as\": \"anos_texto\"}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"Anos no mesmo emprego\", \"fontSize\": 28, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 24, \"subtitle\": \"Metade está há mais tempo que isso, metade há menos\", \"subtitleFontSize\": 18, \"subtitleColor\": \"#E8ECF0\", \"subtitlePadding\": 8}, \"encoding\": {\"y\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 320, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.35}}, \"x\": {\"field\": \"anos\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 22]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dx\": 10, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"anos_texto\", \"type\": \"nominal\"}}}], \"transform\": [{\"calculate\": \"replace(format(datum.anos, '.1f'), '.', ',')\", \"as\": \"anos_texto\"}]}"
               },
               "encodings": {
                 "fields": [
@@ -609,7 +609,7 @@
             "x": 0,
             "y": 0,
             "width": 6,
-            "height": 9
+            "height": 7
           }
         },
         {
@@ -679,9 +679,9 @@
           },
           "position": {
             "x": 0,
-            "y": 9,
+            "y": 7,
             "width": 6,
-            "height": 8
+            "height": 6
           }
         },
         {
@@ -691,15 +691,23 @@
               "lines": [
                 "## O que estes números não dizem\n",
                 "\n",
-                "- A RAIS não diz quem passou em concurso; usamos o vínculo estatutário.\n",
-                "- Empregados de estatais e outros celetistas públicos também podem ter feito concurso, mas não entram em servidor.\n",
-                "- Isto mostra diferença entre grupos, não o efeito de passar em concurso.\n",
-                "- Tempo no emprego atual não é primeiro emprego.\n",
-                "- Estabilidade, aposentadoria e FGTS não entram.\n",
-                "- Os federais recém-chegados têm idade mediana de 44 anos no superior e 46 no médio; não investigamos o motivo.\n",
-                "- Cada número conta vínculos, não pessoas. Só Rio de Janeiro, 2025, emprego formal.\n",
-                "- Cedidos, militares, comissionados e temporários ficam fora de \"servidor\".\n",
-                "- Há salários não informados, cerca de 10% entre servidores e 8% no privado.\n"
+                "• A RAIS não diz quem passou em concurso; usamos o vínculo estatutário.\n",
+                "\n",
+                "• Empregados de estatais e outros celetistas públicos também podem ter feito concurso, mas não entram em servidor.\n",
+                "\n",
+                "• Isto mostra diferença entre grupos, não o efeito de passar em concurso.\n",
+                "\n",
+                "• Tempo no emprego atual não é primeiro emprego.\n",
+                "\n",
+                "• Estabilidade, aposentadoria e FGTS não entram.\n",
+                "\n",
+                "• Os federais recém-chegados têm idade mediana de 44 anos no superior e 46 no médio; não investigamos o motivo.\n",
+                "\n",
+                "• Cada número conta vínculos, não pessoas. Só Rio de Janeiro, 2025, emprego formal.\n",
+                "\n",
+                "• Cedidos, militares, comissionados e temporários ficam fora de \"servidor\".\n",
+                "\n",
+                "• Há salários não informados, cerca de 10% entre servidores e 8% no privado.\n"
               ]
             }
           },
@@ -707,7 +715,7 @@
             "x": 6,
             "y": 0,
             "width": 6,
-            "height": 17
+            "height": 14
           }
         },
         {
@@ -722,7 +730,7 @@
           },
           "position": {
             "x": 0,
-            "y": 17,
+            "y": 14,
             "width": 12,
             "height": 2
           }

@@ -94,9 +94,9 @@ def test_topo_e_destaques():
     assert pergunta[1] == "Passar em concurso é ficar bem de vida?"
     assert (pergunta[0]["fontSize"], pergunta[0]["color"]) == (44, "#EF9F27")
     assert (resposta[1], resposta[0]["fontSize"]) == ("Depende de qual concurso.", 28)
-    assert linha[1] == "Salário de quem tem superior e entrou há até 3 anos"
-    assert VEGA["topo-medio"]["layer"][0]["encoding"]["text"]["value"] == (
-        "No nível médio, o concurso compensa nas três esferas")
+    assert linha[1] == "Rio de Janeiro, 2025. Salário de quem tem superior e entrou há até 3 anos"
+    assert [c["encoding"]["text"]["value"] for c in VEGA["topo-medio"]["layer"]] == [
+        "No nível médio, o servidor ganha mais nas três esferas", "Rio de Janeiro, 2025. Quem entrou há até 3 anos"]
     for nome, escolaridade in [("destaque-superior", "Superior completo"), ("destaque-medio", "Médio completo")]:
         assert WIDGETS[nome]["queries"][0]["query"]["datasetName"] == "destaque"
         assert filtro(nome) == f"`escolaridade` = '{escolaridade}'"
@@ -111,6 +111,9 @@ def test_por_que_muda():
     pagina = PAGINAS["Por que muda"]
     assert VEGA["compara"]["title"]["text"] == "A vantagem encolhe quando se compara gente parecida"
     assert VEGA["tempo"]["title"]["text"] == "Anos no mesmo emprego"
+    assert VEGA["compara"]["title"]["subtitle"] == (
+        "Quanto o servidor ganha a mais que o privado. Superior completo a partir da segunda barra")
+    assert VEGA["tempo"]["title"]["subtitle"] == "Metade está há mais tempo que isso, metade há menos"
     assert filtro("compara") == "`nivel` = 'Superior completo'"
     assert "E até 3 anos de casa" in VEGA["compara"]["encoding"]["y"]["axis"]["labelExpr"]
     a, b = pagina["compara"]["position"], pagina["tempo"]["position"]
@@ -139,3 +142,9 @@ def test_widgets_nao_se_sobrepoem():
         casas = [(x, y) for p in (i["position"] for i in pagina.values())
                  for x in range(p["x"], p["x"] + p["width"]) for y in range(p["y"], p["y"] + p["height"])]
         assert len(casas) == len(set(casas)) and max(x for x, _ in casas) == 11
+
+
+def test_paginas_de_salario_cabem_sem_rolar():
+    # cada linha da grade tem cerca de 40 px; a tela útil, cerca de 700
+    for nome in ["A resposta", "Nível médio"]:
+        assert max(p["y"] + p["height"] for p in (i["position"] for i in PAGINAS[nome].values())) * 40 <= 700, nome
