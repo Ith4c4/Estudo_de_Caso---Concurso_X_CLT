@@ -1,0 +1,65 @@
+"""Filtro do PC e visões locais, com um CSV inventado em memória."""
+import io
+
+import duckdb
+import pyarrow.parquet as pq
+import pytest
+
+import silver_local
+from colunas import CODIFICACAO, COLUNAS
+from filtrar import filtrar
+
+LINHA = {"municipio": "330455", "tipo_vinculo": "30", "natureza": "1023", "cbo": "20310",
+         "escolaridade": "9", "rem_media": "4400.00", "horas": "40", "tempo_meses": "12.5",
+         "ativo_3112": "1", "idade": "39", "vinculo_abandonado": "0", "categoria": "307"}
+
+
+def arquivo(*linhas, codificacao=CODIFICACAO, sem=()):
+    """CSV no formato da RAIS: nomes reais no cabeçalho e uma coluna que não queremos."""
+    nomes = [n for n in COLUNAS if n not in sem]
+    cabecalho = ",".join(f'"{COLUNAS[n]}"' for n in nomes) + ',"Sexo - Código"'
+    corpo = [",".join((LINHA | linha)[n] for n in nomes) + ",1" for linha in linhas]
+    return io.BytesIO("\n".join([cabecalho, *corpo, ""]).encode(codificacao))
+
+
+def test_mantem_so_a_uf_pedida(tmp_path):
+    saida = tmp_path / "v.parquet"
+    n = filtrar(arquivo({"municipio": "310620"}, {}, {"municipio": "320530"}), saida, ano=2025)
+    assert n == 1
+    assert pq.read_table(saida)["municipio"].to_pylist() == ["330455"]
+
+
+def test_grava_so_as_colunas_do_projeto_e_o_ano_como_texto_original(tmp_path):
+    saida = tmp_path / "v.parquet"
+    filtrar(arquivo({"cbo": "021105", "rem_media": ".00"}), saida, ano=2025)
+    tabela = pq.read_table(saida)
+    assert tabela.column_names == [*COLUNAS, "ano"]
+    linha = tabela.to_pylist()[0]
+    assert (linha["cbo"], linha["rem_media"], linha["ano"]) == ("021105", ".00", 2025)
+
+
+def test_limite_para_depois_de_n_linhas(tmp_path):
+    saida = tmp_path / "v.parquet"
+    assert filtrar(arquivo({}, {}, {}), saida, ano=2025, limite=2) == 2
+    assert pq.read_table(saida).num_rows == 2
+
+
+@pytest.mark.parametrize("origem", [
+    arquivo({}, sem=("natureza",)),                  # falta uma coluna
+    arquivo({}, codificacao="utf-8"),                # acentos em outra codificação
+    arquivo({"municipio": "310620"}),                # nenhuma linha da UF
+], ids=["coluna_faltando", "codificacao_errada", "nenhuma_linha"])
+def test_falha_sem_deixar_arquivo(tmp_path, origem):
+    with pytest.raises((ValueError, KeyError)):
+        filtrar(origem, tmp_path / "v.parquet", ano=2025)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_visoes_classificam_e_separam_os_analisados(tmp_path):
+    saida = tmp_path / "v.parquet"
+    filtrar(arquivo({}, {"ativo_3112": "0"}, {"vinculo_abandonado": "1"}), saida, ano=2025)
+    con = duckdb.connect()
+    silver_local.criar_visoes(con, saida.as_posix())
+    assert con.execute("SELECT count(*) FROM classificada").fetchone() == (3,)
+    assert con.execute("SELECT ano, grupo, esfera, escolaridade, salario, tempo_meses FROM silver").fetchall() == [
+        (2025, "militar", "estadual", "Superior completo", 4400.0, 12.5)]

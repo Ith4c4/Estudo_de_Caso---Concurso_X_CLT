@@ -112,7 +112,7 @@ CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` 
 
 - [ ] Criar `.venv` próprio do projeto e instalar o `requirements.txt`.
 - [ ] Usar o 7-Zip já instalado, pelo caminho completo `C:\Program Files\7-Zip\7z.exe` (não está no `PATH`; não instalar de novo).
-- [ ] Baixar de `ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/` para `dados/brutos/`: `RAIS_VINC_PUB_NI.7z` (209 KB, para ver o cabeçalho) e `RAIS_VINC_PUB_MG_ES_RJ.7z`.
+- [ ] Baixar de `ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/` para `dados/brutos/2025/`: `RAIS_VINC_PUB_NI.7z` (209 KB, para ver o cabeçalho) e `RAIS_VINC_PUB_MG_ES_RJ.7z`.
 
 **Deu certo quando:** `pip list` mostra as três bibliotecas; `& "C:\Program Files\7-Zip\7z.exe" t` responde "Everything is Ok" nos dois arquivos; o tamanho do arquivo do RJ é 766.814.132 bytes; `git status` não mostra nada de `dados/`.
 
@@ -154,9 +154,9 @@ CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` 
 ## Tarefa 4: filtro no PC, com poucas linhas
 **Você vai aprender:** o formato Parquet e por que ler em blocos em vez de carregar tudo na memória.
 
-**Arquivos:** criar `src/ingestao/filtrar.py` e `tests/test_filtrar.py`.
+**Arquivos:** criar `src/ingestao/filtrar.py`, `src/ingestao/silver_local.py` (visões `classificada` e `silver` no DuckDB, usadas nas tarefas 5, 6 e 7) e `tests/test_filtrar.py`.
 
-**Entrega:** o caminho do 7-Zip vem da variável de ambiente `SEVENZIP`, com padrão `C:\Program Files\7-Zip\7z.exe`. `filtrar(origem: BinaryIO, destino: Path, uf: str = "33", limite: int | None = None) -> int` (devolve as linhas gravadas) e um comando `python src/ingestao/filtrar.py --ano 2025 --uf 33 [--limite N]`.
+**Entrega:** o caminho do 7-Zip vem da variável de ambiente `SEVENZIP`, com padrão `C:\Program Files\7-Zip\7z.exe`. `filtrar(origem: BinaryIO, destino: Path, ano: int, uf: str = "33", limite: int | None = None) -> int` (devolve as linhas gravadas) e um comando `python src/ingestao/filtrar.py --ano 2025 --uf 33 [--limite N]`.
 
 Filtra **só** UF (`municipio` começa com o código) e colunas. Grava tudo como texto, com os nomes internos.
 

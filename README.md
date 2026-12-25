@@ -32,10 +32,10 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Baixe de `ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/` para `dados/brutos/`: `RAIS_VINC_PUB_MG_ES_RJ.7z` (767 MB) e `RAIS_VINC_PUB_NI.7z` (209 KB). Para conferir a integridade:
+Baixe de `ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/` para `dados/brutos/2025/`: `RAIS_VINC_PUB_MG_ES_RJ.7z` (767 MB) e `RAIS_VINC_PUB_NI.7z` (209 KB). Para conferir a integridade:
 
 ```powershell
-& "C:\Program Files\7-Zip\7z.exe" t dados\brutos\RAIS_VINC_PUB_MG_ES_RJ.7z
+& "C:\Program Files\7-Zip\7z.exe" t dados\brutos\2025\RAIS_VINC_PUB_MG_ES_RJ.7z
 ```
 
 O arquivo de 2025 é separado por vírgula, em Latin-1, com ponto decimal. Os nomes reais das colunas estão em `src/ingestao/colunas.py`.
@@ -45,6 +45,14 @@ As regras de classificação (`src/pipeline/regras.py`) são testadas no seu PC,
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
+```
+
+### Filtrar o RJ
+Lê o `.7z` sem descompactar em disco e grava o Parquet em `dados/parquet/`:
+
+```powershell
+.\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --uf 33 --limite 1000   # teste: parquet\teste
+.\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --uf 33                 # tudo: parquet\completo
 ```
 
 ### 1. Criar o catálogo e os schemas
