@@ -425,7 +425,7 @@
               "frame": {
                 "title": "Com superior completo, o recém-chegado no município ganha quase o mesmo que no privado; no estado e na União, bem mais",
                 "showTitle": true,
-                "description": "Salário mensal mediano de quem tem até 36 meses no emprego. Sobre o privado: municipal -2%, estadual +72%, federal +261%. Vínculos: privado 411.124, municipal 26.614, estadual 7.488, federal 6.226.",
+                "description": "Salário mensal mediano (metade ganha menos, metade ganha mais), até 36 meses no emprego. Sobre o privado: municipal -2%, estadual +72%, federal +261%. Vínculos: privado 411.124, municipal 26.614, estadual 7.488, federal 6.226.",
                 "showDescription": true
               },
               "annotations": [
@@ -573,7 +573,7 @@
               "frame": {
                 "title": "Com médio completo, o recém-chegado servidor ganha mais nas três esferas",
                 "showTitle": true,
-                "description": "Salário mensal mediano de quem tem até 36 meses no emprego. Sobre o privado: municipal +25%, estadual +214%, federal +211%. Vínculos: privado 1.334.360, municipal 11.184, estadual 941, federal 1.163.",
+                "description": "Salário mensal mediano (metade ganha menos, metade ganha mais), até 36 meses no emprego. Sobre o privado: municipal +25%, estadual +214%, federal +211%. Vínculos: privado 1.334.360, municipal 11.184, estadual 941, federal 1.163.",
                 "showDescription": true
               },
               "annotations": [
