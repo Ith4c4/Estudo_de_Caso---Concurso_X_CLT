@@ -181,6 +181,16 @@
 - **Consumo antes da carga** (`system.billing.usage`, dia 2026-12-25 em UTC, em DBU): pipeline 0,97; SQL 12,84; armazenamento 0,42; otimização preditiva 0,13.
 - As 10 consultas novas deram o mesmo resultado no SQL warehouse e no DuckDB, com linhas inventadas.
 
+### Resultado dos degraus 1 e 2 (2026-12-25)
+| Degrau | UFs | Linhas na bronze | Analisados | Pipeline | Conferidores |
+|---|---|---|---|---|---|
+| 1 | RJ | 6.897.057 | 4.871.282 | 2 min 43 s | sem divergência (683 linhas idênticas) |
+| 2 | RJ e Norte | 12.542.094 | 8.740.473 | 4 min 20 s | sem divergência |
+
+Uma execução em cada degrau, sem falha nem aviso de cota. Antes de cada carga real houve só a atualização de validação do degrau 1, que não processa dados. O consumo em `system.billing.usage` chega com horas de atraso: o gasto dos degraus ainda não aparece.
+
+⛔ **Parada 6:** aqui, mesmo com tudo certo (pedido em 2026-12-25). O degrau 3 espera o "pode seguir".
+
 ## Parte 3: painel e fechamento
 
 ### 19. Textos das páginas
