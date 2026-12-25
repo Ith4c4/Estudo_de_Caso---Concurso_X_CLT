@@ -102,9 +102,9 @@ GOLD = """SELECT
     median(tempo_meses) AS tempo_meses,
     CASE WHEN escolaridade IN ('Mestrado', 'Doutorado') THEN '""" + AVISO_SALARIO_HORA + """' END AS aviso_salario_hora
 FROM (
-    SELECT 'todos' AS tempo_casa, * FROM {origem}
+    SELECT 'todos' AS tempo_casa, * FROM {origem} WHERE municipio LIKE '33%'
     UNION ALL
-    SELECT 'ate_36_meses' AS tempo_casa, * FROM {origem} WHERE tempo_meses <= 36
+    SELECT 'ate_36_meses' AS tempo_casa, * FROM {origem} WHERE municipio LIKE '33%' AND tempo_meses <= 36
 ) AS base
 GROUP BY GROUPING SETS (
     (ano, tempo_casa, grupo, escolaridade, esfera),

@@ -148,7 +148,7 @@ def test_cada_descarte_e_contado_por_um_motivo_so(ativo, abandonado, passa_ativo
 def test_gold_totais_e_medianas():
     con = duckdb.connect()
     con.execute("""
-        CREATE TABLE silver AS SELECT * FROM (VALUES
+        CREATE TABLE silver AS SELECT *, '330455' AS municipio FROM (VALUES
             (2025, 'servidor', 'Médio completo', 'estadual',  1000.0, 10.0, 12.0),
             (2025, 'servidor', 'Médio completo', 'estadual',  3000.0, 30.0, 24.0),
             (2025, 'servidor', 'Médio completo', 'municipal', NULL,   NULL, 96.0),
@@ -198,7 +198,7 @@ def test_nao_se_aplica_nao_reprova_a_regra_de_esfera():
 
 def test_valor_vazio_na_silver_nao_se_confunde_com_todas():
     con = duckdb.connect()
-    con.execute("""CREATE TABLE silver AS SELECT * FROM (VALUES
+    con.execute("""CREATE TABLE silver AS SELECT *, '330455' AS municipio FROM (VALUES
         (2025, 'servidor', NULL, 'estadual', 1000.0, 10.0, 12.0),
         (2025, 'servidor', 'Doutorado', 'estadual', 3000.0, 30.0, 24.0)
     ) AS t(ano, grupo, escolaridade, esfera, salario, salario_hora, tempo_meses)""")
@@ -217,9 +217,19 @@ def test_comentario_da_gold_avisa_quando_nao_e_o_arquivo_completo(origem, e_amos
 
 def gold_de(linhas_sql):
     con = duckdb.connect()
-    con.execute(f"""CREATE TABLE silver AS SELECT * FROM (VALUES {linhas_sql})
+    con.execute(f"""CREATE TABLE silver AS SELECT *, '330455' AS municipio FROM (VALUES {linhas_sql})
         AS t(ano, grupo, escolaridade, esfera, salario, salario_hora, tempo_meses)""")
     return con.execute(regras.GOLD.format(origem="silver")).to_arrow_table().to_pylist()
+
+
+def test_gold_ignora_vinculo_de_outra_uf():
+    con = duckdb.connect()
+    con.execute("""CREATE TABLE silver AS SELECT * FROM (VALUES
+        (2025, 'servidor', 'Doutorado', 'estadual', 1000.0, 10.0, 12.0, '330455'),
+        (2025, 'servidor', 'Doutorado', 'estadual', 9000.0, 90.0, 12.0, '355030')
+    ) AS t(ano, grupo, escolaridade, esfera, salario, salario_hora, tempo_meses, municipio)""")
+    linhas = con.execute(regras.GOLD.format(origem="silver")).to_arrow_table().to_pylist()
+    assert {(l["vinculos"], l["salario"]) for l in linhas} == {(1, 1000.0)}
 
 
 def test_ate_36_meses_inclui_o_limite_e_fica_contido_em_todos():
