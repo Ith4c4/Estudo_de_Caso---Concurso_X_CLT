@@ -8,6 +8,7 @@ import regras
 from filtrar import RAIZ
 
 OFICIAL_RJ_2025 = 4_871_282  # Tabela 2 oficial da RAIS 2025
+MILITARES = "('militar', 'militar_nao_confirmado')"
 LIMITE_DIVERGENCIA = 1.0     # % dos vínculos apontados por pelo menos uma das duas fontes
 
 
@@ -38,11 +39,11 @@ def main() -> None:
         SELECT *, coalesce({regras.CBO_MILITAR}, false) AS pela_cbo,
                categoria IN ('307', '314') AS pela_categoria
         FROM silver""")
-    ambos, so_cbo, so_cat, cbo_privado = con.execute("""
-        SELECT count(*) FILTER (WHERE grupo = 'militar' AND pela_categoria),
-               count(*) FILTER (WHERE grupo = 'militar' AND NOT pela_categoria),
-               count(*) FILTER (WHERE grupo <> 'militar' AND pela_categoria),
-               count(*) FILTER (WHERE grupo <> 'militar' AND pela_cbo)
+    ambos, so_cbo, so_cat, cbo_privado = con.execute(f"""
+        SELECT count(*) FILTER (WHERE grupo IN {MILITARES} AND pela_categoria),
+               count(*) FILTER (WHERE grupo IN {MILITARES} AND NOT pela_categoria),
+               count(*) FILTER (WHERE grupo NOT IN {MILITARES} AND pela_categoria),
+               count(*) FILTER (WHERE grupo NOT IN {MILITARES} AND pela_cbo)
         FROM cruzado""").fetchone()
     divergencia = 100 * (so_cbo + so_cat) / (ambos + so_cbo + so_cat)
     print(f"\n## Militares\nas duas fontes {ambos} | só CBO {so_cbo} | só categoria {so_cat} "
@@ -51,8 +52,8 @@ def main() -> None:
 
     con.execute("""
         CREATE VIEW recorte AS
-        SELECT *, CASE WHEN grupo = 'militar' AND pela_categoria THEN 'militar, duas fontes'
-                       WHEN grupo = 'militar' THEN 'militar, só CBO'
+        SELECT *, CASE WHEN grupo = 'militar' THEN 'militar, duas fontes'
+                       WHEN grupo = 'militar_nao_confirmado' THEN 'militar, só CBO'
                        WHEN grupo = 'servidor' THEN 'servidor' END AS recorte,
                CASE substr(lpad(trim(cbo), 6, '0'), 1, 2) WHEN '01' THEN 'Forças Armadas'
                     WHEN '02' THEN 'PM' WHEN '03' THEN 'Bombeiro' END AS forca
@@ -71,7 +72,7 @@ def main() -> None:
     tabela(con, "Força x categoria (todos os militares)", """
         SELECT forca, categoria, count(*) AS vinculos,
                round(100.0 * count(*) FILTER (WHERE salario IS NULL) / count(*), 1) AS pct_sem_salario
-        FROM recorte WHERE grupo = 'militar' GROUP BY 1, 2 HAVING count(*) >= 100 ORDER BY 1, 3 DESC""")
+        FROM recorte WHERE grupo IN ('militar', 'militar_nao_confirmado') GROUP BY 1, 2 HAVING count(*) >= 100 ORDER BY 1, 3 DESC""")
 
     tabela(con, "Só PM, por categoria", f"""
         SELECT categoria, count(*) AS vinculos,
@@ -81,15 +82,15 @@ def main() -> None:
                median(try_cast(tempo_meses AS DOUBLE)) AS tempo_mediano_meses,
                median(try_cast(horas AS DOUBLE)) AS horas_medianas
         FROM classificada
-        WHERE ({regras.ATIVO}) AND ({regras.NAO_ABANDONADO}) AND grupo = 'militar'
+        WHERE ({regras.ATIVO}) AND ({regras.NAO_ABANDONADO}) AND grupo IN ('militar', 'militar_nao_confirmado')
           AND substr(lpad(trim(cbo), 6, '0'), 1, 2) = '02'
         GROUP BY 1 HAVING count(*) >= 100 ORDER BY vinculos DESC""")
 
-    so_cbo_sql = "grupo = 'militar' AND NOT pela_categoria"
+    so_cbo_sql = "grupo = 'militar_nao_confirmado'"
     print("\n## Efeito das opções\nrecorte | vinculos | pct_sem_salario | salario_mediano | tempo_mediano_meses")
     for nome, filtro in [
-        ("militar, opção B (como está)", "grupo = 'militar'"),
-        ("militar, opção A (só confirmados)", "grupo = 'militar' AND pela_categoria"),
+        ("militar, opção B (regra anterior)", "grupo IN ('militar', 'militar_nao_confirmado')"),
+        ("militar, opção A (adotada)", "grupo = 'militar'"),
         ("servidor, opções A e B", "grupo = 'servidor'"),
         ("servidor, opção C", f"grupo = 'servidor' OR ({so_cbo_sql} AND tipo_vinculo IN ('30', '31'))"),
     ]:

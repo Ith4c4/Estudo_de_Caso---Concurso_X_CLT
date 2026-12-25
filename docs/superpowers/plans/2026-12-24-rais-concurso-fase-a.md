@@ -48,13 +48,14 @@ Nomes internos: `municipio`, `tipo_vinculo`, `natureza`, `cbo`, `escolaridade`, 
 | `ATIVO` | `ativo_3112 = '1'` | inativos |
 | `NAO_ABANDONADO` | `ativo_3112 <> '1' OR vinculo_abandonado = '0'` | ativos abandonados |
 
-A `categoria` serve só para conferir os militares; o grupo é definido pela CBO.
+O grupo militar exige CBO e `categoria`; a `categoria` sozinha não faz ninguém militar (decisão de 2026-12-24, depois da tarefa 5: divergência de 10,05%).
 
 **Grupo** (vale a primeira regra que bater):
 
 | Grupo | Regra |
 |---|---|
-| `militar` | natureza começa com 1 e CBO do grupo 0 |
+| `militar` | natureza começa com 1, CBO do grupo 0 e categoria 307 ou 314 |
+| `militar_nao_confirmado` | natureza começa com 1 e CBO do grupo 0, sem categoria 307 ou 314 |
 | `servidor` | tipo 30 ou 31 e natureza começa com 1 |
 | `comissionado` | tipo 35 e natureza começa com 1 |
 | `temporario_publico` | tipo 95, 96 ou 97 e natureza começa com 1 |
@@ -198,7 +199,7 @@ Antes de escrever o código, carregar as skills databricks-dabs e databricks-pip
 - [ ] No bundle, não usar o modo `development` (ele põe um prefixo nos nomes): os recursos devem começar com `rais_concurso`.
 - [ ] `databricks bundle validate`, `deploy` e `run`, com `--profile free`.
 
-**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos + abandonados da amostra, e cada motivo bate com o PC; a soma de `vinculos` com `esfera = 'todas'` e `escolaridade = 'todas'` = linhas da silver; os grupos `militar` e `servidor` aparecem separados; `conferir.py` mostra que, em cada recorte da gold, as contagens são iguais e as três medianas exatas coincidem (até 2 casas) entre o DuckDB no PC e o Databricks, sobre a mesma amostra. Nada de `percentile_approx` ou `approx_quantile`.
+**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos + abandonados da amostra, e cada motivo bate com o PC; a soma de `vinculos` com `esfera = 'todas'` e `escolaridade = 'todas'` = linhas da silver; os grupos `militar`, `militar_nao_confirmado` e `servidor` aparecem separados; `conferir.py` mostra que, em cada recorte da gold, as contagens são iguais e as três medianas exatas coincidem (até 2 casas) entre o DuckDB no PC e o Databricks, sobre a mesma amostra. Nada de `percentile_approx` ou `approx_quantile`.
 
 ## Tarefa 8: dashboard com a amostra
 **Você vai aprender:** como um dashboard AI/BI lê a camada gold.

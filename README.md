@@ -2,7 +2,7 @@
 
 Estudo com os microdados públicos da RAIS comparando salário e tempo no emprego atual de servidores efetivos e de trabalhadores de carteira assinada com a mesma escolaridade. Projeto de aprendizado em Databricks.
 
-**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); a [conferência dos militares](docs/analises/conferencia-fase-a.md) aguarda uma decisão. Ainda não há resultados das perguntas.
+**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); os militares são confirmados por duas fontes ([conferência](docs/analises/conferencia-fase-a.md)). Ainda não há resultados das perguntas.
 
 ## Perguntas
 1. O salário mediano do servidor é maior que o do celetista privado com a mesma escolaridade?
@@ -80,7 +80,8 @@ foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
 - Entram os vínculos ativos em 31/12 e não abandonados: o tempo de emprego é o tempo até essa data, não a duração total.
 - A comparação mostra a diferença entre grupos, não o efeito de passar em concurso.
 - Só cobre o emprego formal.
-- Militares, policiais e bombeiros militares ficam em grupo próprio: a nota técnica oficial informa que só 15% dos militares ativos têm remuneração declarada na RAIS 2025. No RJ, entre os vínculos analisados, 53,4% têm salário (ver a conferência).
+- Militares, policiais e bombeiros militares ficam em grupo próprio: a nota técnica oficial informa que só 15% dos militares ativos têm remuneração declarada na RAIS 2025. No RJ, entre os vínculos analisados, 55,5% dos militares confirmados têm salário (ver a conferência).
+- São militares os vínculos com ocupação militar na CBO e categoria 307 ou 314. Outros 24.579 vínculos do RJ têm a ocupação sem a categoria: ficam no grupo "militar não confirmado", contados e fora das comparações. Podem ser um segundo vínculo, mas isso é hipótese.
 - Parte dos órgãos não informou remuneração em 2025. Esses vínculos ficam fora das medianas de salário, mas entram no tempo de emprego.
 - Estatais não são tratadas como setor privado e não têm esfera definida pela natureza jurídica.
 

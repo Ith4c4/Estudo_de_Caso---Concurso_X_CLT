@@ -6,12 +6,15 @@ Todas leem as colunas com os nomes internos, ainda como texto.
 _CELETISTAS = "('10', '15', '20', '25', '60', '65', '70', '75')"
 _PUBLICO = "natureza LIKE '1%'"
 _ESTATAIS = "('2011', '2038')"
+# eSocial: militar dos Estados/DF e das Forças Armadas
+_CATEGORIAS_MILITARES = "('307', '314')"
 # Grupo 0 da CBO vem sem o zero inicial; -1, vazio e zeros são "ignorado"
 CBO_MILITAR = "try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999"
 
 # Vale a primeira regra que bater
 GRUPO = f"""CASE
-    WHEN {_PUBLICO} AND {CBO_MILITAR} THEN 'militar'
+    WHEN {_PUBLICO} AND {CBO_MILITAR} AND categoria IN {_CATEGORIAS_MILITARES} THEN 'militar'
+    WHEN {_PUBLICO} AND {CBO_MILITAR} THEN 'militar_nao_confirmado'
     WHEN {_PUBLICO} AND tipo_vinculo IN ('30', '31') THEN 'servidor'
     WHEN {_PUBLICO} AND tipo_vinculo = '35' THEN 'comissionado'
     WHEN {_PUBLICO} AND tipo_vinculo IN ('95', '96', '97') THEN 'temporario_publico'

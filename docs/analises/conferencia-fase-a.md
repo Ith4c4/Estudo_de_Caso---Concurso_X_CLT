@@ -60,15 +60,15 @@ O "só CBO" é quase todo PM, e o grupo confirmado é em sua maioria das Forças
 | 309 Agente público, outros | 22.480 | 68,4% | 42 | 2.380,70 | 71,0 | 40 |
 | 410 Cedido ou em exercício em outro órgão | 1.955 | 37,7% | 44 | 4.700,00 | 45,2 | 2 |
 
-Descrições das categorias pela Tabela 01 do eSocial. A 410 é informada pelo órgão de destino, então a mesma pessoa pode aparecer também no órgão de origem. Os salários e tempos bem menores sugerem que boa parte do "só CBO" não é o vínculo principal de um PM. É um indício: a base pública não tem identificador de pessoa para confirmar.
+Descrições das categorias pela Tabela 01 do eSocial. A 410 é informada pelo órgão de destino, então a mesma pessoa pode aparecer também no órgão de origem. Os salários e tempos bem menores levantam a hipótese de um possível segundo vínculo, e não o emprego principal de um PM. É uma hipótese: a base pública não tem identificador de pessoa para confirmar.
 
 Os nomes das ocupações de 6 dígitos da CBO não constam no dicionário da RAIS (não confirmados aqui).
 
 ## Efeito das opções
 | Recorte | Vínculos | Sem salário | Salário mediano (R$) | Tempo mediano (meses) |
 |---|---|---|---|---|
-| Militar, opção B (como está) | 244.504 | 46,6% | 8.539,21 | 101,8 |
-| Militar, opção A (só confirmados) | 219.925 | 44,5% | 8.822,87 | 119,6 |
+| Militar, opção B (regra anterior) | 244.504 | 46,6% | 8.539,21 | 101,8 |
+| Militar, opção A (adotada) | 219.925 | 44,5% | 8.822,87 | 119,6 |
 | Servidor, opções A e B | 550.876 | 10,1% | 5.925,57 | 186,5 |
 | Servidor, opção C | 575.446 | 12,5% | 5.824,64 | 179,9 |
 
@@ -76,4 +76,4 @@ Os nomes das ocupações de 6 dígitos da CBO não constam no dicionário da RAI
 - **B:** mantém a regra atual (CBO grupo 0) e registra a ressalva.
 - **C:** militar é só quem tem categoria 307 ou 314; os demais seguem o tipo de vínculo e quase todos viram servidores.
 
-**Decisão: pendente.**
+**Decisão (2026-12-24): opção A.** Os 24.579 formam o grupo `militar_nao_confirmado`, contado e fora das comparações. "Possível segundo vínculo" é uma hipótese, não um fato.

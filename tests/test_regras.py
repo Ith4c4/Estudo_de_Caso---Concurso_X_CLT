@@ -6,7 +6,7 @@ import regras
 
 PADRAO = {"tipo_vinculo": "10", "natureza": "2062", "cbo": "411005", "escolaridade": "7",
           "rem_media": "2000.00", "horas": "44", "tempo_meses": "10.0",
-          "ativo_3112": "1", "vinculo_abandonado": "0"}
+          "ativo_3112": "1", "vinculo_abandonado": "0", "categoria": "101"}
 
 
 def aplicar(**campos):
@@ -27,8 +27,8 @@ def aplicar(**campos):
     return dict(zip(nomes, cursor.fetchone()))
 
 
-def grupo_e_esfera(tipo, natureza, cbo="411005"):
-    r = aplicar(tipo_vinculo=tipo, natureza=natureza, cbo=cbo)
+def grupo_e_esfera(tipo, natureza, cbo="411005", categoria="101"):
+    r = aplicar(tipo_vinculo=tipo, natureza=natureza, cbo=cbo, categoria=categoria)
     return r["grupo"], r["esfera"]
 
 
@@ -38,7 +38,21 @@ def test_servidor_municipal():
 
 @pytest.mark.parametrize("cbo", ["21105", "021105", "10305", "31205"])
 def test_militar_com_ou_sem_zero_inicial(cbo):
-    assert grupo_e_esfera("30", "1023", cbo) == ("militar", "estadual")
+    assert grupo_e_esfera("30", "1023", cbo, "307") == ("militar", "estadual")
+
+
+def test_militar_das_forcas_armadas():
+    assert grupo_e_esfera("30", "1015", "10305", "314") == ("militar", "federal")
+
+
+@pytest.mark.parametrize("tipo", ["30", "31", "35", "96", "10"])
+@pytest.mark.parametrize("categoria", ["309", "410", ""])
+def test_cbo_militar_sem_categoria_nao_e_militar_nem_servidor(tipo, categoria):
+    assert grupo_e_esfera(tipo, "1023", "21210", categoria) == ("militar_nao_confirmado", "estadual")
+
+
+def test_categoria_militar_sem_cbo_segue_o_tipo_de_vinculo():
+    assert grupo_e_esfera("30", "1023", "411005", "307")[0] == "servidor"
 
 
 @pytest.mark.parametrize("cbo", ["", "-1", "0000-1", "000000", "{ñ class}"])
