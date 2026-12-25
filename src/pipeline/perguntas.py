@@ -29,3 +29,97 @@ GROUP BY {_CHAVES_DESLIG}"""
 DIM_OCUPACAO = "SELECT DISTINCT cbo, coalesce(profissao, 'não informado') AS profissao FROM {fato}"
 DIM_ESCOLARIDADE = "SELECT DISTINCT escolaridade FROM {fato}"
 DIM_GRUPO = "SELECT DISTINCT grupo, esfera FROM {fato}"
+
+
+def comparar(base: str, chaves: str) -> str:
+    """Salário do servidor x privado por recorte, na conta direta e na ajustada.
+
+    base devolve: as chaves, lado ('servidor' ou 'privado'), celula e valor (pode ser nulo).
+    Na ajustada, cada privado pesa (servidores da célula) / (privados da célula), só entre quem tem valor.
+    Mediana ponderada: média entre o menor valor com acumulado >= 0,5 e o menor com acumulado > 0,5;
+    com pesos iguais dá o mesmo que median().
+    """
+    lados = ("servidor", "privado")
+    contagens = ", ".join(
+        f"sum(CASE WHEN lado = '{l}' THEN n ELSE 0 END) AS vinculos_{l}, "
+        f"sum(CASE WHEN lado = '{l}' AND valor IS NOT NULL THEN n ELSE 0 END) AS com_{l}" for l in lados)
+    mediana = lambda serie: f"max(CASE WHEN serie = '{serie}' THEN mediana END)"
+    return f"""WITH base AS ({base}),
+v AS (SELECT {chaves}, lado, celula, valor, count(*) AS n FROM base GROUP BY {chaves}, lado, celula, valor),
+tot AS (SELECT {chaves}, {contagens} FROM v GROUP BY {chaves}),
+cel AS (SELECT {chaves}, celula, sum(CASE WHEN lado = 'servidor' THEN n ELSE 0 END) AS s,
+        sum(CASE WHEN lado = 'privado' THEN n ELSE 0 END) AS p
+    FROM v WHERE valor IS NOT NULL GROUP BY {chaves}, celula),
+cob AS (SELECT {chaves}, CAST(sum(CASE WHEN p > 0 THEN s ELSE 0 END) AS DOUBLE) / nullif(sum(s), 0) AS cobertura
+    FROM cel GROUP BY {chaves}),
+pontos AS (
+    SELECT {chaves}, lado AS serie, valor, CAST(sum(n) AS DOUBLE) AS peso
+    FROM v WHERE valor IS NOT NULL GROUP BY {chaves}, lado, valor
+    UNION ALL
+    SELECT {chaves}, 'ajustado' AS serie, valor, sum(n * (CAST(s AS DOUBLE) / p)) AS peso
+    FROM v JOIN cel USING ({chaves}, celula)
+    WHERE lado = 'privado' AND valor IS NOT NULL AND s > 0 GROUP BY {chaves}, valor),
+acum AS (SELECT {chaves}, serie, valor,
+        sum(peso) OVER (PARTITION BY {chaves}, serie ORDER BY valor)
+        / sum(peso) OVER (PARTITION BY {chaves}, serie) AS c
+    FROM pontos),
+med AS (SELECT {chaves}, serie,
+        (min(CASE WHEN c >= 0.5 - 1e-9 THEN valor END) + min(CASE WHEN c > 0.5 + 1e-9 THEN valor END)) / 2 AS mediana
+    FROM acum GROUP BY {chaves}, serie),
+por_lado AS (SELECT {chaves}, {mediana('servidor')} AS salario_servidor, {mediana('privado')} AS salario_privado,
+        {mediana('ajustado')} AS salario_privado_ajustado FROM med GROUP BY {chaves})
+SELECT {chaves}, vinculos_servidor, vinculos_privado, com_servidor, com_privado, cobertura,
+    salario_servidor, salario_privado, salario_privado_ajustado
+FROM tot LEFT JOIN cob USING ({chaves}) LEFT JOIN por_lado USING ({chaves})"""
+
+
+def classificar(comparacao: str) -> str:
+    """Ganha, empata ou perde só quando a conta direta e a ajustada concordam. Empate: -5% a +5%, sem arredondar."""
+    def resultado(d):
+        return (f"CASE WHEN {d} IS NULL THEN NULL WHEN {d} > 5 + 1e-9 THEN 'ganha' "
+                f"WHEN {d} < -5 - 1e-9 THEN 'perde' ELSE 'empata' END")
+    falta = lambda l: f"(vinculos_{l} > 0 AND CAST(vinculos_{l} - com_{l} AS DOUBLE) / vinculos_{l} > 0.2)"
+    poucos = "(com_servidor < 100 OR com_privado < 100)"
+    difere = "coalesce(resultado_direto, '') <> coalesce(resultado_ajustado, '')"
+    baixa = "coalesce(cobertura, 0) < 0.9"
+    return f"""SELECT *,
+    CASE WHEN marcado_salario THEN 'salario_faltando' WHEN poucos_dados OR {baixa} OR {difere} THEN 'depende'
+        ELSE resultado_direto END AS resultado,
+    CASE WHEN marcado_salario THEN NULL WHEN poucos_dados THEN 'poucos salários'
+        WHEN {baixa} THEN 'cobertura abaixo de 90%' WHEN {difere} THEN 'conta direta e ajustada discordam' END AS motivo
+FROM (
+    SELECT *, {resultado('diferenca')} AS resultado_direto, {resultado('diferenca_ajustada')} AS resultado_ajustado
+    FROM (
+        SELECT *, (salario_servidor / salario_privado - 1) * 100 AS diferenca,
+            (salario_servidor / salario_privado_ajustado - 1) * 100 AS diferenca_ajustada,
+            {falta('servidor')} OR {falta('privado')} AS marcado_salario, {poucos} AS poucos_dados
+        FROM ({comparacao}) AS c
+    ) AS d
+) AS r"""
+
+
+_LADO = "CASE WHEN grupo = 'celetista_privado' THEN 'privado' ELSE 'servidor' END AS lado"
+_ESCOLARIDADES = "escolaridade IN ('Médio completo', 'Superior completo')"
+_TEMPOS = "(VALUES ('todos'), ('ate_36_meses')) AS t(tempo_casa)"
+_NO_TEMPO = "(t.tempo_casa = 'todos' OR ate_36)"
+
+# B1: servidor municipal x CLT privado do mesmo estado; a célula do ajuste é a faixa de população
+_B1 = classificar(comparar(f"""SELECT uf, escolaridade, t.tempo_casa, c.clt, {_LADO}, faixa AS celula, salario AS valor
+    FROM {{fato}} CROSS JOIN {_TEMPOS} CROSS JOIN (VALUES ('sem'), ('com')) AS c(clt)
+    WHERE uf NOT IN ('53', '99') AND {_ESCOLARIDADES} AND {_NO_TEMPO}
+        AND (grupo = 'celetista_privado' OR (esfera = 'municipal'
+            AND (grupo = 'servidor' OR (c.clt = 'com' AND grupo = 'celetista_publico'))))""",
+    "uf, escolaridade, tempo_casa, clt"))
+
+B1_ESTADOS = f"""WITH todas AS ({_B1}),
+peso AS (SELECT uf, 100.0 * sum(CASE WHEN grupo = 'celetista_publico' THEN 1 ELSE 0 END) / count(*) AS peso_clt
+    FROM {{fato}} WHERE esfera = 'municipal' AND grupo IN ('servidor', 'celetista_publico') GROUP BY uf)
+SELECT uf, escolaridade, tempo_casa, s.vinculos_servidor, s.vinculos_privado, s.salario_servidor, s.salario_privado,
+    s.diferenca, s.salario_privado_ajustado, s.diferenca_ajustada, s.cobertura, s.resultado_direto,
+    s.resultado_ajustado, s.resultado, s.motivo, s.marcado_salario, s.poucos_dados,
+    c.salario_servidor AS salario_com_clt, c.diferenca AS diferenca_com_clt,
+    c.diferenca_ajustada AS diferenca_ajustada_com_clt, c.resultado AS resultado_com_clt,
+    peso.peso_clt, coalesce(peso.peso_clt > 30, false) AS marcado_clt
+FROM (SELECT * FROM todas WHERE clt = 'sem') AS s
+JOIN (SELECT * FROM todas WHERE clt = 'com') AS c USING (uf, escolaridade, tempo_casa)
+LEFT JOIN peso USING (uf)"""

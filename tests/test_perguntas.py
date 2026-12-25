@@ -67,3 +67,56 @@ def test_dimensoes_saem_dos_vinculos():
         assert linhas(con, sql.format(fato="fato"))
     ocupacoes = {l["cbo"]: l["profissao"] for l in linhas(con, perguntas.DIM_OCUPACAO.format(fato="fato"))}
     assert ocupacoes == {"223505": "Enfermeiro", "411005": "não informado"}
+
+
+def b1(silver, uf="33", escolaridade=MEDIO, tempo="todos"):
+    con = estrela(silver)
+    r = [l for l in linhas(con, perguntas.B1_ESTADOS.format(fato="fato"))
+         if (l["uf"], l["escolaridade"], l["tempo_casa"]) == (uf, escolaridade, tempo)]
+    assert len(r) == 1
+    return r[0]
+
+
+@pytest.mark.parametrize("salario, resultado", [(105.0, "empata"), (95.0, "empata"), (105.01, "ganha"), (94.99, "perde")])
+def test_b1_empate_inclui_os_limites(salario, resultado):
+    r = b1(servidor(100, salario=salario) + vinculos(100, salario=100.0))
+    assert (r["resultado"], r["motivo"]) == (resultado, None)
+    assert r["salario_privado_ajustado"] == r["salario_privado"]  # mesma distribuição de faixa
+
+
+def test_b1_mesmo_sinal_com_resultado_diferente_depende():
+    # direta +2,9% (empata, o privado é quase todo da cidade grande); ajustada +8% (ganha)
+    r = b1(servidor(100, salario=108.0) + vinculos(100, salario=100.0)
+           + vinculos(200, municipio="330002", salario=105.0))
+    assert (r["resultado_direto"], r["resultado_ajustado"], r["resultado"]) == ("empata", "ganha", "depende")
+    assert r["motivo"] == "conta direta e ajustada discordam"
+    assert (r["salario_privado"], r["salario_privado_ajustado"], r["cobertura"]) == (105.0, 100.0, 1.0)
+
+
+def test_b1_faixa_sem_privado_baixa_a_cobertura():
+    r = b1(servidor(100, salario=200.0) + servidor(100, municipio="330002", salario=200.0) + vinculos(100))
+    assert (r["cobertura"], r["resultado"], r["motivo"]) == (0.5, "depende", "cobertura abaixo de 90%")
+
+
+def test_b1_poucos_salarios_e_salario_faltando():
+    r = b1(servidor(99) + vinculos(100))
+    assert (r["poucos_dados"], r["resultado"], r["motivo"]) == (True, "depende", "poucos salários")
+    r = b1(servidor(70) + servidor(21, salario=None) + vinculos(100))  # 23% sem salário e menos de 100
+    assert (r["marcado_salario"], r["resultado"]) == (True, "salario_faltando")
+
+
+def test_b1_marca_o_clt_de_prefeitura_e_mostra_a_conta_com_ele():
+    r = b1(servidor(100, salario=200.0) + vinculos(100, grupo="celetista_publico", esfera="municipal", salario=50.0)
+           + vinculos(100, salario=100.0) + vinculos(1, grupo="celetista_publico", esfera="municipal", salario=50.0))
+    assert (r["marcado_clt"], r["resultado"], r["resultado_com_clt"]) == (True, "ganha", "perde")
+    assert round(r["peso_clt"], 1) == 50.2 and r["salario_com_clt"] == 50.0
+
+
+def test_b1_tem_os_26_estados_sem_df_e_os_recortes_de_tempo():
+    ufs = ("11 12 13 14 15 16 17 21 22 23 24 25 26 27 28 29 31 32 33 35 41 42 43 50 51 52 53 99").split()
+    silver = [l for uf in ufs for l in servidor(municipio=uf + "0001", tempo_meses=40.0)
+              + vinculos(municipio=uf + "0001")]
+    r = linhas(estrela(silver), perguntas.B1_ESTADOS.format(fato="fato"))
+    for tempo in ("todos", "ate_36_meses"):
+        estados = [l["uf"] for l in r if l["tempo_casa"] == tempo]
+        assert len(estados) == 26 and "53" not in estados and "99" not in estados
