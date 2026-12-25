@@ -80,6 +80,18 @@ foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
 }
 ```
 
+### 2. Enviar a amostra para o volume
+Gera uma amostra pequena (até 200 vínculos analisados, 20 inativos e 20 abandonados por grupo e esfera), cria o volume e envia. Em PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe src\ingestao\amostra.py
+$sql = (Get-Content src\setup\02_volume.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
+databricks experimental aitools tools query $sql.Trim().TrimEnd(';') --profile free
+$pasta = "dbfs:/Volumes/rais_concurso/bronze/rais_concurso_arquivos/amostra/ano=2025"
+databricks fs mkdir $pasta --profile free
+databricks fs cp dados\parquet\amostra\ano=2025\vinculos.parquet "$pasta/vinculos.parquet" --overwrite --profile free
+```
+
 ## Limitações
 - A RAIS não diz quem passou em concurso. O vínculo estatutário é usado como aproximação.
 - Cada linha é um vínculo, não uma pessoa.
