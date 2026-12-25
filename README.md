@@ -22,6 +22,8 @@ RAIS (FTP do PDET) → script local (filtra colunas, gera Parquet) → volume no
 ## Como rodar
 Será preenchido quando a fase A estiver funcionando.
 
+Os comandos do Databricks CLI usam o perfil `free` (`--profile free`).
+
 ## Limitações
 - A RAIS não diz quem passou em concurso. O vínculo estatutário é usado como aproximação.
 - Cada linha é um vínculo, não uma pessoa.

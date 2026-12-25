@@ -10,6 +10,7 @@ Aprender Databricks na prática e ter um projeto de portfólio, respondendo se o
 
 ## Restrições
 - Databricks Free Edition: só serverless, com cota, e internet de saída restrita. A coleta roda no PC.
+- Databricks CLI com o perfil `free` (o mesmo workspace serve a outros projetos).
 - Repositório no GitHub (Ith4c4), sem arquivos de dados. Começa privado.
 
 ## Abordagens consideradas
