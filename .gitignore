@@ -12,3 +12,4 @@ dados/
 
 __pycache__/
 .databricks/
+.venv/

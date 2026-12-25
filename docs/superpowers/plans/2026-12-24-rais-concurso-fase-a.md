@@ -24,7 +24,7 @@
 | Ambiente Python e 7-Zip | cerca de 0,5 GB (estimativa) |
 | Arquivo de 2024, só se a tarefa 6 pedir | 747 MB |
 
-O arquivo **não é descompactado em disco**: o 7-Zip entrega o texto direto ao Python. Reservar 10 GB (há 219 GB livres em D:).
+Descompactado, o arquivo do RJ, MG e ES tem 5,0 GB (medido com `7z t`), mas **não é descompactado em disco**: o 7-Zip entrega o texto direto ao Python. Reservar 10 GB (há 219 GB livres em D:).
 
 ## Onde as coisas ficam no Databricks
 | O quê | Nome |

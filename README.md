@@ -24,6 +24,20 @@ Será preenchido quando a fase A estiver funcionando.
 
 Os comandos do Databricks CLI usam o perfil `free` (`--profile free`).
 
+### Preparar o PC
+Precisa de Python 3.14 e do 7-Zip. Na pasta do projeto, em PowerShell:
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Baixe de `ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/` para `dados/brutos/`: `RAIS_VINC_PUB_MG_ES_RJ.7z` (767 MB) e `RAIS_VINC_PUB_NI.7z` (209 KB). Para conferir a integridade:
+
+```powershell
+& "C:\Program Files\7-Zip\7z.exe" t dados\brutos\RAIS_VINC_PUB_MG_ES_RJ.7z
+```
+
 ### 1. Criar o catálogo e os schemas
 Na pasta do projeto, em PowerShell. O CLI envia um comando SQL por vez, por isso o laço:
 
