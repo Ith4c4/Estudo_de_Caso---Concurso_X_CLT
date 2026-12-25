@@ -176,6 +176,11 @@
 
 ---
 
+### Antes do degrau 1 (anotado em 2026-12-25)
+- **Free Edition** ([limites](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations), página de 23/12/2026): sem número de cota publicado, vale a política de uso justo; ao estourar, o computador é desligado pelo resto do dia (em casos extremos, do mês), sem apagar dados. Um pipeline ativo por tipo, um SQL warehouse 2X-Small, até 5 tarefas de job simultâneas.
+- **Consumo antes da carga** (`system.billing.usage`, dia 2026-12-25 em UTC, em DBU): pipeline 0,97; SQL 12,84; armazenamento 0,42; otimização preditiva 0,13.
+- As 10 consultas novas deram o mesmo resultado no SQL warehouse e no DuckDB, com linhas inventadas.
+
 ## Parte 3: painel e fechamento
 
 ### 19. Textos das páginas

@@ -1,5 +1,10 @@
 """O CLI devolve nulo como texto vazio; o resto continua sendo diferença."""
-from conferir import igual
+from pathlib import Path
+
+import pytest
+
+from conferir import arquivos_brasil, igual
+from conferir_b import comparar_tabela
 
 
 def test_nulo_do_cli_e_igual_a_nulo_do_pc():
@@ -15,3 +20,41 @@ def test_numero_contra_vazio_e_divergencia():
 def test_texto_se_compara_como_texto():
     assert igual("aviso", "aviso")
     assert not igual("aviso", "outro")
+
+
+def test_booleano_do_cli_vem_como_texto():
+    assert igual(True, "true") and igual(False, "false")
+    assert not igual(True, "false")
+    assert not igual(False, "")
+
+
+def test_diferenca_quase_zero_nao_e_divergencia():
+    assert igual(0.0, "1e-14")
+    assert not igual(0.0, "0.001")
+
+
+def test_so_os_arquivos_das_ufs_carregadas(tmp_path):
+    for nome in ["vinculos_33_MG_ES_RJ", "vinculos_33_NI", "vinculos_35_SP"]:
+        (tmp_path / f"{nome}.parquet").touch()
+    achados = [Path(a).name for a in arquivos_brasil(["33"], tmp_path)]
+    assert achados == ["vinculos_33_MG_ES_RJ.parquet", "vinculos_33_NI.parquet"]
+
+
+def test_uf_sem_arquivo_para_tudo(tmp_path):
+    with pytest.raises(SystemExit):
+        arquivos_brasil(["33"], tmp_path)
+
+
+def test_tabela_igual_em_outra_ordem():
+    pc = [("RJ", 1.5, True), ("ES", None, False)]
+    nuvem = [["ES", "", "false"], ["RJ", "1.5", "true"]]
+    assert comparar_tabela("t", ["uf"], ["uf", "valor", "marca"], pc, nuvem) == []
+
+
+def test_tabela_aponta_coluna_diferente_e_linha_que_falta():
+    ruins = comparar_tabela("t", ["uf"], ["uf", "valor"], [("RJ", 1.5), ("ES", 2.0)], [["RJ", "1.6"]])
+    assert len(ruins) == 2 and "ES" in ruins[0] and "valor" in ruins[1]
+
+
+def test_chave_repetida_e_divergencia():
+    assert comparar_tabela("t", ["uf"], ["uf"], [("RJ",), ("RJ",)], [["RJ"]])

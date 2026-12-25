@@ -81,7 +81,7 @@ As regras de classificação estão em um só arquivo, [regras.py](src/pipeline/
 1. **Total oficial:** 6.897.057 linhas do RJ, menos 1.962.053 inativas em 31/12, menos 63.722 abandonadas, dá **4.871.282**, igual à Tabela 2 oficial da RAIS 2025.
 2. **PC x Databricks:** o mesmo arquivo passa pelas mesmas regras nos dois lugares. Contagens, somas, vazios, regras de qualidade e as 683 linhas da gold são comparados um a um ([conferir.py](src/ingestao/conferir.py)), sem divergência.
 3. **Dashboard:** nas quatro páginas, salários, diferenças, destaques, tempos, contagens e percentuais sem salário, inclusive os escritos à mão nos textos, são comparados com a gold calculada no PC. Ficam fora as idades medianas (vêm da análise no PC) e o salário mínimo (vem do decreto) ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
-4. **Testes:** 260 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
+4. **Testes:** 267 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
 
 ## Limitações
 
@@ -172,10 +172,19 @@ Precisa de uma conta (a Free Edition basta) e do [Databricks CLI](https://docs.d
         }
     }
 
-    # enviar o arquivo filtrado
-    $pasta = "dbfs:/Volumes/rais_concurso/bronze/rais_concurso_arquivos/completo/ano=2025"
-    databricks fs mkdir $pasta --profile free; Parar-SeFalhou
-    databricks fs cp dados\parquet\completo\ano=2025\vinculos.parquet "$pasta/vinculos.parquet" --overwrite --profile free; Parar-SeFalhou
+    # o pipeline lê um arquivo por UF e a tabela de municípios do IBGE
+    New-Item -ItemType Directory -Force dados\parquet\brasil\ano=2025 | Out-Null
+    Copy-Item dados\parquet\completo\ano=2025\vinculos.parquet dados\parquet\brasil\ano=2025\vinculos_33_MG_ES_RJ.parquet
+    $ibge = "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/estimativa_dou_2025.ods"
+    curl.exe --create-dirs -o dados\brutos\ibge\estimativa_dou_2025.ods $ibge; Parar-SeFalhou
+    .\.venv\Scripts\python.exe src\ingestao\populacao.py; Parar-SeFalhou
+
+    # enviar o RJ e os municípios
+    $volume = "dbfs:/Volumes/rais_concurso/bronze/rais_concurso_arquivos"
+    databricks fs mkdir "$volume/brasil/ano=2025" --profile free; Parar-SeFalhou
+    databricks fs mkdir "$volume/dimensoes" --profile free; Parar-SeFalhou
+    databricks fs cp dados\parquet\brasil\ano=2025\vinculos_33_MG_ES_RJ.parquet "$volume/brasil/ano=2025/vinculos_33_MG_ES_RJ.parquet" --overwrite --profile free; Parar-SeFalhou
+    databricks fs cp dados\parquet\dimensoes\dim_municipio.parquet "$volume/dimensoes/dim_municipio.parquet" --overwrite --profile free; Parar-SeFalhou
 
     # publicar o pipeline e o dashboard, e rodar o pipeline
     databricks bundle validate --strict -t free; Parar-SeFalhou
@@ -191,7 +200,8 @@ Conferir o resultado contra o PC:
     $ErrorActionPreference = "Stop"
     function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
 
-    .\.venv\Scripts\python.exe src\ingestao\conferir.py completo; Parar-SeFalhou
+    .\.venv\Scripts\python.exe src\ingestao\conferir.py brasil 33; Parar-SeFalhou
+    .\.venv\Scripts\python.exe src\ingestao\conferir_b.py 33; Parar-SeFalhou
     .\.venv\Scripts\python.exe src\ingestao\conferir_dashboard.py; Parar-SeFalhou
     .\.venv\Scripts\python.exe src\ingestao\resultados.py; Parar-SeFalhou   # regrava docs\analises\primeira-resposta.md
 }
@@ -219,6 +229,8 @@ As expectations do Databricks contam as reprovações sobre todas as linhas que 
 | B (em andamento) | Brasil, RAIS 2025, com perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
 | C | Comparação agregada com a PNAD Contínua (inclui informais) |
 
-Para o Brasil, o filtro grava um Parquet por UF: `python src/ingestao/filtrar.py --ano 2025 --regiao SUL`, com o arquivo da região (FTP do governo) em `dados/brutos/2025/`. O Brasil são sete arquivos (3,8 GB compactados, 1,5 GB em Parquet). `python src/ingestao/conferir_uf.py` compara os vínculos analisados de cada UF com a Tabela 5 do sumário executivo: as 27 UFs e os 3.065 sem município batem, total de 59.970.945. `python src/ingestao/populacao.py` cria a tabela de municípios com a [população estimada de 2025 do IBGE](https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/estimativa_dou_2025.ods) (arquivo de 01/09/2025, salvo em `dados/brutos/ibge/`): 5.571 municípios, todos os da RAIS com par. `python src/ingestao/medir_brasil.py` gera as [medições do Brasil](docs/analises/fase-b-medicoes.md), com a [leitura delas](docs/analises/fase-b-leitura-medicoes.md). `python src/ingestao/calcular_b.py` calcula as quatro perguntas no PC (cerca de 20 minutos) e `python src/ingestao/resultados_b.py` grava os [resultados](docs/analises/fase-b-resultados.md), que ainda não foram para o Databricks nem para o painel.
+Para o Brasil, o filtro grava um Parquet por UF: `python src/ingestao/filtrar.py --ano 2025 --regiao SUL`, com o arquivo da região (FTP do governo) em `dados/brutos/2025/`. O Brasil são sete arquivos (3,8 GB compactados, 1,5 GB em Parquet). `python src/ingestao/conferir_uf.py` compara os vínculos analisados de cada UF com a Tabela 5 do sumário executivo: as 27 UFs e os 3.065 sem município batem, total de 59.970.945. `python src/ingestao/populacao.py` cria a tabela de municípios com a [população estimada de 2025 do IBGE](https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/estimativa_dou_2025.ods) (arquivo de 01/09/2025, salvo em `dados/brutos/ibge/`): 5.571 municípios, todos os da RAIS com par. `python src/ingestao/medir_brasil.py` gera as [medições do Brasil](docs/analises/fase-b-medicoes.md), com a [leitura delas](docs/analises/fase-b-leitura-medicoes.md). `python src/ingestao/calcular_b.py` calcula as quatro perguntas no PC (cerca de 1 hora) e `python src/ingestao/resultados_b.py` grava os [resultados](docs/analises/fase-b-resultados.md), que ainda não estão no painel.
+
+Para levar mais estados ao Databricks, envie os Parquet deles para a mesma pasta `brasil/ano=2025` do volume, rode o pipeline uma vez e passe as UFs carregadas aos conferidores, por exemplo `conferir.py brasil 33 13` e `conferir_b.py 33 13`.
 
 Termos usados no projeto: [glossário](CONTEXT.md).

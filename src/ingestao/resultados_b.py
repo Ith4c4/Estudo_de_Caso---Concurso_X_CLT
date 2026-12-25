@@ -43,7 +43,7 @@ def main() -> None:
     uf = "CASE uf " + " ".join(f"WHEN '{c}' THEN '{s}'" for c, s in UFS.items()) + " END"
     faixa_de = "CASE WHEN {0} > 5 THEN 'ganha' WHEN {0} < -5 THEN 'perde' ELSE 'empata' END".format
     tabela("B0. Brasil por esfera (até 36 meses)",
-           ["Escolaridade", "Esfera", "Novos servidores com salário", "Parte das três %", "Privado", "Servidor R$",
+           ["Escolaridade", "Esfera", "Novos servidores", "Parte das três %", "Privado", "Servidor R$",
             "Privado R$", "Direta %", "Lugar %", "Lugar e idade %", "Cobertura idade %", "Resultado", "Motivo",
             "Sem DF: servidores", "Sem DF: direta %", "Sem DF: lugar %", "Sem DF: lugar e idade %"],
            """SELECT escolaridade, esfera, vinculos_servidor,

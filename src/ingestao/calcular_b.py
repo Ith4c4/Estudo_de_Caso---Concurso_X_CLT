@@ -14,12 +14,14 @@ PARQUET = (RAIZ / "dados/parquet/brasil/ano=2025/*.parquet").as_posix()
 DIM = (RAIZ / "dados/parquet/dimensoes/dim_municipio.parquet").as_posix()
 
 
-def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
-    con = duckdb.connect(str(BANCO))
-    con.execute("SET enable_progress_bar = false")
-    silver_local.criar_visoes(con, PARQUET)
-    con.execute(f"CREATE OR REPLACE VIEW dim_municipio AS SELECT * FROM read_parquet('{DIM}')")
+def criar_dimensao(con) -> None:
+    con.execute(f"CREATE OR REPLACE TEMP VIEW dim_municipio AS SELECT * FROM read_parquet('{DIM}')")
+
+
+def calcular(con, parquet) -> None:
+    """Monta no banco as tabelas da fase B sobre os arquivos dados."""
+    silver_local.criar_visoes(con, parquet)
+    criar_dimensao(con)
     for nome, sql in [
         ("fato_vinculos", perguntas.FATO_VINCULOS.format(silver="silver", dim="dim_municipio")),
         ("fato_desligamentos", perguntas.FATO_DESLIGAMENTOS.format(classificada="classificada")),
@@ -34,6 +36,13 @@ def main() -> None:
         con.execute(f"CREATE OR REPLACE TABLE {nome} AS {sql}")
         linhas = con.execute(f"SELECT count(*) FROM {nome}").fetchone()[0]
         print(f"{nome}: {linhas} linhas em {time.time() - inicio:.0f} s", flush=True)
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
+    con = duckdb.connect(str(BANCO))
+    con.execute("SET enable_progress_bar = false")
+    calcular(con, PARQUET)
 
     # Parada 3: código fora da tabela, ou soma que não fecha
     comecaram, desconhecidos = con.execute(f"""SELECT count(*), count(*) FILTER (WHERE ({regras.MOTIVO_GRUPO}) = 'desconhecido')

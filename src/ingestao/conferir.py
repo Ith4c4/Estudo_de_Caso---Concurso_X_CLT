@@ -1,4 +1,4 @@
-"""Compara o Databricks com o PC, sobre o mesmo arquivo (argumento: amostra ou completo). Sai com erro se algo divergir.
+"""Compara o Databricks com o PC, sobre o mesmo arquivo (argumento: amostra, completo, ou brasil e as UFs). Sai com erro se algo divergir.
 
 Precisa do Databricks CLI no PATH (ou em DATABRICKS_CLI) e do perfil free.
 """
@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import duckdb
 
@@ -46,13 +47,26 @@ def no_databricks(sql: str) -> list[list]:
     return [list(linha.values()) for linha in json.loads(saida[saida.index("["):])]
 
 
+def arquivos_brasil(ufs: list[str], pasta: Path = RAIZ / "dados/parquet/brasil/ano=2025") -> list[str]:
+    """Os Parquet das UFs carregadas no degrau (uma UF pode estar em mais de um). Sem UF, todos."""
+    arquivos = []
+    for uf in ufs or ["*"]:
+        achados = sorted(pasta.glob(f"vinculos_{uf}_*.parquet"))
+        if not achados:
+            raise SystemExit(f"nenhum arquivo da UF {uf} em {pasta}")
+        arquivos += [a.as_posix() for a in achados]
+    return arquivos
+
+
 def igual(pc, nuvem) -> bool:
     nuvem = None if nuvem == "" else nuvem  # é como o CLI escreve um nulo
     if pc is None or nuvem is None:
         return pc is None and nuvem is None
+    if isinstance(pc, bool):
+        return str(pc).lower() == str(nuvem).lower()  # o CLI escreve booleano como texto
     if isinstance(pc, str):
         return pc == nuvem
-    return math.isclose(float(pc), float(nuvem), rel_tol=1e-9)
+    return math.isclose(float(pc), float(nuvem), rel_tol=1e-9, abs_tol=1e-9)
 
 
 def conferir_gold(con) -> list[str]:
@@ -79,7 +93,9 @@ def conferir_gold(con) -> list[str]:
              OR escolaridade = 'todas' OR esfera = 'todas') AS b,
         ({somado} AND tempo_casa = 'todos') AS c,
         ({somado} AND tempo_casa = 'ate_36_meses') AS d""")[0]
-    na_silver, ate_36 = con.execute("SELECT count(*), count(*) FILTER (WHERE tempo_meses <= 36) FROM silver").fetchone()
+    # a gold é só do Rio; a silver pode ter outros estados
+    na_silver, ate_36 = con.execute(
+        "SELECT count(*), count(*) FILTER (WHERE tempo_meses <= 36) FROM silver WHERE municipio LIKE '33%'").fetchone()
     print(f"\ngold: {len(nuvem)} recortes (PC: {len(pc)}, linhas na consulta do PC: {len(linhas)})")
     print(f"recortes duplicados {duplicados} | vazios ou 'todas' na silver {vazios} | "
           f"soma dos totais por grupo {total} (silver do PC: {na_silver}) | "
@@ -93,7 +109,9 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     con = duckdb.connect()
     pasta = sys.argv[1] if len(sys.argv) > 1 else "completo"
-    silver_local.criar_visoes(con, (RAIZ / f"dados/parquet/{pasta}/ano=2025/vinculos.parquet").as_posix())
+    # brasil 33 11 ...: só os arquivos das UFs carregadas
+    silver_local.criar_visoes(con, arquivos_brasil(sys.argv[2:]) if pasta == "brasil"
+                              else (RAIZ / f"dados/parquet/{pasta}/ano=2025/vinculos.parquet").as_posix())
     divergencias = []
 
     # a consulta do CLI devolve as colunas em ordem alfabética: os apelidos preservam a ordem

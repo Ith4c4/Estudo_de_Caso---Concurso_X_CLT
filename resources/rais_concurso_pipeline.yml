@@ -18,6 +18,11 @@ resources:
             path: ../src/pipeline/silver.py
         - file:
             path: ../src/pipeline/gold.py
+        - file:
+            path: ../src/pipeline/estrela.py
+        - file:
+            path: ../src/pipeline/respostas.py
 
       configuration:
-        rais.origem: /Volumes/rais_concurso/bronze/rais_concurso_arquivos/completo
+        rais.origem: /Volumes/rais_concurso/bronze/rais_concurso_arquivos/brasil
+        rais.dimensoes: /Volumes/rais_concurso/bronze/rais_concurso_arquivos/dimensoes

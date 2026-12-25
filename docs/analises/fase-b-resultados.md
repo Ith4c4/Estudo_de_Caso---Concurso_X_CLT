@@ -4,7 +4,7 @@ RAIS 2025. Gerado por `resultados_b.py`. Salário é a mediana em R$; diferença
 
 ## B0. Brasil por esfera (até 36 meses)
 
-| Escolaridade | Esfera | Novos servidores com salário | Parte das três % | Privado | Servidor R$ | Privado R$ | Direta % | Lugar % | Lugar e idade % | Cobertura idade % | Resultado | Motivo | Sem DF: servidores | Sem DF: direta % | Sem DF: lugar % | Sem DF: lugar e idade % |
+| Escolaridade | Esfera | Novos servidores | Parte das três % | Privado | Servidor R$ | Privado R$ | Direta % | Lugar % | Lugar e idade % | Cobertura idade % | Resultado | Motivo | Sem DF: servidores | Sem DF: direta % | Sem DF: lugar % | Sem DF: lugar e idade % |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Superior completo | municipal | 404.850 | 58,1 | 4.949.957 | 4.421,8 | 3.725,9 | 18,7 | 36,7 | 31,1 | 100,0 | ganha | - | 404.850 | 18,7 | 36,7 | 31,1 |
 | Superior completo | estadual | 202.131 | 29,0 | 4.949.957 | 7.639,4 | 3.725,9 | 105,0 | 110,2 | 101,3 | 100,0 | ganha | - | 183.910 | 100,4 | 106,1 | 97,5 |
