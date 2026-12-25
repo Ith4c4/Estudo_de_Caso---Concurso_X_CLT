@@ -13,7 +13,7 @@ Estudo com os microdados públicos da RAIS 2025 (Ministério do Trabalho e Empre
 ## As três respostas
 
 ### 1. O servidor ganha mais que o CLT privado com a mesma escolaridade?
-**Sim, em todos os níveis de escolaridade**, comparando pelo salário mensal.
+**Sim, em todos os níveis de escolaridade**, comparando a mediana mensal de todos os vínculos. O mestrado tem exceção, explicada abaixo.
 
 | Escolaridade | Servidor | CLT privado | Diferença | Vínculos (servidor / privado) |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ Estudo com os microdados públicos da RAIS 2025 (Ministério do Trabalho e Empre
 | Médio completo | R$ 4.335 | R$ 2.092 | +107% | 124.629 / 1.992.626 |
 | Superior completo | R$ 6.564 | R$ 4.208 | +56% | 338.965 / 724.857 |
 
-Duas ressalvas: a vantagem encolhe quando se compara gente parecida (+160% vira +56% no superior); e, **por hora** contratada, mestres ganham 24% menos no serviço público e doutores, 1% menos. Essa inversão vem de muitos professores privados com poucas horas contratadas ([análise](docs/analises/idade-tempo-e-pos.md)).
+Duas ressalvas: a vantagem encolhe quando se compara gente parecida (+160% vira +56% no superior); e, **por hora** contratada, mestres ganham 24% menos no serviço público e doutores, 1% menos. Muitos professores privados têm poucas horas contratadas. Olhando só quem tem 30 horas ou mais, o doutorado volta a favor do servidor (+31% por hora), mas o **mestrado não**: o servidor ganha 9% menos por hora e 16% menos por mês ([análise](docs/analises/idade-tempo-e-pos.md)).
 
 ### 2. Quanto muda entre município, estado e União?
 **Muito.** Com superior completo, contra o CLT privado:
@@ -77,7 +77,7 @@ As regras de classificação estão em um só arquivo, [regras.py](src/pipeline/
 
 1. **Total oficial:** 6.897.057 linhas do RJ, menos 1.962.053 inativas em 31/12, menos 63.722 abandonadas, dá **4.871.282**, igual à Tabela 2 oficial da RAIS 2025.
 2. **PC x Databricks:** o mesmo arquivo passa pelas mesmas regras nos dois lugares. Contagens, somas, vazios, regras de qualidade e as 683 linhas da gold são comparados um a um ([conferir.py](src/ingestao/conferir.py)), sem divergência.
-3. **Dashboard:** cada número, inclusive os escritos à mão nos textos, é comparado com a gold calculada no PC ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
+3. **Dashboard:** salários, diferenças, tempos, contagens e percentuais sem salário, inclusive os escritos à mão nos textos, são comparados com a gold calculada no PC. Ficam fora as idades medianas (vêm da análise no PC) e o salário mínimo (vem do decreto) ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
 4. **Testes:** 110 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
 
 ## Limitações
@@ -129,7 +129,7 @@ $env:PYTHONIOENCODING = "utf-8"
 .\.venv\Scripts\python.exe src\ingestao\analises_extras.py              # idade, tempo de emprego, mestres e doutores
 ```
 
-`conferencia.py` e `analises_extras.py` regravam os documentos em `docs\analises`. Se `git diff` não mostrar mudança, você chegou ao mesmo resultado.
+`conferencia.py` só imprime: o total analisado deve ser 4.871.282, com diferença zero para o oficial. `analises_extras.py` regrava `docs\analises\idade-tempo-e-pos.md`; se `git diff` não mostrar mudança, você chegou ao mesmo resultado.
 
 ### Parte 2: no Databricks
 

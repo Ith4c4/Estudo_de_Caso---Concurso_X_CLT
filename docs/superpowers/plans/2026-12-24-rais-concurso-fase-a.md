@@ -235,8 +235,8 @@ Ordem trocada em 2026-12-24: as medianas da amostra não servem para decidir os 
 ## Tarefa 10: respostas e README
 **Você vai aprender:** a apresentar um resultado com os limites dele.
 
-- [ ] Responder as três perguntas no README, com o número de vínculos de cada grupo e a imagem do dashboard.
-- [ ] Escrever "Como rodar" do download ao dashboard.
+- [x] Responder as três perguntas no README, com o número de vínculos de cada grupo e a imagem do dashboard (espaço pronto; falta o arquivo `docs/imagens/dashboard.png`).
+- [x] Escrever "Como rodar" do download ao dashboard.
 
 **Deu certo quando:** seguindo só o README num clone novo, os comandos levam ao mesmo resultado local, e as três respostas estão escritas.
 
