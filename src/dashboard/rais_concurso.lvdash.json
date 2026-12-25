@@ -60,47 +60,250 @@
         "  AND ((grupo = 'servidor' AND esfera IN ('municipal', 'estadual', 'federal'))\n",
         "    OR (grupo = 'celetista_privado' AND esfera = 'todas'))\n"
       ]
+    },
+    {
+      "name": "destaque",
+      "displayName": "Números do topo",
+      "queryLines": [
+        "WITH i AS (\n",
+        "  SELECT grupo, esfera, salario, vinculos FROM indicadores\n",
+        "  WHERE ano = 2025 AND tempo_casa = 'ate_36_meses' AND escolaridade = 'Superior completo'\n",
+        ")\n",
+        "SELECT\n",
+        "  concat(IF(m.salario > p.salario, '+', ''), CAST(CAST(round((m.salario / p.salario - 1) * 100) AS INT) AS STRING), '%') AS municipal,\n",
+        "  concat(IF(e.salario > p.salario, '+', ''), CAST(CAST(round((e.salario / p.salario - 1) * 100) AS INT) AS STRING), '%') AS estadual,\n",
+        "  concat(IF(f.salario > p.salario, '+', ''), CAST(CAST(round((f.salario / p.salario - 1) * 100) AS INT) AS STRING), '%') AS federal,\n",
+        "  concat(CAST(CAST(round(m.vinculos * 100.0 / s.vinculos) AS INT) AS STRING), '%') AS parte_municipal\n",
+        "FROM i AS p, i AS s, i AS m, i AS e, i AS f\n",
+        "WHERE p.grupo = 'celetista_privado' AND p.esfera = 'todas'\n",
+        "  AND s.grupo = 'servidor' AND s.esfera = 'todas'\n",
+        "  AND m.grupo = 'servidor' AND m.esfera = 'municipal'\n",
+        "  AND e.grupo = 'servidor' AND e.esfera = 'estadual'\n",
+        "  AND f.grupo = 'servidor' AND f.esfera = 'federal'\n"
+      ]
     }
   ],
   "pages": [
     {
       "name": "principal",
-      "displayName": "Principal",
+      "displayName": "Rio de Janeiro",
       "pageType": "PAGE_TYPE_CANVAS",
       "layoutVersion": "GRID_V1",
       "layout": [
         {
           "widget": {
-            "name": "pergunta",
-            "multilineTextboxSpec": {
-              "lines": [
-                "# Passar em concurso é ficar bem de vida?"
-              ]
+            "name": "topo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "destaque",
+                  "fields": [
+                    {
+                      "name": "municipal",
+                      "expression": "`municipal`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 32, \"color\": \"#EF9F27\", \"fontWeight\": \"bold\"}, \"encoding\": {\"text\": {\"value\": \"Passar em concurso é ficar bem de vida?\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.35\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 22, \"color\": \"#E8ECF0\", \"fontWeight\": \"normal\"}, \"encoding\": {\"text\": {\"value\": \"Depende de qual concurso.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.75\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "municipal"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
             }
           },
           "position": {
             "x": 0,
             "y": 0,
             "width": 12,
-            "height": 2
+            "height": 3
           }
         },
         {
           "widget": {
-            "name": "resposta",
+            "name": "num-municipal",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "destaque",
+                  "fields": [
+                    {
+                      "name": "municipal",
+                      "expression": "`municipal`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "municipal"
+                }
+              },
+              "frame": {
+                "title": "Municipal x privado",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "num-estadual",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "destaque",
+                  "fields": [
+                    {
+                      "name": "estadual",
+                      "expression": "`estadual`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "estadual"
+                }
+              },
+              "frame": {
+                "title": "Estadual x privado",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "num-federal",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "destaque",
+                  "fields": [
+                    {
+                      "name": "federal",
+                      "expression": "`federal`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "federal"
+                }
+              },
+              "frame": {
+                "title": "Federal x privado",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "num-parte",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "destaque",
+                  "fields": [
+                    {
+                      "name": "parte_municipal",
+                      "expression": "`parte_municipal`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "parte_municipal"
+                }
+              },
+              "frame": {
+                "title": "Novos servidores que são municipais",
+                "showTitle": true
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "base-numeros",
             "multilineTextboxSpec": {
               "lines": [
-                "## Depende de qual concurso.\n",
-                "\n",
-                "### Com superior completo e até 3 anos no emprego, o servidor federal ganha 261% a mais que o empregado privado, o estadual 72% a mais e o municipal, 2% a menos. E 66% desses novos servidores são municipais."
+                "Superior completo, até 3 anos no emprego"
               ]
             }
           },
           "position": {
             "x": 0,
-            "y": 2,
+            "y": 6,
             "width": 12,
-            "height": 3
+            "height": 1
           }
         },
         {
@@ -121,12 +324,12 @@
                       "expression": "`salario`"
                     },
                     {
-                      "name": "tipo",
-                      "expression": "`tipo`"
-                    },
-                    {
                       "name": "pct_sem_salario",
                       "expression": "`pct_sem_salario`"
+                    },
+                    {
+                      "name": "quem",
+                      "expression": "`quem`"
                     }
                   ],
                   "disaggregated": true,
@@ -143,7 +346,7 @@
               "widgetType": "bar",
               "encodings": {
                 "x": {
-                  "fieldName": "rotulo",
+                  "fieldName": "quem",
                   "axis": {
                     "hideTitle": true
                   },
@@ -152,10 +355,10 @@
                     "sort": {
                       "by": "custom-order",
                       "orderedValues": [
-                        "Privado (411.124 vínculos)",
-                        "Municipal: -2% (26.614 vínculos)",
-                        "Estadual: +72% (7.488 vínculos)",
-                        "Federal: +261% (6.226 vínculos)"
+                        "Privado",
+                        "Municipal",
+                        "Estadual",
+                        "Federal"
                       ]
                     }
                   }
@@ -184,23 +387,35 @@
                   "show": true
                 },
                 "color": {
-                  "fieldName": "tipo",
+                  "fieldName": "quem",
                   "displayName": "Grupo",
                   "scale": {
                     "type": "categorical",
                     "mappings": [
                       {
                         "value": "Privado",
-                        "color": "#9CA3AF"
+                        "color": "#878787"
                       },
                       {
-                        "value": "Servidor",
-                        "color": "#2563EB"
+                        "value": "Municipal",
+                        "color": "#EF9F27"
+                      },
+                      {
+                        "value": "Estadual",
+                        "color": "#378ADD"
+                      },
+                      {
+                        "value": "Federal",
+                        "color": "#1D9E75"
                       }
                     ]
                   }
                 },
                 "extra": [
+                  {
+                    "fieldName": "rotulo",
+                    "displayName": "Detalhe"
+                  },
                   {
                     "fieldName": "pct_sem_salario",
                     "displayName": "% sem salário"
@@ -210,7 +425,7 @@
               "frame": {
                 "title": "Com superior completo, o recém-chegado no município ganha quase o mesmo que no privado; no estado e na União, bem mais",
                 "showTitle": true,
-                "description": "Salário mensal mediano: metade ganha menos, metade ganha mais. Recém-chegado: até 36 meses no emprego.",
+                "description": "Salário mensal mediano de quem tem até 36 meses no emprego. Sobre o privado: municipal -2%, estadual +72%, federal +261%. Vínculos: privado 411.124, municipal 26.614, estadual 7.488, federal 6.226.",
                 "showDescription": true
               },
               "annotations": [
@@ -225,7 +440,7 @@
                       "value": "Salário mínimo 2025: R$ 1.518"
                     },
                     "color": {
-                      "value": "#D97706"
+                      "value": "#E8ECF0"
                     }
                   }
                 }
@@ -234,8 +449,8 @@
           },
           "position": {
             "x": 0,
-            "y": 5,
-            "width": 12,
+            "y": 7,
+            "width": 6,
             "height": 7
           }
         },
@@ -257,12 +472,12 @@
                       "expression": "`salario`"
                     },
                     {
-                      "name": "tipo",
-                      "expression": "`tipo`"
-                    },
-                    {
                       "name": "pct_sem_salario",
                       "expression": "`pct_sem_salario`"
+                    },
+                    {
+                      "name": "quem",
+                      "expression": "`quem`"
                     }
                   ],
                   "disaggregated": true,
@@ -279,7 +494,7 @@
               "widgetType": "bar",
               "encodings": {
                 "x": {
-                  "fieldName": "rotulo",
+                  "fieldName": "quem",
                   "axis": {
                     "hideTitle": true
                   },
@@ -288,10 +503,10 @@
                     "sort": {
                       "by": "custom-order",
                       "orderedValues": [
-                        "Privado (1.334.360 vínculos)",
-                        "Municipal: +25% (11.184 vínculos)",
-                        "Estadual: +214% (941 vínculos)",
-                        "Federal: +211% (1.163 vínculos)"
+                        "Privado",
+                        "Municipal",
+                        "Estadual",
+                        "Federal"
                       ]
                     }
                   }
@@ -320,23 +535,35 @@
                   "show": true
                 },
                 "color": {
-                  "fieldName": "tipo",
+                  "fieldName": "quem",
                   "displayName": "Grupo",
                   "scale": {
                     "type": "categorical",
                     "mappings": [
                       {
                         "value": "Privado",
-                        "color": "#9CA3AF"
+                        "color": "#878787"
                       },
                       {
-                        "value": "Servidor",
-                        "color": "#2563EB"
+                        "value": "Municipal",
+                        "color": "#EF9F27"
+                      },
+                      {
+                        "value": "Estadual",
+                        "color": "#378ADD"
+                      },
+                      {
+                        "value": "Federal",
+                        "color": "#1D9E75"
                       }
                     ]
                   }
                 },
                 "extra": [
+                  {
+                    "fieldName": "rotulo",
+                    "displayName": "Detalhe"
+                  },
                   {
                     "fieldName": "pct_sem_salario",
                     "displayName": "% sem salário"
@@ -346,7 +573,7 @@
               "frame": {
                 "title": "Com médio completo, o recém-chegado servidor ganha mais nas três esferas",
                 "showTitle": true,
-                "description": "Salário mensal mediano: metade ganha menos, metade ganha mais. Recém-chegado: até 36 meses no emprego.",
+                "description": "Salário mensal mediano de quem tem até 36 meses no emprego. Sobre o privado: municipal +25%, estadual +214%, federal +211%. Vínculos: privado 1.334.360, municipal 11.184, estadual 941, federal 1.163.",
                 "showDescription": true
               },
               "annotations": [
@@ -361,7 +588,7 @@
                       "value": "Salário mínimo 2025: R$ 1.518"
                     },
                     "color": {
-                      "value": "#D97706"
+                      "value": "#E8ECF0"
                     }
                   }
                 }
@@ -369,9 +596,9 @@
             }
           },
           "position": {
-            "x": 0,
-            "y": 12,
-            "width": 12,
+            "x": 6,
+            "y": 7,
+            "width": 6,
             "height": 7
           }
         },
@@ -455,7 +682,7 @@
           },
           "position": {
             "x": 0,
-            "y": 19,
+            "y": 14,
             "width": 6,
             "height": 6
           }
@@ -540,7 +767,7 @@
           },
           "position": {
             "x": 6,
-            "y": 19,
+            "y": 14,
             "width": 6,
             "height": 6
           }
@@ -563,8 +790,8 @@
                       "expression": "`anos`"
                     },
                     {
-                      "name": "tipo",
-                      "expression": "`tipo`"
+                      "name": "quem",
+                      "expression": "`quem`"
                     }
                   ],
                   "disaggregated": true
@@ -576,6 +803,20 @@
               "widgetType": "bar",
               "encodings": {
                 "x": {
+                  "fieldName": "anos",
+                  "displayName": "Anos no emprego",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
                   "fieldName": "rotulo",
                   "axis": {
                     "hideTitle": true
@@ -593,36 +834,30 @@
                     }
                   }
                 },
-                "y": {
-                  "fieldName": "anos",
-                  "displayName": "Anos no emprego",
-                  "scale": {
-                    "type": "quantitative"
-                  },
-                  "format": {
-                    "type": "number-plain",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 1
-                    }
-                  }
-                },
                 "label": {
                   "show": true
                 },
                 "color": {
-                  "fieldName": "tipo",
+                  "fieldName": "quem",
                   "displayName": "Grupo",
                   "scale": {
                     "type": "categorical",
                     "mappings": [
                       {
                         "value": "Privado",
-                        "color": "#9CA3AF"
+                        "color": "#878787"
                       },
                       {
-                        "value": "Servidor",
-                        "color": "#2563EB"
+                        "value": "Municipal",
+                        "color": "#EF9F27"
+                      },
+                      {
+                        "value": "Estadual",
+                        "color": "#378ADD"
+                      },
+                      {
+                        "value": "Federal",
+                        "color": "#1D9E75"
                       }
                     ]
                   }
@@ -638,9 +873,9 @@
           },
           "position": {
             "x": 0,
-            "y": 25,
+            "y": 20,
             "width": 12,
-            "height": 6
+            "height": 5
           }
         },
         {
@@ -664,7 +899,7 @@
           },
           "position": {
             "x": 0,
-            "y": 31,
+            "y": 25,
             "width": 12,
             "height": 6
           }
@@ -681,7 +916,7 @@
           },
           "position": {
             "x": 0,
-            "y": 37,
+            "y": 31,
             "width": 12,
             "height": 1
           }
@@ -692,10 +927,33 @@
   "uiSettings": {
     "theme": {
       "visualizationColors": [
-        "#2563EB",
-        "#9CA3AF"
+        "#AFA9EC",
+        "#878787",
+        "#EF9F27",
+        "#378ADD",
+        "#1D9E75"
       ],
-      "widgetHeaderAlignment": "LEFT"
+      "widgetHeaderAlignment": "LEFT",
+      "canvasBackgroundColor": {
+        "light": "#10161D",
+        "dark": "#10161D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#1B2530",
+        "dark": "#1B2530"
+      },
+      "widgetBorderColor": {
+        "light": "#2F3D4B",
+        "dark": "#2F3D4B"
+      },
+      "fontColor": {
+        "light": "#E8ECF0",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#AFA9EC",
+        "dark": "#AFA9EC"
+      }
     },
     "locale": "pt-BR"
   }

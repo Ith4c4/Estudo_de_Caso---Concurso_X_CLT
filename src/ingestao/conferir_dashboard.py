@@ -48,9 +48,11 @@ def main() -> None:
     ordens, subtitulos = {}, {}
     for item in painel["pages"][0]["layout"]:
         w = item["widget"]
-        if "spec" in w:
+        if w.get("spec", {}).get("widgetType") == "bar":
             subtitulos[w["name"]] = w["spec"]["frame"]["description"]
-            ordens[w["name"]] = w["spec"]["encodings"]["x"]["scale"]["sort"]["orderedValues"]
+            e = w["spec"]["encodings"]
+            eixo = e["y"] if w["name"] == "tempo" else e["x"]  # tempo tem barras horizontais
+            ordens[w["name"]] = eixo["scale"]["sort"]["orderedValues"]
 
     erros, rotulos = [], {}
 
@@ -70,7 +72,13 @@ def main() -> None:
         confere(nome + " % sem salário", g["pct_sem_salario"], l["pct"])
         confere(nome + " rótulo", f"{l['quem']}{dif} ({br(g['vinculos'])} vínculos)", l["rotulo"])
         grafico = "salario-superior" if l["escolaridade"] == "Superior completo" else "salario-medio"
-        rotulos.setdefault(grafico, set()).add(l["rotulo"])
+        rotulos.setdefault(grafico, set()).add(l["quem"])
+        # o subtítulo tem percentual e contagem escritos à mão; os avisos só aparecem na dica
+        trechos = [f"{l['quem'].lower()} {br(g['vinculos'])}"] + ([f"{l['quem'].lower()} {dif[2:]}"] if dif else [])
+        for trecho in trechos:
+            confere(f"{nome} subtítulo", trecho, trecho if trecho in subtitulos[grafico] else subtitulos[grafico])
+        confere(nome + " sem aviso escondido", "ok",
+                "aviso no rótulo" if "poucos dados" in l["rotulo"] or "faltando" in l["rotulo"] else "ok")
 
     passos = {"Todo mundo": ("todas", "todos"), "Mesma escolaridade": (None, "todos"),
               "Até 36 meses": (None, "ate_36_meses")}
@@ -103,9 +111,13 @@ def main() -> None:
     privado = pc("celetista_privado", **base)["salario"]
     dif = {e: round((pc("servidor", esfera=e, **base)["salario"] / privado - 1) * 100)
            for e in ["federal", "estadual", "municipal"]}
-    confere("topo: federal, estadual, municipal", "261 72 -2", " ".join(map(str, dif.values())))
     parte = pc("servidor", esfera="municipal", **base)["vinculos"] / pc("servidor", **base)["vinculos"]
-    confere("topo: % municipais", "66", str(round(parte * 100)))
+    nomes = ["municipal", "estadual", "federal", "parte_municipal"]
+    topo = linhas_do_painel(sql["destaque"], nomes)
+    confere("topo: uma linha", "1", str(len(topo)))
+    for nome in nomes:
+        esperado = f"{round(parte * 100)}%" if nome == "parte_municipal" else f"{dif[nome]:+d}%"
+        confere(f"topo {nome}", esperado, topo[0][nome])
     anos = [pc("servidor", esfera=e)["tempo_meses"] / 12 for e in ["municipal", "estadual", "federal"]]
     confere("título do tempo", "14 19 2",
             f"{round(min(anos))} {round(max(anos))} {round(pc('celetista_privado')['tempo_meses'] / 12)}")
