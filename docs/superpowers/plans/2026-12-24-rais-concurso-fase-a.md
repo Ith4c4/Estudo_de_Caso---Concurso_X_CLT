@@ -211,7 +211,18 @@ Feita em quatro etapas, com parada em cada uma. Antes: explicar o conceito. Depo
 
 **Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos + abandonados da amostra, e cada motivo bate com o PC; a soma de `vinculos` com `esfera = 'todas'` e `escolaridade = 'todas'` = linhas da silver; os grupos `militar`, `militar_nao_confirmado`, `servidor` e `servidor_cedido` aparecem separados; `conferir.py` mostra que, em cada recorte da gold, as contagens são iguais e as três medianas exatas coincidem (até 2 casas) entre o DuckDB no PC e o Databricks, sobre a mesma amostra. Nada de `percentile_approx` ou `approx_quantile`.
 
-## Tarefa 8: dashboard com a amostra
+## Tarefa 9: arquivo completo no Databricks (antes da tarefa 8)
+Ordem trocada em 2026-12-24: as medianas da amostra não servem para decidir os gráficos.
+
+**Você vai aprender:** como trocar a amostra pelo dado real sem mudar o código, e acompanhar a cota.
+
+- [ ] Enviar o Parquet completo para `completo/ano=2025/`, mudar o parâmetro de origem e rodar o pipeline uma vez. O comentário de `gold.indicadores` sai da pasta de origem e deve perder o aviso de amostra.
+- [ ] Fazer o `conferir.py` comparar com o arquivo completo do PC.
+- [ ] Anotar o consumo em `system.billing.usage` antes e depois.
+
+**Deu certo quando:** linhas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5) e os descartes por motivo batem com o PC; os percentuais sem salário batem com a tarefa 6 (seção 6 do documento, já sem os cedidos); `conferir.py` mostra contagens iguais e medianas exatas de salário, salário por hora e tempo coincidentes (até 2 casas) entre o PC e o Databricks.
+
+## Tarefa 8: dashboard (depois da tarefa 9)
 **Você vai aprender:** como um dashboard AI/BI lê a camada gold.
 
 **Arquivos:** criar `src/dashboard/rais_concurso.lvdash.json` e `resources/rais_concurso_dashboard.yml`. Usar a skill databricks-aibi-dashboards.
@@ -220,13 +231,6 @@ Feita em quatro etapas, com parada em cada uma. Antes: explicar o conceito. Depo
 - [ ] Topo: a diferença geral (`escolaridade = 'todas'`) entre as medianas de salário de servidor e celetista privado e, ao lado, a diferença com a mesma escolaridade. Abaixo: por esfera; salário por hora; tempo de emprego. Contagem de vínculos visível em todos. Recorte com `com_salario < 100` marcado como "poucos dados"; Recorte com `pct_sem_salario > 20` marcado como "muito salário faltando". Uma diferença herda as marcas se um dos dois lados as tiver. Aviso de limitações.
 
 **Deu certo quando:** o dashboard publicado abre, os números batem com uma consulta direta na gold e todo recorte com menos de 100 vínculos com salário aparece marcado.
-
-## Tarefa 9: arquivo completo no Databricks
-**Você vai aprender:** como trocar a amostra pelo dado real sem mudar o código, e acompanhar a cota.
-
-- [ ] Enviar o Parquet completo para `completo/ano=2025/`, mudar o parâmetro de origem e rodar o pipeline uma vez.
-
-**Deu certo quando:** linhas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5) e os descartes por motivo batem com o PC; os percentuais sem salário batem com a tarefa 6 (seção 6 do documento, já sem os cedidos); `conferir.py` mostra contagens iguais e medianas exatas de salário, salário por hora e tempo coincidentes (até 2 casas) entre o PC e o Databricks.
 
 ## Tarefa 10: respostas e README
 **Você vai aprender:** a apresentar um resultado com os limites dele.

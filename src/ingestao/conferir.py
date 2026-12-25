@@ -17,6 +17,9 @@ from filtrar import RAIZ
 
 CLI = os.environ.get("DATABRICKS_CLI") or shutil.which("databricks")
 TABELA = "rais_concurso.silver.vinculos"
+GOLD = "rais_concurso.gold.indicadores"
+CHAVES_GOLD = ["ano", "grupo", "escolaridade", "esfera"]
+MEDIDAS_GOLD = ["vinculos", "com_salario", "pct_sem_salario", "salario", "salario_hora", "tempo_meses"]
 MEDIDAS = ["salario", "salario_hora", "tempo_meses"]
 POR_GRUPO = ("SELECT grupo, esfera, count(*), "
              + ", ".join(f"sum({c})" for c in MEDIDAS) + ", "
@@ -44,9 +47,39 @@ def no_databricks(sql: str) -> list[list]:
 
 
 def igual(pc, nuvem) -> bool:
+    nuvem = None if nuvem == "" else nuvem  # é como o CLI escreve um nulo
     if pc is None or nuvem is None:
         return pc is None and nuvem is None
     return math.isclose(float(pc), float(nuvem), rel_tol=1e-9)
+
+
+def conferir_gold(con) -> list[str]:
+    """Recorte por recorte, mais as garantias de chave única e de 'todas' só no nível somado."""
+    apelidos = [f"c{i}" for i in range(len(CHAVES_GOLD + MEDIDAS_GOLD))]
+    colunas = ", ".join(CHAVES_GOLD + MEDIDAS_GOLD)
+    nuvem = {tuple(l[:4]): l[4:] for l in no_databricks(
+        f"SELECT * FROM (SELECT {colunas} FROM {GOLD}) AS t({', '.join(apelidos)})")}
+    linhas = con.execute(f"SELECT {colunas} FROM ({regras.GOLD.format(origem='silver')})").fetchall()
+    pc = {tuple(map(str, l[:4])): l[4:] for l in linhas}
+    divergencias = []
+    for chave in sorted(pc.keys() | nuvem.keys()):
+        a, b = pc.get(chave), nuvem.get(chave)
+        ruins = [n for n, x, y in zip(MEDIDAS_GOLD, a, b) if not igual(x, y)] if a and b else ["recorte ausente"]
+        if ruins:
+            divergencias.append(f"gold {chave}: {ruins} PC={a} Databricks={b}")
+
+    duplicados, vazios, total = no_databricks(f"""SELECT
+        (SELECT count(*) FROM (SELECT 1 FROM {GOLD} GROUP BY {", ".join(CHAVES_GOLD)} HAVING count(*) > 1)) AS a,
+        (SELECT count(*) FROM {TABELA} WHERE grupo IS NULL OR escolaridade IS NULL OR esfera IS NULL
+             OR escolaridade = 'todas' OR esfera = 'todas') AS b,
+        (SELECT sum(vinculos) FROM {GOLD} WHERE escolaridade = 'todas' AND esfera = 'todas') AS c""")[0]
+    na_silver = con.execute("SELECT count(*) FROM silver").fetchone()[0]
+    print(f"\ngold: {len(nuvem)} recortes (PC: {len(pc)}, linhas na consulta do PC: {len(linhas)})")
+    print(f"recortes duplicados {duplicados} | vazios ou 'todas' na silver {vazios} | "
+          f"soma dos totais por grupo {total} (silver do PC: {na_silver})")
+    if int(duplicados) or int(vazios) or int(total) != na_silver or len(pc) != len(linhas):
+        divergencias.append("gold: garantia de chave, de 'todas' ou de total falhou")
+    return divergencias
 
 
 def main() -> None:
@@ -82,6 +115,7 @@ def main() -> None:
         if valor is None or int(valor) != todas:
             divergencias.append(f"regra {nome}: PC={todas} Databricks={valor}")
 
+    divergencias += conferir_gold(con)
     print("\n" + ("DIVERGÊNCIAS:\n" + "\n".join(divergencias) if divergencias else "Nenhuma divergência."))
     sys.exit(1 if divergencias else 0)
 

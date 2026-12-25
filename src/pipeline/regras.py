@@ -102,3 +102,11 @@ GROUP BY GROUPING SETS (
     (ano, grupo, esfera),
     (ano, grupo)
 )"""
+
+
+def comentario_gold(origem: str) -> str:
+    """Comentário da gold: só o arquivo completo dispensa o aviso de amostra."""
+    base = "RAIS 2025, RJ. Uma linha por ano, grupo, escolaridade e esfera; 'todas' é o nível somado."
+    if origem.rstrip("/").endswith("/completo"):
+        return base + " Calculada sobre o arquivo completo."
+    return "ATENÇÃO: números da AMOSTRA, não são resultado. " + base

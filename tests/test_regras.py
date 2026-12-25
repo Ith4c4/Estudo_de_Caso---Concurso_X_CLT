@@ -190,3 +190,22 @@ def test_nao_se_aplica_nao_reprova_a_regra_de_esfera():
     avaliar = lambda esfera: duckdb.execute(f"SELECT {regra} FROM (SELECT ? AS esfera)", [esfera]).fetchone()[0]
     assert avaliar("nao_se_aplica") is True
     assert avaliar("nao_classificado") is False
+
+
+def test_valor_vazio_na_silver_nao_se_confunde_com_todas():
+    con = duckdb.connect()
+    con.execute("""CREATE TABLE silver AS SELECT * FROM (VALUES
+        (2025, 'servidor', NULL, 'estadual', 1000.0, 10.0, 12.0),
+        (2025, 'servidor', 'Doutorado', 'estadual', 3000.0, 30.0, 24.0)
+    ) AS t(ano, grupo, escolaridade, esfera, salario, salario_hora, tempo_meses)""")
+    linhas = con.execute(f"""SELECT escolaridade, vinculos FROM ({regras.GOLD.format(origem="silver")})
+        WHERE esfera = 'todas' ORDER BY escolaridade NULLS FIRST""").fetchall()
+    assert linhas == [(None, 1), ("Doutorado", 1), ("todas", 2)]
+
+
+@pytest.mark.parametrize("origem, e_amostra", [
+    ("/Volumes/c/s/v/amostra", True), ("/Volumes/c/s/v/completo", False),
+    ("/Volumes/c/s/v/completo/", False), ("/Volumes/c/s/v/outra", True),  # na dúvida, avisa
+])
+def test_comentario_da_gold_avisa_quando_nao_e_o_arquivo_completo(origem, e_amostra):
+    assert ("AMOSTRA" in regras.comentario_gold(origem)) is e_amostra
