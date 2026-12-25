@@ -15,6 +15,7 @@ CBO_MILITAR = "try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999"
 GRUPO = f"""CASE
     WHEN {_PUBLICO} AND {CBO_MILITAR} AND categoria IN {_CATEGORIAS_MILITARES} THEN 'militar'
     WHEN {_PUBLICO} AND {CBO_MILITAR} THEN 'militar_nao_confirmado'
+    WHEN {_PUBLICO} AND tipo_vinculo IN ('30', '31') AND categoria = '410' THEN 'servidor_cedido'
     WHEN {_PUBLICO} AND tipo_vinculo IN ('30', '31') THEN 'servidor'
     WHEN {_PUBLICO} AND tipo_vinculo = '35' THEN 'comissionado'
     WHEN {_PUBLICO} AND tipo_vinculo IN ('95', '96', '97') THEN 'temporario_publico'
@@ -67,6 +68,7 @@ GOLD = """SELECT
     CASE WHEN GROUPING(esfera) = 1 THEN 'todas' ELSE esfera END AS esfera,
     count(*) AS vinculos,
     count(salario) AS com_salario,
+    round(CAST(count(*) - count(salario) AS DOUBLE) * 100 / count(*), 1) AS pct_sem_salario,
     median(salario) AS salario,
     median(salario_hora) AS salario_hora,
     median(tempo_meses) AS tempo_meses

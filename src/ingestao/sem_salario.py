@@ -38,7 +38,7 @@ def main() -> None:
     con = duckdb.connect()
     silver_local.criar_visoes(con, (RAIZ / "dados/parquet/completo/ano=2025/vinculos.parquet").as_posix())
     con.execute("""CREATE TEMP TABLE base AS
-        SELECT grupo, esfera, natureza, municipio, escolaridade, categoria, salario, salario_hora, horas,
+        SELECT CASE WHEN grupo = 'servidor_cedido' THEN 'servidor' ELSE grupo END AS grupo, esfera, natureza, municipio, escolaridade, categoria, salario, salario_hora, horas,
                tempo_meses, try_cast(idade AS INT) AS idade,
                CASE WHEN try_cast(idade AS INT) < 30 THEN '1. até 29' WHEN try_cast(idade AS INT) < 40 THEN '2. 30 a 39'
                     WHEN try_cast(idade AS INT) < 50 THEN '3. 40 a 49' WHEN try_cast(idade AS INT) < 60 THEN '4. 50 a 59'
@@ -46,7 +46,7 @@ def main() -> None:
                CASE WHEN tempo_meses < 12 THEN '1. menos de 1 ano' WHEN tempo_meses < 60 THEN '2. 1 a 5 anos'
                     WHEN tempo_meses < 120 THEN '3. 5 a 10 anos' WHEN tempo_meses < 240 THEN '4. 10 a 20 anos'
                     ELSE '5. 20 anos ou mais' END AS faixa_tempo
-        FROM silver WHERE grupo IN ('servidor', 'celetista_privado')""")
+        FROM silver WHERE grupo IN ('servidor', 'servidor_cedido', 'celetista_privado')""")
 
     tabela(con, "1a. Sem salário por grupo e esfera",
            f"SELECT grupo, esfera, count(*) AS vinculos, {PCT_SEM} AS pct_sem FROM base GROUP BY ROLLUP (grupo, esfera) ORDER BY 1, 2")
@@ -124,6 +124,15 @@ def main() -> None:
     tabela(con, "5b. Servidores: cedidos x menos de 10 horas", """
         SELECT categoria = '410' AS cedido, coalesce(horas < 10, false) AS menos_de_10, count(*) AS vinculos
         FROM base WHERE grupo = 'servidor' GROUP BY 1, 2 ORDER BY 1, 2""")
+
+    tabela(con, "6. Depois da decisão: servidor sem os cedidos", f"""
+        SELECT coalesce(esfera, 'todas') AS esfera, count(*) AS vinculos, {PCT_SEM} AS pct_sem,
+               round(median(salario), 2) AS salario_mediano, round(median(salario_hora), 2) AS hora_mediana,
+               median(tempo_meses) AS tempo_mediano_meses
+        FROM (SELECT esfera, salario, salario_hora, tempo_meses FROM silver WHERE grupo = 'servidor')
+        GROUP BY ROLLUP (esfera) ORDER BY 1""")
+    tabela(con, "7. Cedidos (410) por grupo",
+           "SELECT grupo, count(*) AS vinculos FROM silver WHERE categoria = '410' GROUP BY 1 ORDER BY 2 DESC")
 
 
 if __name__ == "__main__":

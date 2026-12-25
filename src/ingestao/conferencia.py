@@ -54,7 +54,7 @@ def main() -> None:
         CREATE VIEW recorte AS
         SELECT *, CASE WHEN grupo = 'militar' THEN 'militar, duas fontes'
                        WHEN grupo = 'militar_nao_confirmado' THEN 'militar, só CBO'
-                       WHEN grupo = 'servidor' THEN 'servidor' END AS recorte,
+                       WHEN grupo IN ('servidor', 'servidor_cedido') THEN 'servidor' END AS recorte,
                CASE substr(lpad(trim(cbo), 6, '0'), 1, 2) WHEN '01' THEN 'Forças Armadas'
                     WHEN '02' THEN 'PM' WHEN '03' THEN 'Bombeiro' END AS forca
         FROM cruzado""")
@@ -91,8 +91,8 @@ def main() -> None:
     for nome, filtro in [
         ("militar, opção B (regra anterior)", "grupo IN ('militar', 'militar_nao_confirmado')"),
         ("militar, opção A (adotada)", "grupo = 'militar'"),
-        ("servidor, opções A e B", "grupo = 'servidor'"),
-        ("servidor, opção C", f"grupo = 'servidor' OR ({so_cbo_sql} AND tipo_vinculo IN ('30', '31'))"),
+        ("servidor, opções A e B", "grupo IN ('servidor', 'servidor_cedido')"),
+        ("servidor, opção C", f"grupo IN ('servidor', 'servidor_cedido') OR ({so_cbo_sql} AND tipo_vinculo IN ('30', '31'))"),
     ]:
         v = con.execute(f"""SELECT count(*), round(100.0 * count(*) FILTER (WHERE salario IS NULL) / count(*), 1),
             round(median(salario), 2), median(tempo_meses) FROM cruzado WHERE {filtro}""").fetchone()

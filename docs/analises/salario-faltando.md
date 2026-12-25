@@ -34,7 +34,7 @@ No RJ inteiro, outras naturezas acima de 20%: 1066 (52,3%), 1171 (38,9%), 1031 (
 
 No setor privado não há concentração: a natureza 2062 tem 8,6% sem salário e responde por 70% dos faltantes, perto do seu peso no grupo.
 
-Nomes das naturezas pela Tabela de Natureza Jurídica da CONCLA; o dicionário da RAIS não os traz.
+Nomes conferidos na estrutura detalhada da CONCLA 2021 (o dicionário da RAIS não os traz): 1066 é Órgão Público do Poder Legislativo Municipal e 1171 é Órgão Público Autônomo Estadual ou do Distrito Federal.
 
 ## Quem são os sem salário
 | Grupo | Salário | Vínculos | Idade mediana | Tempo mediano (meses) | Superior completo ou mais | Médio completo |
@@ -113,3 +113,16 @@ A mediana geral aguenta. Recortes pequenos com muitos cedidos podem não aguenta
 | Servidor, sem cedidos | 545.128 | 5.938,18 | 36,18 | 187,1 |
 | Privado, todos | 3.547.678 | 2.282,94 | 12,57 | 23,9 |
 | Privado, sem intermitentes | 3.487.405 | 2.287,71 | 12,60 | 24,0 |
+
+## Decisão (2026-12-24)
+Os efetivos cedidos formam o grupo `servidor_cedido`, contado e fora das comparações. Possível contagem dupla com o órgão de origem é hipótese. Os intermitentes seguem no privado. As seções acima foram medidas com os cedidos dentro de servidor.
+
+Cedidos (410) por grupo: 5.748 em `servidor_cedido`, 2.041 em `militar_nao_confirmado`, 158 em `outros`; nenhum em `celetista_publico` ou `celetista_privado`.
+
+### Servidor sem os cedidos
+| Esfera | Vínculos | Sem salário | Salário mediano (R$) | Por hora (R$) | Tempo mediano (meses) |
+|---|---|---|---|---|---|
+| municipal | 316.003 | 9,2% | 4.675,74 | 28,84 | 168,3 |
+| estadual | 137.270 | 9,2% | 6.317,42 | 36,45 | 222,8 |
+| federal | 91.855 | 12,3% | 13.844,82 | 79,87 | 195,2 |
+| todas | 545.128 | 9,7% | 5.938,18 | 36,18 | 187,1 |

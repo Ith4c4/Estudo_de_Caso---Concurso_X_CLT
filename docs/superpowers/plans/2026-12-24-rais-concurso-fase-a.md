@@ -56,6 +56,7 @@ O grupo militar exige CBO e `categoria`; a `categoria` sozinha não faz ninguém
 |---|---|
 | `militar` | natureza começa com 1, CBO do grupo 0 e categoria 307 ou 314 |
 | `militar_nao_confirmado` | natureza começa com 1 e CBO do grupo 0, sem categoria 307 ou 314 |
+| `servidor_cedido` | tipo 30 ou 31, natureza começa com 1 e categoria 410 |
 | `servidor` | tipo 30 ou 31 e natureza começa com 1 |
 | `comissionado` | tipo 35 e natureza começa com 1 |
 | `temporario_publico` | tipo 95, 96 ou 97 e natureza começa com 1 |
@@ -191,15 +192,24 @@ Filtra **só** UF (`municipio` começa com o código) e colunas. Grava tudo como
 
 Antes de escrever o código, carregar as skills databricks-dabs e databricks-pipelines.
 
+Feita em quatro etapas, com parada em cada uma. Antes: explicar o conceito. Depois: dizer onde clicar no Databricks para ver o resultado, e esperar o "pode seguir".
+
+| Etapa | Entrega | Deu certo quando |
+|---|---|---|
+| 7a | amostra (`amostra.py`), volume (`02_volume.sql`) e envio | o arquivo aparece no volume, com o mesmo tamanho do PC |
+| 7b | bundle, pipeline e `bronze.py` | linhas da bronze = linhas da amostra |
+| 7c | `silver.py` e regras de qualidade | bronze − silver = inativos + abandonados, cada um igual ao PC |
+| 7d | `gold.py` e `conferir.py` | contagens, `pct_sem_salario` e medianas iguais entre PC e Databricks |
+
 - [ ] Gerar a amostra com até 200 analisados, 20 inativos e 20 abandonados por grupo e esfera.
 - [ ] Criar o volume e enviar a amostra para `amostra/ano=2025/` com `databricks fs cp`.
 - [ ] `bronze.vinculos`: o Parquet como chegou. A pasta de origem é parâmetro do pipeline.
 - [ ] `silver.vinculos`: duas regras `expect_or_drop`, `ATIVO` e `NAO_ABANDONADO`, para o pipeline contar quantos saíram por cada motivo; tipos convertidos, escolaridade traduzida, colunas `grupo`, `esfera`, `salario`, `salario_hora`. Regras de qualidade que **contam sem descartar**: salário vazio, grupo `outros`, esfera `nao_classificado`, escolaridade ignorada.
-- [ ] `gold.indicadores`: `GROUPING SETS` em quatro níveis: `ano, grupo, escolaridade, esfera`; `ano, grupo, escolaridade`; `ano, grupo, esfera`; `ano, grupo`. A coluna agregada vale `todas` (marcada com `GROUPING()`, para não confundir com valor vazio). Medidas: `vinculos`, `com_salario` e medianas exatas (`median`) de `salario`, `salario_hora` e `tempo_meses`. A consulta fica em `regras.py`, como `GOLD`, e é a mesma no PC e no Spark.
+- [ ] `gold.indicadores`: `GROUPING SETS` em quatro níveis: `ano, grupo, escolaridade, esfera`; `ano, grupo, escolaridade`; `ano, grupo, esfera`; `ano, grupo`. A coluna agregada vale `todas` (marcada com `GROUPING()`, para não confundir com valor vazio). Medidas: `vinculos`, `com_salario`, `pct_sem_salario` e medianas exatas (`median`) de `salario`, `salario_hora` e `tempo_meses`. A consulta fica em `regras.py`, como `GOLD`, e é a mesma no PC e no Spark.
 - [ ] No bundle, não usar o modo `development` (ele põe um prefixo nos nomes): os recursos devem começar com `rais_concurso`.
 - [ ] `databricks bundle validate`, `deploy` e `run`, com `--profile free`.
 
-**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos + abandonados da amostra, e cada motivo bate com o PC; a soma de `vinculos` com `esfera = 'todas'` e `escolaridade = 'todas'` = linhas da silver; os grupos `militar`, `militar_nao_confirmado` e `servidor` aparecem separados; `conferir.py` mostra que, em cada recorte da gold, as contagens são iguais e as três medianas exatas coincidem (até 2 casas) entre o DuckDB no PC e o Databricks, sobre a mesma amostra. Nada de `percentile_approx` ou `approx_quantile`.
+**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos + abandonados da amostra, e cada motivo bate com o PC; a soma de `vinculos` com `esfera = 'todas'` e `escolaridade = 'todas'` = linhas da silver; os grupos `militar`, `militar_nao_confirmado`, `servidor` e `servidor_cedido` aparecem separados; `conferir.py` mostra que, em cada recorte da gold, as contagens são iguais e as três medianas exatas coincidem (até 2 casas) entre o DuckDB no PC e o Databricks, sobre a mesma amostra. Nada de `percentile_approx` ou `approx_quantile`.
 
 ## Tarefa 8: dashboard com a amostra
 **Você vai aprender:** como um dashboard AI/BI lê a camada gold.
@@ -207,7 +217,7 @@ Antes de escrever o código, carregar as skills databricks-dabs e databricks-pip
 **Arquivos:** criar `src/dashboard/rais_concurso.lvdash.json` e `resources/rais_concurso_dashboard.yml`. Usar a skill databricks-aibi-dashboards.
 
 - [ ] Testar cada consulta no warehouse antes de montar o painel.
-- [ ] Topo: a diferença geral (`escolaridade = 'todas'`) entre as medianas de salário de servidor e celetista privado e, ao lado, a diferença com a mesma escolaridade. Abaixo: por esfera; salário por hora; tempo de emprego. Contagem de vínculos visível em todos. Recorte com `com_salario < 100` marcado como "poucos dados"; uma diferença herda a marca se um dos dois lados a tiver. Aviso de limitações.
+- [ ] Topo: a diferença geral (`escolaridade = 'todas'`) entre as medianas de salário de servidor e celetista privado e, ao lado, a diferença com a mesma escolaridade. Abaixo: por esfera; salário por hora; tempo de emprego. Contagem de vínculos visível em todos. Recorte com `com_salario < 100` marcado como "poucos dados"; Recorte com `pct_sem_salario > 20` marcado como "muito salário faltando". Uma diferença herda as marcas se um dos dois lados as tiver. Aviso de limitações.
 
 **Deu certo quando:** o dashboard publicado abre, os números batem com uma consulta direta na gold e todo recorte com menos de 100 vínculos com salário aparece marcado.
 
@@ -216,7 +226,7 @@ Antes de escrever o código, carregar as skills databricks-dabs e databricks-pip
 
 - [ ] Enviar o Parquet completo para `completo/ano=2025/`, mudar o parâmetro de origem e rodar o pipeline uma vez.
 
-**Deu certo quando:** linhas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5) e os descartes por motivo batem com o PC; os percentuais sem salário batem com a tarefa 6; `conferir.py` mostra contagens iguais e medianas exatas de salário, salário por hora e tempo coincidentes (até 2 casas) entre o PC e o Databricks.
+**Deu certo quando:** linhas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5) e os descartes por motivo batem com o PC; os percentuais sem salário batem com a tarefa 6 (seção 6 do documento, já sem os cedidos); `conferir.py` mostra contagens iguais e medianas exatas de salário, salário por hora e tempo coincidentes (até 2 casas) entre o PC e o Databricks.
 
 ## Tarefa 10: respostas e README
 **Você vai aprender:** a apresentar um resultado com os limites dele.

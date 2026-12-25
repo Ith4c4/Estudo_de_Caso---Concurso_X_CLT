@@ -89,7 +89,8 @@ foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
 - Militares, policiais e bombeiros militares ficam em grupo próprio: a nota técnica oficial informa que só 15% dos militares ativos têm remuneração declarada na RAIS 2025. No RJ, entre os vínculos analisados, 55,5% dos militares confirmados têm salário (ver a conferência).
 - São militares os vínculos com ocupação militar na CBO e categoria 307 ou 314. Outros 24.579 vínculos do RJ têm a ocupação sem a categoria: ficam no grupo "militar não confirmado", contados e fora das comparações. Podem ser um segundo vínculo, mas isso é hipótese.
 - No RJ, 10,1% dos servidores efetivos e 8,1% dos celetistas privados estão sem remuneração em 2025, mais entre os mais velhos. Ficam fora das medianas de salário e entram no tempo de emprego.
-- Os 5.748 servidores cedidos têm menos de 10 horas de contrato, e o salário por hora deles não é realista.
+- Os 5.748 efetivos cedidos (categoria 410) ficam no grupo "servidor cedido", contados e fora das comparações: têm menos de 10 horas de contrato e podem estar contados também no órgão de origem (hipótese).
+- Os contratos intermitentes (60.273 vínculos no RJ) seguem no celetista privado; 57,9% deles estão sem salário.
 - Estatais não são tratadas como setor privado e não têm esfera definida pela natureza jurídica.
 
 Os dados não são versionados neste repositório.

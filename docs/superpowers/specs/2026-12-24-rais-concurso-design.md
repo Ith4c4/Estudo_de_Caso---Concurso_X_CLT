@@ -38,11 +38,14 @@ Aprender Databricks na prática e ter um projeto de portfólio, respondendo se o
 ## Decisões (aprovadas em 2026-12-24)
 - **Servidor:** só estatutário efetivo (tipos 30 e 31) em órgão público. Comissionados e temporários à parte.
 - **Militares:** CBO do grupo 0 e categoria 307 ou 314, em grupo próprio. CBO do grupo 0 sem essas categorias é `militar_nao_confirmado`: contado e fora das comparações (decisão de 2026-12-24, depois da conferência).
+- **Cedidos:** efetivo com categoria 410 é `servidor_cedido`, contado e fora das comparações (possível contagem dupla, hipótese).
+- **Intermitentes:** seguem no celetista privado.
+- **Avisos:** a gold leva o percentual sem salário; o dashboard marca "muito salário faltando" acima de 20% e "poucos dados" abaixo de 100 com salário.
 - **Estatais:** celetista em 2011 ou 2038 é celetista público.
 - **Esfera:** pela natureza jurídica (CONCLA 2021). 1198, 1210 e 1228 são "não classificado".
 - **Salário faltando:** medir no PC antes de gastar cota; parar se passar de 20% entre os efetivos de alguma esfera.
 - **Conferência:** ativos em 31/12 não abandonados no RJ = 4.871.282.
-- **Categoria do trabalhador:** usada para confirmar os militares (307 e 314) e para descrever os vínculos.
+- **Categoria do trabalhador:** usada para confirmar os militares (307 e 314), separar os cedidos (410) e descrever os vínculos.
 - **Vínculos:** ativos em 31/12 e não abandonados. O tempo de emprego é medido até essa data.
 - **Jornada:** salário mensal como principal, mais uma visão por hora contratada.
 - **Salário:** média do ano.

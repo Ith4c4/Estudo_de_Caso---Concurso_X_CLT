@@ -60,6 +60,17 @@ def test_cbo_ignorada_nao_vira_militar(cbo):
     assert grupo_e_esfera("30", "1023", cbo)[0] == "servidor"
 
 
+@pytest.mark.parametrize("tipo", ["30", "31"])
+def test_efetivo_cedido_fica_em_grupo_proprio(tipo):
+    assert grupo_e_esfera(tipo, "1023", categoria="410") == ("servidor_cedido", "estadual")
+
+
+@pytest.mark.parametrize("tipo, natureza, grupo", [("10", "1023", "celetista_publico"), ("10", "2062", "celetista_privado"),
+                                                   ("35", "1023", "comissionado")])
+def test_cedido_que_nao_e_efetivo_nao_muda_de_grupo(tipo, natureza, grupo):
+    assert grupo_e_esfera(tipo, natureza, categoria="410")[0] == grupo
+
+
 def test_militar_so_em_orgao_publico():
     assert grupo_e_esfera("10", "2062", "21105")[0] == "celetista_privado"
 
@@ -153,6 +164,7 @@ def test_gold_totais_e_medianas():
     assert len(linhas) == 8
     total = gold[("todas", "todas")]
     assert (total["vinculos"], total["com_salario"]) == (4, 3)
+    assert total["pct_sem_salario"] == 25.0
     assert total["salario"] == 3000          # mediana de 1000, 3000 e 9000
     assert total["salario_hora"] == 30
     assert total["tempo_meses"] == 36        # o vínculo sem salário conta aqui

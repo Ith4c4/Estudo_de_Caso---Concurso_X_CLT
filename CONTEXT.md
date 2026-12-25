@@ -1,9 +1,10 @@
 # Glossário do projeto
 
 - **Vínculo:** uma relação de emprego na RAIS. Uma pessoa pode ter mais de um.
-- **Servidor:** vínculo estatutário efetivo no setor público. Aproximação para "concursado". Comissionados, temporários, militares e militares não confirmados ficam fora deste grupo, à parte.
+- **Servidor:** vínculo estatutário efetivo no setor público. Aproximação para "concursado". Comissionados, temporários, cedidos, militares e militares não confirmados ficam fora deste grupo, à parte.
 - **Militar:** vínculo em órgão público com ocupação do grupo 0 da CBO (Forças Armadas, policiais e bombeiros militares) **e** categoria do trabalhador 307 ou 314. Grupo próprio.
 - **Militar não confirmado** (`militar_nao_confirmado`): ocupação do grupo 0 da CBO em órgão público, sem categoria 307 nem 314. É contado e fica fora das comparações. Hipótese, não confirmada: boa parte seria um possível segundo vínculo.
+- **Servidor cedido** (`servidor_cedido`): seria servidor, mas a categoria do trabalhador é 410 (cedido ou em exercício em outro órgão, informado pelo destino). É contado e fica fora das comparações. Possível contagem dupla com o órgão de origem: é hipótese, não confirmada.
 - **Celetista privado:** vínculo CLT em organização não pública e não estatal. É o grupo de comparação.
 - **Celetista público:** CLT em órgão da administração pública (natureza jurídica começa com 1), empresa pública (2011) ou sociedade de economia mista (2038). Fica em grupo separado.
 - **Esfera:** municipal, estadual ou federal, pela natureza jurídica. Sem esfera única: "não classificado", e é contado. Os códigos estão no plano da fase A.
