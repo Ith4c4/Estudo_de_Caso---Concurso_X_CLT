@@ -2,7 +2,7 @@
 
 Estudo com os microdados públicos da RAIS comparando salário e tempo no emprego atual de servidores efetivos e de trabalhadores de carteira assinada com a mesma escolaridade. Projeto de aprendizado em Databricks.
 
-**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); os militares são confirmados por duas fontes ([conferência](docs/analises/conferencia-fase-a.md)). O [salário faltando](docs/analises/salario-faltando.md) foi medido. O pipeline bronze → silver → gold roda no Databricks com o arquivo completo do RJ, conferido com o PC. Os [primeiros números](docs/analises/primeira-resposta.md) saíram; falta o dashboard e a leitura deles.
+**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); os militares são confirmados por duas fontes ([conferência](docs/analises/conferencia-fase-a.md)). O [salário faltando](docs/analises/salario-faltando.md) foi medido. O pipeline bronze → silver → gold roda no Databricks com o arquivo completo do RJ, conferido com o PC. Os [primeiros números](docs/analises/primeira-resposta.md) saíram, com [recortes por idade, tempo de emprego e pós-graduação](docs/analises/idade-tempo-e-pos.md); falta o dashboard e a leitura deles.
 
 ## Perguntas
 1. O salário mediano do servidor é maior que o do celetista privado com a mesma escolaridade?
@@ -67,6 +67,12 @@ Para ver quem está sem salário e o efeito nas medianas:
 
 ```powershell
 .\.venv\Scripts\python.exe src\ingestao\sem_salario.py
+```
+
+Para idade, tempo de emprego e pós-graduação, salve o dicionário oficial de vínculos (pasta `Layouts` do FTP da RAIS) em `dados\dicionario\layout.xlsx` e rode:
+
+```powershell
+.\.venv\Scripts\python.exe src\ingestao\analises_extras.py   # gera docs\analises\idade-tempo-e-pos.md
 ```
 
 ### 1. Criar o catálogo e os schemas
