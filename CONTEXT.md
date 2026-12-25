@@ -11,4 +11,10 @@
 - **Vínculos analisados:** os ativos em 31/12.
 - **Bronze / silver / gold:** dado bruto / limpo e padronizado / agregado para análise.
 
+## Organização no Databricks
+- Um catálogo por projeto, com os schemas `bronze`, `silver` e `gold`. O deste é `rais_concurso`.
+- Pipelines, dashboards e outros recursos começam com o nome do projeto (`rais_concurso`).
+- Nada deste projeto vai no catálogo `workspace`.
+
+## Fonte dos códigos
 Os códigos e nomes de coluna que definem cada grupo devem ser confirmados no dicionário oficial da RAIS antes de implementar.

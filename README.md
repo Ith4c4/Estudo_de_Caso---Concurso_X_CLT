@@ -24,6 +24,17 @@ Será preenchido quando a fase A estiver funcionando.
 
 Os comandos do Databricks CLI usam o perfil `free` (`--profile free`).
 
+### 1. Criar o catálogo e os schemas
+Na pasta do projeto, em PowerShell. O CLI envia um comando SQL por vez, por isso o laço:
+
+```powershell
+$sql = (Get-Content src\setup\01_catalogo.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
+foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
+    databricks experimental aitools tools query $comando.Trim() --profile free
+    if ($LASTEXITCODE -ne 0) { break }
+}
+```
+
 ## Limitações
 - A RAIS não diz quem passou em concurso. O vínculo estatutário é usado como aproximação.
 - Cada linha é um vínculo, não uma pessoa.
