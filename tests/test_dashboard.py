@@ -56,3 +56,42 @@ def test_topo_limitacoes_e_rodape():
 def test_nada_afirma_que_o_salario_e_bruto():
     # nem o dicionário nem a nota técnica dizem isso
     assert not re.search(r"\bbrut[oa]", json.dumps(PAINEL, ensure_ascii=False), re.I)
+
+
+def posicao(nome):
+    return next(i["position"] for i in PAINEL["pages"][0]["layout"] if i["widget"]["name"] == nome)
+
+
+def test_numeros_em_portugues_e_sem_abreviar():
+    assert PAINEL["uiSettings"]["locale"] == "pt-BR"
+    for nome in ["salario-superior", "salario-medio"]:
+        formato = GRAFICOS[nome]["spec"]["encodings"]["y"]["format"]
+        assert (formato["type"], formato["currencyCode"], formato["abbreviation"]) == ("number-currency", "BRL", "none")
+        assert formato["decimalPlaces"] == {"type": "exact", "places": 0}
+
+
+def test_tempo_de_emprego_com_uma_casa():
+    formato = GRAFICOS["tempo"]["spec"]["encodings"]["y"]["format"]
+    assert formato == {"type": "number-plain", "decimalPlaces": {"type": "exact", "places": 1}}
+
+
+def test_graficos_de_diferenca_lado_a_lado_na_mesma_escala_com_rotulos_curtos():
+    a, b = posicao("compara-superior"), posicao("compara-medio")
+    assert (a["y"], a["width"], b["width"], b["x"]) == (b["y"], 6, 6, 6)
+    eixos = [GRAFICOS[n]["spec"]["encodings"] for n in ["compara-superior", "compara-medio"]]
+    assert eixos[0]["y"]["scale"] == eixos[1]["y"]["scale"] and "domain" in eixos[0]["y"]["scale"]
+    for e in eixos:
+        assert e["x"]["scale"]["sort"]["orderedValues"] == ["Todo mundo", "Mesma escolaridade", "Até 36 meses"]
+    for n in ["compara-superior", "compara-medio"]:
+        assert "545.128 x 3.547.678" in GRAFICOS[n]["spec"]["frame"]["description"]
+
+
+def test_resposta_em_letra_maior_e_caixas_na_altura_do_texto():
+    linhas = next(w for w in WIDGETS if w["name"] == "resposta")["multilineTextboxSpec"]["lines"]
+    assert linhas[0] == "## Depende de qual concurso.\n" and linhas[-1].startswith("### ")
+    assert [posicao(n)["height"] for n in ["pergunta", "resposta", "limitacoes", "rodape"]] == [1, 3, 6, 1]
+    # sem buracos nem sobreposição: cada faixa começa onde a anterior termina
+    y = 0
+    for topo, altura in sorted({(i["position"]["y"], i["position"]["height"]) for i in PAINEL["pages"][0]["layout"]}):
+        assert topo == y
+        y += altura

@@ -30,14 +30,14 @@
         "WITH passos(nivel, passo, escolaridade, tempo_casa) AS (VALUES\n",
         "  ('Superior completo', 'Todo mundo', 'todas', 'todos'),\n",
         "  ('Superior completo', 'Mesma escolaridade', 'Superior completo', 'todos'),\n",
-        "  ('Superior completo', 'E até 36 meses', 'Superior completo', 'ate_36_meses'),\n",
+        "  ('Superior completo', 'Até 36 meses', 'Superior completo', 'ate_36_meses'),\n",
         "  ('Médio completo', 'Todo mundo', 'todas', 'todos'),\n",
         "  ('Médio completo', 'Mesma escolaridade', 'Médio completo', 'todos'),\n",
-        "  ('Médio completo', 'E até 36 meses', 'Médio completo', 'ate_36_meses')\n",
+        "  ('Médio completo', 'Até 36 meses', 'Médio completo', 'ate_36_meses')\n",
         "),\n",
         "g AS (SELECT * FROM indicadores WHERE ano = 2025 AND esfera = 'todas')\n",
         "SELECT p.nivel, p.passo,\n",
-        "  concat(p.passo, ' (', replace(format_number(s.vinculos, 0), ',', '.'), ' serv. x ', replace(format_number(r.vinculos, 0), ',', '.'), ' priv.)',\n",
+        "  concat(p.passo,\n",
         "    IF(least(s.com_salario, r.com_salario) < 100, ' poucos dados', ''),\n",
         "    IF(greatest(s.pct_sem_salario, r.pct_sem_salario) > 20, ' muito salário faltando', '')) AS rotulo,\n",
         "  s.salario / r.salario - 1 AS diferenca, s.vinculos AS vinculos_servidor, r.vinculos AS vinculos_privado\n",
@@ -82,7 +82,7 @@
             "x": 0,
             "y": 0,
             "width": 12,
-            "height": 2
+            "height": 1
           }
         },
         {
@@ -90,15 +90,17 @@
             "name": "resposta",
             "multilineTextboxSpec": {
               "lines": [
-                "**Depende de qual concurso.** Com superior completo e até 3 anos no emprego, o servidor federal ganha 261% a mais que o empregado privado, o estadual 72% a mais e o municipal, 2% a menos. E 66% desses novos servidores são municipais."
+                "## Depende de qual concurso.\n",
+                "\n",
+                "### Com superior completo e até 3 anos no emprego, o servidor federal ganha 261% a mais que o empregado privado, o estadual 72% a mais e o municipal, 2% a menos. E 66% desses novos servidores são municipais."
               ]
             }
           },
           "position": {
             "x": 0,
-            "y": 2,
+            "y": 1,
             "width": 12,
-            "height": 2
+            "height": 3
           }
         },
         {
@@ -174,7 +176,8 @@
                     "decimalPlaces": {
                       "type": "exact",
                       "places": 0
-                    }
+                    },
+                    "abbreviation": "none"
                   }
                 },
                 "label": {
@@ -309,7 +312,8 @@
                     "decimalPlaces": {
                       "type": "exact",
                       "places": 0
-                    }
+                    },
+                    "abbreviation": "none"
                   }
                 },
                 "label": {
@@ -412,9 +416,9 @@
                     "sort": {
                       "by": "custom-order",
                       "orderedValues": [
-                        "Todo mundo (545.128 serv. x 3.547.678 priv.)",
-                        "Mesma escolaridade (338.965 serv. x 724.857 priv.)",
-                        "E até 36 meses (40.328 serv. x 411.124 priv.)"
+                        "Todo mundo",
+                        "Mesma escolaridade",
+                        "Até 36 meses"
                       ]
                     }
                   }
@@ -423,7 +427,11 @@
                   "fieldName": "diferenca",
                   "displayName": "Diferença sobre o privado",
                   "scale": {
-                    "type": "quantitative"
+                    "type": "quantitative",
+                    "domain": {
+                      "min": 0,
+                      "max": 1.8
+                    }
                   },
                   "format": {
                     "type": "number-percent",
@@ -440,7 +448,7 @@
               "frame": {
                 "title": "A vantagem do servidor encolhe quando se compara gente parecida: superior completo",
                 "showTitle": true,
-                "description": "Quanto o salário mediano do servidor é maior que o do privado. \"Todo mundo\" mistura todas as escolaridades.",
+                "description": "Quanto o salário do servidor supera o do privado. Vínculos (servidor x privado): todo mundo 545.128 x 3.547.678; mesma escolaridade 338.965 x 724.857; até 36 meses 40.328 x 411.124.",
                 "showDescription": true
               }
             }
@@ -448,8 +456,8 @@
           "position": {
             "x": 0,
             "y": 18,
-            "width": 12,
-            "height": 5
+            "width": 6,
+            "height": 6
           }
         },
         {
@@ -493,9 +501,9 @@
                     "sort": {
                       "by": "custom-order",
                       "orderedValues": [
-                        "Todo mundo (545.128 serv. x 3.547.678 priv.)",
-                        "Mesma escolaridade (124.629 serv. x 1.992.626 priv.)",
-                        "E até 36 meses (13.288 serv. x 1.334.360 priv.)"
+                        "Todo mundo",
+                        "Mesma escolaridade",
+                        "Até 36 meses"
                       ]
                     }
                   }
@@ -504,7 +512,11 @@
                   "fieldName": "diferenca",
                   "displayName": "Diferença sobre o privado",
                   "scale": {
-                    "type": "quantitative"
+                    "type": "quantitative",
+                    "domain": {
+                      "min": 0,
+                      "max": 1.8
+                    }
                   },
                   "format": {
                     "type": "number-percent",
@@ -521,16 +533,16 @@
               "frame": {
                 "title": "A vantagem do servidor encolhe quando se compara gente parecida: médio completo",
                 "showTitle": true,
-                "description": "Quanto o salário mediano do servidor é maior que o do privado. \"Todo mundo\" mistura todas as escolaridades.",
+                "description": "Quanto o salário do servidor supera o do privado. Vínculos (servidor x privado): todo mundo 545.128 x 3.547.678; mesma escolaridade 124.629 x 1.992.626; até 36 meses 13.288 x 1.334.360.",
                 "showDescription": true
               }
             }
           },
           "position": {
-            "x": 0,
-            "y": 23,
-            "width": 12,
-            "height": 5
+            "x": 6,
+            "y": 18,
+            "width": 6,
+            "height": 6
           }
         },
         {
@@ -588,7 +600,7 @@
                     "type": "quantitative"
                   },
                   "format": {
-                    "type": "number",
+                    "type": "number-plain",
                     "decimalPlaces": {
                       "type": "exact",
                       "places": 1
@@ -626,7 +638,7 @@
           },
           "position": {
             "x": 0,
-            "y": 28,
+            "y": 24,
             "width": 12,
             "height": 6
           }
@@ -652,9 +664,9 @@
           },
           "position": {
             "x": 0,
-            "y": 34,
+            "y": 30,
             "width": 12,
-            "height": 7
+            "height": 6
           }
         },
         {
@@ -669,9 +681,9 @@
           },
           "position": {
             "x": 0,
-            "y": 41,
+            "y": 36,
             "width": 12,
-            "height": 2
+            "height": 1
           }
         }
       ]
@@ -684,6 +696,7 @@
         "#9CA3AF"
       ],
       "widgetHeaderAlignment": "LEFT"
-    }
+    },
+    "locale": "pt-BR"
   }
 }

@@ -45,10 +45,11 @@ def main() -> None:
 
     painel = json.loads(PAINEL.read_text(encoding="utf-8"))
     sql = {d["name"]: "".join(d["queryLines"]) for d in painel["datasets"]}
-    ordens = {}
+    ordens, subtitulos = {}, {}
     for item in painel["pages"][0]["layout"]:
         w = item["widget"]
         if "spec" in w:
+            subtitulos[w["name"]] = w["spec"]["frame"]["description"]
             ordens[w["name"]] = w["spec"]["encodings"]["x"]["scale"]["sort"]["orderedValues"]
 
     erros, rotulos = [], {}
@@ -72,7 +73,7 @@ def main() -> None:
         rotulos.setdefault(grafico, set()).add(l["rotulo"])
 
     passos = {"Todo mundo": ("todas", "todos"), "Mesma escolaridade": (None, "todos"),
-              "E até 36 meses": (None, "ate_36_meses")}
+              "Até 36 meses": (None, "ate_36_meses")}
     colunas = ["nivel", "passo", "rotulo", "diferenca", "vs", "vp"]
     for l in linhas_do_painel(sql["compara"], colunas):
         escolaridade, tempo = passos[l["passo"]]
@@ -84,6 +85,8 @@ def main() -> None:
                 f"{br(int(l['vs']))} / {br(int(l['vp']))}")
         grafico = "compara-superior" if l["nivel"] == "Superior completo" else "compara-medio"
         rotulos.setdefault(grafico, set()).add(l["rotulo"])
+        contagem = f"{l['passo'].lower()} {br(s['vinculos'])} x {br(r['vinculos'])}"
+        confere(nome + " subtítulo", contagem, contagem if contagem in subtitulos[grafico] else subtitulos[grafico])
 
     for l in linhas_do_painel(sql["tempo"], ["quem", "tipo", "rotulo", "anos", "vinculos"]):
         g = servidor_ou_privado(l["quem"])
