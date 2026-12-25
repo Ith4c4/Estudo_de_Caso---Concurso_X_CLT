@@ -101,6 +101,12 @@ Servidor e privado se espalham de forma diferente pelo país. Além da diferenç
 
 Limite: o município é o do estabelecimento. Órgãos estaduais e federais tendem a registrar os vínculos na sede, o que distorce a faixa de cidade deles.
 
+## Três regras de apresentação (decididas na Parada 2, 2026-12-25)
+- **Militares, no Brasil todo:** em órgão público, se só uma das fontes (ocupação CBO do grupo 0 ou categoria 307/314) aponta militar, o grupo é `militar_nao_confirmado`, fora das comparações.
+- **São Paulo:** o corte do CLT de prefeitura continua em 30%, mas o resultado de SP é sempre mostrado também com esses CLT somados aos efetivos, dizendo se a conclusão muda.
+- **Brasília:** todo resultado federal de alcance nacional é mostrado com e sem o DF. Sem o DF tira o DF **dos dois lados**. Se a conclusão mudar, é "depende da comparação".
+- **Poucos salários na B1:** estado com menos de 100 salários em um dos lados (e sem a marca de salário faltando) é "depende da comparação", motivo "poucos salários".
+
 ## Painel
 O mesmo dashboard, com o padrão aprovado na fase A. O rascunho de cada página é aprovado em texto antes de montar.
 

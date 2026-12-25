@@ -90,6 +90,7 @@
 - Produz: `MOTIVO_GRUPO` (CASE com os grupos do desenho; código fora da tabela vira `desconhecido`), `COMECOU_ANO` (mês de admissão 0), `PRAZO_INDETERMINADO` (CLT: tipos 10, 15, 20, 25; estatutários 30 e 31 **entram**, senão a comparação fica sem servidor; fora dela só o CLT por prazo determinado, 60 a 75), `PROFISSAO` e `ESCOLARIDADE_DA_PROFISSAO` (tabela do desenho), `FAIXA_POPULACAO`.
 - Testes: cada código de 00 a 90 cai no seu grupo, com `11` em "mandado embora" e `21` em "pediu"; `65` sozinho; `322230` fora de técnico de enfermagem; `411005` fora de assistente.
 - `comentario_gold` passa a reconhecer a pasta `/brasil` como completa (teste junto).
+- `GRUPO`: categoria 307/314 sem CBO militar em órgão público vira `militar_nao_confirmado`. Contar quantos mudam e conferir as 683 linhas do Rio.
 
 ### 9. Estrela
 **Arquivos:** `src/pipeline/perguntas.py` (só SQL), `tests/test_perguntas.py`.
@@ -103,6 +104,7 @@
 - Testes: +3% e +8% (mesmo sinal) dá `depende`; os cinco valores de `resultado` somam 26 em cada escolaridade e tempo de casa.
 - Ajustada: o privado de cada estado pesa pela faixa de população do servidor municipal dali, com a mesma mediana ponderada da tarefa 11 (a função de peso é uma só).
 - Testes da ajustada: estado inventado com duas faixas em que o resultado **muda**; distribuições iguais dão ajustada igual à direta; faixa sem privado baixa a `cobertura` e marca abaixo de 90%.
+- `poucos salários` (menos de 100 em um lado) é `depende`, com o motivo. SP sempre aparece também com o CLT somado, com o resultado dessa conta.
 - Testes: empate em -5% e +5%; DF ausente; `marcado_salario` acima de 20%; `marcado_clt` acima de 30% com a diferença alternativa diferente da principal.
 
 ### 11. B2, profissões, com o privado ajustado
@@ -113,12 +115,15 @@
 - Teste: distribuições idênticas, ajustada igual à direta.
 - Testes: um caso inventado em que o resultado **muda** ao ajustar; célula sem privado baixa a `cobertura`; 99 vínculos não aparece e 100 aparece; total das esferas com `esfera = 'todas'`.
 
+- Federal: variante com e sem DF (`abrangencia`); se o resultado final difere, o federal vira `depende` ("muda sem o DF").
+
 ### 12. B3, quem é mandado embora
 **Arquivos:** `perguntas.py` (`B3_DESLIGAMENTOS`), `tests/test_perguntas.py`, `docs/analises/fase-b-queimados.md`.
 - `tempo_casa_1jan` = `tempo_meses` menos (`mes_desligamento`, ou 12 se ficou); de -1 até 0 vira 0; abaixo de -1 ou sem valor é `nao_informado`. Faixa: `ate_36`, `mais_de_36`, `nao_informado`.
 - Testes do tempo de casa: saiu em junho com 40 meses dá 34 (entra em até 36); ficou com 48 dá 36 (entra); ficou com 49 (não entra); -1 vira 0; -1,1 é não informado, conta em todos e fica fora de até 36; privado por prazo determinado fora do principal; ordem que se inverte entre os recém-chegados deixa `vale_nos_recem_chegados` falso.
 - Saída: `tempo_casa, vale_nos_recem_chegados, grupo, esfera, escolaridade, contrato, variante (principal|com_abandonados|sem_picos), grupo_motivo, saidas, comecaram`.
 - Testes: a soma dos grupos é igual a `comecaram`; variantes mudam como esperado.
+- Variante `sem_df` (DF fora dos dois lados); se a ordem entre privado e federal mudar sem o DF, o federal é "depende da comparação".
 - **Queimados:** olhar os 1.181 (natureza, tipo de vínculo, tipo de admissão, tempo de emprego, e se há readmissões no mesmo órgão). Escrever o que se sabe e o que não, com o resultado com e sem eles.
 - `sem_picos` tira os pares município e mês com mais de 100 servidores no código 11 **e** mais de 5% dos servidores do município; listar todos.
 
