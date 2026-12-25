@@ -1,10 +1,11 @@
 # Glossário do projeto
 
 - **Vínculo:** uma relação de emprego na RAIS. Uma pessoa pode ter mais de um.
-- **Servidor:** vínculo estatutário efetivo no setor público. Aproximação para "concursado". Comissionados (não efetivos) e militares ficam fora deste grupo, à parte.
-- **Celetista privado:** vínculo CLT em organização não pública. É o grupo de comparação.
-- **Celetista público:** CLT em órgão ou estatal. Fica em grupo separado, fora dos dois acima.
-- **Esfera:** municipal, estadual ou federal.
+- **Servidor:** vínculo estatutário efetivo no setor público. Aproximação para "concursado". Comissionados, temporários e militares ficam fora deste grupo, à parte.
+- **Militar:** vínculo em órgão público com ocupação do grupo 0 da CBO (Forças Armadas, policiais e bombeiros militares). Grupo próprio.
+- **Celetista privado:** vínculo CLT em organização não pública e não estatal. É o grupo de comparação.
+- **Celetista público:** CLT em órgão da administração pública (natureza jurídica começa com 1), empresa pública (2011) ou sociedade de economia mista (2038). Fica em grupo separado.
+- **Esfera:** municipal, estadual ou federal, pela natureza jurídica. Sem esfera única: "não classificado", e é contado. Os códigos estão no plano da fase A.
 - **Escolaridade:** grau de instrução informado na RAIS. Comparações sempre dentro do mesmo grau.
 - **Salário:** remuneração mensal média do ano de cada vínculo. Entre vínculos, usar a mediana. A visão principal é mensal; há uma segunda visão por hora contratada.
 - **Tempo de emprego:** há quanto tempo a pessoa está no emprego em 31/12 (não é a duração total do vínculo). Aproximação para "estabilidade".

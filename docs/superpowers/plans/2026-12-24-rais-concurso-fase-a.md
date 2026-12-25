@@ -1,0 +1,215 @@
+# Plano da fase A: RAIS 2025, Rio de Janeiro
+
+> **Para quem executa:** usar superpowers:executing-plans, tarefa por tarefa. Antes de cada tarefa, explicar o que será feito e esperar o "pode seguir". Ao fim de cada uma, atualizar o README, fazer commit e push.
+
+**Objetivo:** responder, com um dashboard, se o servidor efetivo ganha mais e está há mais tempo no emprego que o celetista privado de mesma escolaridade no RJ.
+
+**Arquitetura:** o PC baixa a RAIS, filtra o RJ e gera Parquet. O Parquet vai para um volume. Um pipeline declarativo gera bronze, silver e gold. Um dashboard AI/BI lê a gold.
+
+**Ferramentas:** Python 3, 7-Zip, PyArrow, DuckDB, pytest, Databricks CLI (perfil `free`), Lakeflow Spark Declarative Pipelines, Declarative Automation Bundle.
+
+**Desenho:** `docs/superpowers/specs/2026-12-24-rais-concurso-design.md`
+
+## Regras do projeto
+- Dados ficam em `dados/`, fora do git. Testes usam só linhas inventadas.
+- Perfil `free`. Catálogo `rais_concurso`. Recursos começam com `rais_concurso`. Nada no catálogo `workspace`.
+- Nome de coluna ou código só entra depois de conferido. O que não der para conferir é trazido ao usuário.
+- Os códigos são lidos como texto.
+
+## Espaço no PC (estimativa)
+| Item | Tamanho |
+|---|---|
+| `RAIS_VINC_PUB_MG_ES_RJ.7z` (2025) | 767 MB (conferido no FTP) |
+| Parquet do RJ | menos de 1 GB (estimativa) |
+| Ambiente Python e 7-Zip | cerca de 0,5 GB (estimativa) |
+| Arquivo de 2024, só se a tarefa 6 pedir | 747 MB |
+
+O arquivo **não é descompactado em disco**: o 7-Zip entrega o texto direto ao Python. Reservar 10 GB (há 219 GB livres em D:).
+
+## Onde as coisas ficam no Databricks
+| O quê | Nome |
+|---|---|
+| Volume | `rais_concurso.bronze.rais_concurso_arquivos` |
+| Amostra | `/Volumes/rais_concurso/bronze/rais_concurso_arquivos/amostra/` |
+| Arquivo completo | `/Volumes/rais_concurso/bronze/rais_concurso_arquivos/completo/` |
+| Tabelas | `bronze.vinculos`, `silver.vinculos`, `gold.indicadores` |
+| Pipeline | `rais_concurso_pipeline` |
+| Dashboard | `rais_concurso_dashboard` |
+
+## Regras de classificação
+Um só arquivo, `src/pipeline/regras.py`, guarda as expressões SQL. Elas rodam no DuckDB (PC) e no Spark (pipeline), para as duas pontas nunca divergirem.
+
+Nomes internos: `municipio`, `tipo_vinculo`, `natureza`, `cbo`, `escolaridade`, `rem_media`, `horas`, `tempo_meses`, `ativo_3112`, `idade`. A ligação com os nomes reais sai da tarefa 2.
+
+**Grupo** (vale a primeira regra que bater):
+
+| Grupo | Regra |
+|---|---|
+| `militar` | natureza começa com 1 e CBO do grupo 0 |
+| `servidor` | tipo 30 ou 31 e natureza começa com 1 |
+| `comissionado` | tipo 35 e natureza começa com 1 |
+| `temporario_publico` | tipo 95, 96 ou 97 e natureza começa com 1 |
+| `celetista_publico` | celetista e natureza começa com 1, ou é 2011 ou 2038 |
+| `celetista_privado` | celetista e natureza começa com 2, 3, 4 ou 5 (fora 2011 e 2038) |
+| `outros` | todo o resto, inclusive natureza ignorada |
+
+Celetista: tipos 10, 15, 20, 25, 60, 65, 70, 75.
+
+CBO do grupo 0: `lpad(trim(cbo), 6, '0') LIKE '0%'`, desde que `trim(cbo)` não seja vazio, `0`, `000000` nem `-1` (são "ignorado", não militar).
+
+**Esfera:**
+
+| Esfera | Códigos de natureza |
+|---|---|
+| `federal` | 1015, 1040, 1074, 1104, 1139, 1163, 1252, 1287, 1317, 1341 |
+| `estadual` | 1023, 1058, 1082, 1112, 1147, 1171, 1236, 1260, 1295, 1325 |
+| `municipal` | 1031, 1066, 1120, 1155, 1180, 1244, 1279, 1309, 1333 |
+| `nao_se_aplica` | grupo `celetista_privado` |
+| `nao_classificado` | todo o resto: 1198, 1210, 1228, as estatais (2011, 2038) e códigos desconhecidos |
+
+**Medidas:**
+- `salario` = `rem_media` quando maior que zero; senão, vazio. A linha **não** é descartada.
+- `salario_hora` = `salario / (horas * 52 / 12)` quando `horas > 0`; senão, vazio.
+- `tempo_meses` entra na mediana mesmo sem salário.
+
+## Pontos de parada
+| Quando | Condição |
+|---|---|
+| Tarefa 2 | falta uma coluna, não há código de CBO do grupo 0, ou há duas versões de escolaridade |
+| Tarefa 5 | a contagem de ativos no RJ difere de 4.871.282 |
+| Tarefa 6 | mais de 20% sem salário entre os efetivos de alguma esfera |
+
+## Cuidados que o plano cobre
+| Situação | Comportamento esperado | Teste |
+|---|---|---|
+| CBO sem o zero inicial (`21105`) | continua militar | tarefa 3 |
+| CBO vazio ou `-1` | não vira militar | tarefa 3 |
+| Natureza nova ou ignorada | `outros` ou `nao_classificado`, nunca `celetista_privado` | tarefa 3 |
+| Vírgula decimal em salário e tempo | valor lido corretamente | tarefa 4 |
+| Acento no cabeçalho (codificação errada) | o script falha com mensagem, sem gerar Parquet vazio | tarefa 4 |
+
+---
+
+## Tarefa 1: ambiente e download
+**Você vai aprender:** o que é um ambiente virtual e por que cada projeto tem o seu.
+
+**Arquivos:** criar `requirements.txt` (`pyarrow`, `duckdb`, `pytest`); modificar `.gitignore` (acrescentar `.venv/`).
+
+- [ ] Criar `.venv` próprio do projeto e instalar o `requirements.txt`.
+- [ ] Instalar o 7-Zip (`winget install 7zip.7zip`).
+- [ ] Baixar de `ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/` para `dados/brutos/`: `RAIS_VINC_PUB_NI.7z` (209 KB, para ver o cabeçalho) e `RAIS_VINC_PUB_MG_ES_RJ.7z`.
+
+**Deu certo quando:** `pip list` mostra as três bibliotecas; `7z t` responde "Everything is Ok" nos dois arquivos; o tamanho do arquivo do RJ é 766.814.132 bytes; `git status` não mostra nada de `dados/`.
+
+## Tarefa 2: conferir o cabeçalho real
+**Você vai aprender:** como inspecionar um arquivo grande sem abri-lo inteiro, e o que são separador e codificação.
+
+**Arquivos:** criar `src/ingestao/colunas.py` com `COLUNAS: dict[str, str]` (nome interno → nome real), `SEPARADOR`, `CODIFICACAO` e `DECIMAL`.
+
+- [ ] Ler o índice com `7z l` (tamanho descompactado) e as primeiras linhas com `7z e -so`.
+- [ ] Anotar os nomes reais das dez colunas, o separador, a codificação e o separador decimal.
+- [ ] Procurar também colunas de vínculo abandonado, de escolaridade tratada, de CBO tratada e de categoria do trabalhador.
+- [ ] No arquivo do RJ, contar os códigos de CBO do grupo 0 e anotar como vêm escritos.
+
+**Deu certo quando:** cada nome interno aponta para uma coluna que existe no cabeçalho, e há vínculos de CBO grupo 0. **Parar** se não.
+
+## Tarefa 3: regras de classificação
+**Você vai aprender:** teste automatizado, ou seja, como provar que a regra faz o que você decidiu antes de usá-la nos dados.
+
+**Arquivos:** criar `src/pipeline/regras.py` e `tests/test_regras.py`.
+
+**Entrega:** constantes `GRUPO`, `ESFERA`, `SALARIO`, `SALARIO_HORA` (expressões SQL em `str`, usando os nomes internos; `ESFERA` usa a coluna `grupo`).
+
+- [ ] Escrever os testes com DuckDB e linhas inventadas, um caso por linha das tabelas acima. Obrigatórios:
+  - tipo 30, natureza 1244, CBO `225125` → `servidor`, `municipal`
+  - tipo 30, natureza 1023, CBO `21105` → `militar`, `estadual`
+  - tipo 30, natureza 1023, CBO `` e `-1` → `servidor`
+  - tipo 10, natureza 2038 → `celetista_publico`, `nao_classificado`
+  - tipo 10, natureza 2062 → `celetista_privado`, `nao_se_aplica`
+  - tipo 10, natureza 1210 → `celetista_publico`, `nao_classificado`
+  - tipo 10, natureza `-1` → `outros`
+  - `rem_media` 0 → `salario` vazio
+  - `rem_media` 4400 e `horas` 40 → `salario_hora` 25,38 (duas casas)
+- [ ] Rodar e ver falhar; escrever as expressões; rodar e ver passar.
+
+**Deu certo quando:** `pytest tests/test_regras.py` passa.
+
+## Tarefa 4: filtro no PC, com poucas linhas
+**Você vai aprender:** o formato Parquet e por que ler em blocos em vez de carregar tudo na memória.
+
+**Arquivos:** criar `src/ingestao/filtrar.py` e `tests/test_filtrar.py`.
+
+**Entrega:** `filtrar(origem: BinaryIO, destino: Path, uf: str = "33", limite: int | None = None) -> int` (devolve as linhas gravadas) e um comando `python src/ingestao/filtrar.py --ano 2025 --uf 33 [--limite N]`.
+
+Filtra **só** UF (`municipio` começa com o código) e colunas. Grava tudo como texto, com os nomes internos.
+
+- [ ] Testes com um CSV inventado em memória: mantém só municípios 33; grava só as colunas de `COLUNAS`; preserva o zero inicial da CBO; converte a vírgula decimal quando lido pelas regras; lança erro se faltar uma coluna ou se nenhuma linha passar.
+- [ ] Rodar com `--limite 1000` no arquivo real e aplicar as regras com DuckDB.
+
+**Deu certo quando:** `pytest` passa e a amostra de 1.000 linhas aparece classificada em grupos, sem coluna vazia inteira.
+
+## Tarefa 5: arquivo completo no PC e conferência oficial
+**Você vai aprender:** reconciliação, ou seja, conferir o seu número contra uma fonte oficial antes de confiar nele.
+
+- [ ] Rodar o filtro sem limite, gravando em `dados/parquet/completo/`.
+- [ ] Contar `ativo_3112 = '1'` e comparar com **4.871.282** (Tabela 2 oficial da RAIS 2025).
+
+**Deu certo quando:** os números são iguais. Se forem diferentes, **parar**, explicar a diferença (candidatos: vínculo abandonado, município ignorado) e só então seguir.
+
+## Tarefa 6: salário faltando (antes de gastar cota)
+**Você vai aprender:** como dado ausente pode enviesar um resultado.
+
+**Arquivos:** criar `src/ingestao/sem_salario.py`; registrar o resultado em `docs/analises/salario-faltando.md` (só percentuais e contagens).
+
+- [ ] Entre os ativos, calcular o percentual sem salário por grupo e esfera.
+
+**Deu certo quando:** a tabela está no documento e todo efetivo de cada esfera tem no máximo 20% sem salário. Acima disso, **parar** e mostrar; se o usuário quiser, baixar 2024, conferir o cabeçalho dele e comparar.
+
+## Tarefa 7: amostra no Databricks, bronze → silver → gold
+**Você vai aprender:** volume, pipeline declarativo, regras de qualidade e bundle.
+
+**Arquivos:** criar `databricks.yml`, `resources/rais_concurso_pipeline.yml`, `src/pipeline/bronze.py`, `silver.py`, `gold.py`, `src/setup/02_volume.sql`, `src/ingestao/amostra.py`.
+
+Antes de escrever o código, carregar as skills databricks-dabs e databricks-pipelines.
+
+- [ ] Gerar a amostra com até 200 ativos e 20 inativos por grupo e esfera.
+- [ ] Criar o volume e enviar a amostra com `databricks fs cp`.
+- [ ] `bronze.vinculos`: o Parquet como chegou. A pasta de origem é parâmetro do pipeline.
+- [ ] `silver.vinculos`: só `ativo_3112 = '1'`; tipos convertidos, escolaridade traduzida, colunas `grupo`, `esfera`, `salario`, `salario_hora`. Regras de qualidade que **contam sem descartar**: salário vazio, grupo `outros`, esfera `nao_classificado`, escolaridade ignorada.
+- [ ] `gold.indicadores`: por `grupo` e `escolaridade`, com e sem `esfera` (`GROUPING SETS`; a coluna fica `todas` no total): `vinculos`, `com_salario`, medianas de `salario`, `salario_hora` e `tempo_meses`.
+- [ ] `databricks bundle validate`, `deploy` e `run`, com `--profile free`.
+
+**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos da amostra; a soma de `vinculos` com `esfera = 'todas'` = linhas da silver; os grupos `militar` e `servidor` aparecem separados.
+
+## Tarefa 8: dashboard com a amostra
+**Você vai aprender:** como um dashboard AI/BI lê a camada gold.
+
+**Arquivos:** criar `src/dashboard/rais_concurso.lvdash.json` e `resources/rais_concurso_dashboard.yml`. Usar a skill databricks-aibi-dashboards.
+
+- [ ] Testar cada consulta no warehouse antes de montar o painel.
+- [ ] Topo: mediana de salário, servidor × celetista privado, por escolaridade. Abaixo: por esfera; salário por hora; tempo de emprego. Contagem de vínculos visível em todos. Aviso de limitações.
+
+**Deu certo quando:** o dashboard publicado abre e os números batem com uma consulta direta na gold.
+
+## Tarefa 9: arquivo completo no Databricks
+**Você vai aprender:** como trocar a amostra pelo dado real sem mudar o código, e acompanhar a cota.
+
+- [ ] Enviar o Parquet completo para `completo/`, mudar o parâmetro de origem e rodar o pipeline uma vez.
+
+**Deu certo quando:** linhas ativas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5); os percentuais sem salário batem com a tarefa 6.
+
+## Tarefa 10: respostas e README
+**Você vai aprender:** a apresentar um resultado com os limites dele.
+
+- [ ] Responder as três perguntas no README, com o número de vínculos de cada grupo e a imagem do dashboard.
+- [ ] Escrever "Como rodar" do download ao dashboard.
+
+**Deu certo quando:** seguindo só o README num clone novo, os comandos levam ao mesmo resultado local, e as três respostas estão escritas.
+
+## Fontes
+- Microdados 2025: ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/
+- Dicionário (pasta `vínculos`): ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/Layouts/
+- Nota técnica, tabelas e sumário: https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/rais/rais-2025/rais-2025
+- Natureza jurídica: tabela CONCLA 2021, conferida pelo usuário em 2026-12-24.
+
+**Não confirmado:** se 2025 é chamado oficialmente de "definitivo"; os nomes reais das colunas (tarefa 2).

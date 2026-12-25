@@ -2,7 +2,7 @@
 
 Estudo com os microdados públicos da RAIS comparando salário e tempo no emprego atual de servidores efetivos e de trabalhadores de carteira assinada com a mesma escolaridade. Projeto de aprendizado em Databricks.
 
-**Status:** fase A em planejamento. Ainda não há resultados.
+**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). Ainda não há resultados.
 
 ## Perguntas
 1. O salário mediano do servidor é maior que o do celetista privado com a mesma escolaridade?
@@ -41,5 +41,8 @@ foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
 - Entram os vínculos ativos em 31/12: o tempo de emprego é o tempo até essa data, não a duração total.
 - A comparação mostra a diferença entre grupos, não o efeito de passar em concurso.
 - Só cobre o emprego formal.
+- Militares, policiais e bombeiros militares ficam em grupo próprio: na RAIS 2025 só 15% deles têm remuneração declarada (nota técnica oficial), o que distorceria a mediana dos servidores.
+- Parte dos órgãos não informou remuneração em 2025. Esses vínculos ficam fora das medianas de salário, mas entram no tempo de emprego.
+- Estatais não são tratadas como setor privado e não têm esfera definida pela natureza jurídica.
 
 Os dados não são versionados neste repositório.
