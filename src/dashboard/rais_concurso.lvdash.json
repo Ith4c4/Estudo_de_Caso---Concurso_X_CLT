@@ -65,7 +65,7 @@
   "pages": [
     {
       "name": "principal",
-      "displayName": "Concurso vale a pena?",
+      "displayName": "Principal",
       "pageType": "PAGE_TYPE_CANVAS",
       "layoutVersion": "GRID_V1",
       "layout": [
@@ -222,7 +222,7 @@
                       "value": "Salário mínimo 2025: R$ 1.518"
                     },
                     "color": {
-                      "value": "#11171C"
+                      "value": "#D97706"
                     }
                   }
                 }
@@ -357,7 +357,7 @@
                       "value": "Salário mínimo 2025: R$ 1.518"
                     },
                     "color": {
-                      "value": "#11171C"
+                      "value": "#D97706"
                     }
                   }
                 }
