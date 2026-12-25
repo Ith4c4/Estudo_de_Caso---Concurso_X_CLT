@@ -150,9 +150,9 @@ def test_paginas_de_salario_cabem_sem_rolar():
         assert max(p["y"] + p["height"] for p in (i["position"] for i in PAGINAS[nome].values())) * 40 <= 700, nome
 
 
-def test_rio_mostra_a_comparacao_por_tamanho_de_cidade_sem_apagar_a_direta():
-    # +12% é a diferença ajustada da fase B (b1_estados, RJ, superior até 36); o -2% segue no gráfico, vindo da consulta
+def test_rio_mostra_a_comparacao_por_cidade_e_idade_sem_apagar_a_direta():
+    # +8% é a diferença por lugar e idade (b1_estados, RJ, superior até 36); o -2% segue no gráfico, vindo da consulta
     textos = [c["encoding"]["text"].get("value") for c in VEGA["destaque-superior"]["layer"]]
-    assert "Comparando cidades de tamanho parecido, o municipal passa a +12%." in textos
+    assert "Comparando cidades e idades parecidas, o municipal passa a +8%." in textos
     assert "Comparando cidades" not in json.dumps(VEGA["destaque-medio"], ensure_ascii=False)
     assert max(i["position"]["y"] + i["position"]["height"] for i in PAGINAS["A resposta"].values()) * 40 <= 700

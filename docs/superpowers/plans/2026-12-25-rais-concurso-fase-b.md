@@ -145,7 +145,7 @@
 ### 14b. Robustez depois da Parada 4
 - [x] Terceira conta (lugar e idade) na B1, B2 e B0; tabela `b0_brasil`; horas e marca de muito horista na B2; nota do Rio no README e no painel.
 - [x] Portão: 22 dos 23 estados do superior continuam ganhando com a idade (o AM vira empate, +1,6%).
-- [ ] Na tarefa 15, `conferir_b.py` compara também a `b0_brasil` e confere que o Rio ajustado (superior, até 36) arredonda para +12%, o número escrito no painel.
+- [ ] Na tarefa 15, `conferir_b.py` compara também a `b0_brasil` e confere que o Rio (superior, até 36) arredonda para +8% com cidade e idade e +12% só com a cidade, os números escritos no painel e no README.
 - [ ] A Parada 6 acontece sempre, mesmo com tudo certo.
 
 ## Parte 2: no Databricks, em degraus

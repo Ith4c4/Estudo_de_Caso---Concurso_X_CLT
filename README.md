@@ -2,7 +2,7 @@
 
 **Depende de qual concurso.** Com superior completo e até 3 anos no emprego, o servidor federal ganha 261% a mais que o empregado privado,
 o estadual 72% a mais e o municipal, 2% a menos.
-Comparando cidades de tamanho parecido, o municipal passa a +12% ([fase B](docs/analises/fase-b-resultados.md)): o -2% é a conta direta, que mistura cidades grandes e pequenas.
+Comparando cidades e idades parecidas, o municipal passa a +8% ([fase B](docs/analises/fase-b-resultados.md)); só com cidades de tamanho parecido, +12%. O -2% é a conta direta, que mistura cidades grandes e pequenas e idades diferentes.
 E 66% desses novos servidores são municipais.
 
 ![Primeira página do painel](docs/imagens/dashboard.png)

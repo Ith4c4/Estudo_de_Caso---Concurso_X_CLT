@@ -28,7 +28,8 @@ RESUMOS = {
                            "SELECT uf, motivo_grupo, sum(vinculos) AS vinculos FROM {t} GROUP BY uf, motivo_grupo"),
     "dim_municipio": ([], "SELECT count(*) AS linhas, count(DISTINCT faixa) AS faixas FROM {t}"),
 }
-RIO_NO_PAINEL = 12  # "Comparando cidades de tamanho parecido, o municipal passa a +12%."
+# números escritos no painel e no README sobre o Rio (superior, até 36 meses)
+RIO = {"diferenca_idade": 8, "diferenca_ajustada": 12}  # cidade e idade parecidas; só cidade
 
 
 def comparar_tabela(nome: str, chaves: list[str], colunas: list[str], pc: list, nuvem: list) -> list[str]:
@@ -89,12 +90,12 @@ def main() -> None:
         print(f"{nome}: PC {len(pc)} | Databricks {len(nuvem)} linhas | {len(achados)} divergências", flush=True)
 
     if "33" in ufs or not ufs:
-        rio = conferir.no_databricks("SELECT diferenca_ajustada FROM rais_concurso.gold.b1_estados WHERE uf = '33' "
-                                     "AND escolaridade = 'Superior completo' AND tempo_casa = 'ate_36_meses'")
-        valor = float(rio[0][0])
-        print(f"Rio, superior até 36 meses, ajustada por tamanho de cidade: {valor:+.2f}% (painel: +{RIO_NO_PAINEL}%)")
-        if round(valor) != RIO_NO_PAINEL:
-            ruins.append(f"o número escrito no painel (+{RIO_NO_PAINEL}%) não é o calculado: {valor}")
+        rio = na_nuvem(f"SELECT {', '.join(RIO)} FROM rais_concurso.gold.b1_estados WHERE uf = '33' "
+                       "AND escolaridade = 'Superior completo' AND tempo_casa = 'ate_36_meses'", list(RIO))
+        for (coluna, escrito), valor in zip(RIO.items(), map(float, rio[0])):
+            print(f"Rio, superior até 36 meses, {coluna}: {valor:+.2f}% (escrito: +{escrito}%)")
+            if round(valor) != escrito:
+                ruins.append(f"o número escrito (+{escrito}%) não é o calculado em {coluna}: {valor}")
 
     print("\n" + ("DIVERGÊNCIAS:\n" + "\n".join(ruins[:60]) if ruins else "Nenhuma divergência."))
     sys.exit(1 if ruins else 0)
