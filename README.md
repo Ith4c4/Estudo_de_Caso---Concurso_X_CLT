@@ -2,7 +2,7 @@
 
 Estudo com os microdados públicos da RAIS comparando salário e tempo no emprego atual de servidores efetivos e de trabalhadores de carteira assinada com a mesma escolaridade. Projeto de aprendizado em Databricks.
 
-**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); os militares são confirmados por duas fontes ([conferência](docs/analises/conferencia-fase-a.md)). O [salário faltando](docs/analises/salario-faltando.md) foi medido. O pipeline bronze → silver → gold roda no Databricks com uma amostra, conferido com o PC; falta a carga completa. Ainda não há resultados das perguntas.
+**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); os militares são confirmados por duas fontes ([conferência](docs/analises/conferencia-fase-a.md)). O [salário faltando](docs/analises/salario-faltando.md) foi medido. O pipeline bronze → silver → gold roda no Databricks com o arquivo completo do RJ, conferido com o PC. Os [primeiros números](docs/analises/primeira-resposta.md) saíram; falta o dashboard e a leitura deles.
 
 ## Perguntas
 1. O salário mediano do servidor é maior que o do celetista privado com a mesma escolaridade?
@@ -92,7 +92,16 @@ databricks fs mkdir $pasta --profile free
 databricks fs cp dados\parquet\amostra\ano=2025\vinculos.parquet "$pasta/vinculos.parquet" --overwrite --profile free
 ```
 
-### 3. Publicar e rodar o pipeline
+### 3. Enviar o arquivo completo
+O pipeline lê a pasta `completo` (parâmetro `rais.origem`, em `resources/rais_concurso_pipeline.yml`; troque por `amostra` para testar com pouco).
+
+```powershell
+$pasta = "dbfs:/Volumes/rais_concurso/bronze/rais_concurso_arquivos/completo/ano=2025"
+databricks fs mkdir $pasta --profile free
+databricks fs cp dados\parquet\completo\ano=2025\vinculos.parquet "$pasta/vinculos.parquet" --overwrite --profile free
+```
+
+### 4. Publicar e rodar o pipeline
 O bundle (`databricks.yml` e `resources/`) descreve o pipeline; o código das tabelas está em `src/pipeline/`.
 
 ```powershell
@@ -101,11 +110,12 @@ databricks bundle deploy -t free
 databricks bundle run rais_concurso_pipeline -t free
 ```
 
-Para comparar o Databricks com o PC (contagens, somas, vazios e regras de qualidade, sobre a mesma amostra):
+Para comparar o Databricks com o PC (contagens, somas, vazios, regras de qualidade e a gold, sobre o mesmo arquivo (`completo` ou `amostra`)):
 
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
-.\.venv\Scripts\python.exe src\ingestao\conferir.py
+.\.venv\Scripts\python.exe src\ingestao\conferir.py completo
+.\.venv\Scripts\python.exe src\ingestao\resultados.py   # gera docs\analises\primeira-resposta.md
 ```
 
 As expectations do Databricks contam as reprovações sobre todas as linhas que chegam à silver, inclusive as que outra regra descarta.

@@ -1,4 +1,4 @@
-"""Compara o Databricks com o PC, sobre a mesma amostra. Sai com erro se algo divergir.
+"""Compara o Databricks com o PC, sobre o mesmo arquivo (argumento: amostra ou completo). Sai com erro se algo divergir.
 
 Precisa do Databricks CLI no PATH (ou em DATABRICKS_CLI) e do perfil free.
 """
@@ -85,7 +85,8 @@ def conferir_gold(con) -> list[str]:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     con = duckdb.connect()
-    silver_local.criar_visoes(con, (RAIZ / "dados/parquet/amostra/ano=2025/vinculos.parquet").as_posix())
+    pasta = sys.argv[1] if len(sys.argv) > 1 else "completo"
+    silver_local.criar_visoes(con, (RAIZ / f"dados/parquet/{pasta}/ano=2025/vinculos.parquet").as_posix())
     divergencias = []
 
     # a consulta do CLI devolve as colunas em ordem alfabética: os apelidos preservam a ordem

@@ -20,4 +20,4 @@ resources:
             path: ../src/pipeline/gold.py
 
       configuration:
-        rais.origem: /Volumes/rais_concurso/bronze/rais_concurso_arquivos/amostra
+        rais.origem: /Volumes/rais_concurso/bronze/rais_concurso_arquivos/completo
