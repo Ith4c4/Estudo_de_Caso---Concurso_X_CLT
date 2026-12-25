@@ -119,20 +119,30 @@ Se a cota não permitir o degrau 3, a alternativa é calcular a `fato_vinculos` 
 | Não dá para saber quem começou o ano empregado | parar: rever a B3 |
 
 ## Painel
-O mesmo dashboard, agora com páginas. A página da fase A continua como está. O rascunho é aprovado em texto antes de montar.
+O mesmo dashboard, com o padrão aprovado na fase A. O rascunho de cada página é aprovado em texto antes de montar.
 
-| Página | Conteúdo |
+### Padrão
+- **Uma mensagem por página**, escrita no título. O número que a prova é o maior elemento da tela.
+- **Letra grande** (nada abaixo de 16) e muito espaço vazio. A página cabe em cerca de 700 px sem rolar.
+- **Valor acima da coluna** (ou ao lado, na barra horizontal). Nenhum texto sobre a barra.
+- **Sem** legenda, linhas de grade, eixo de valores, título de eixo, subtítulo longo ou cartões de número soltos.
+- **Cores fixas:** privado #878787, municipal #EF9F27, estadual #378ADD, federal #1D9E75; vantagem em #AFA9EC. Tema escuro.
+- **Sem filtros:** o título afirma um resultado, e um filtro o tornaria falso. Outro recorte é outra página.
+- Gráficos em Vega-Lite, com os valores lidos das tabelas prontas; nada escrito à mão.
+- **Como ler**, a última aba: mediana, vínculo, recortes, contagens, limitações de todas as páginas, fontes e link.
+
+### Páginas
+| Aba | Conteúdo |
 |---|---|
-| Rio de Janeiro | a fase A, sem mudança |
-| Estados (B1) | mapa do Brasil colorido pela diferença municipal x privado, com o empate em cor neutra, e a lista dos estados ao lado |
-| Profissões (B2) | barras ordenadas pela diferença, com troca entre mensal e por hora |
-| Estabilidade (B3) | de cada 100, quantos foram mandados embora, em cada grupo |
-| Cidades (B4) | as quatro faixas de população lado a lado |
+| A resposta, Nível médio, Por que muda | as três páginas aprovadas da fase A, sem mudança, marcadas como Rio de Janeiro |
+| Estados (B1) | três números grandes (ganha, empata, perde) nas cores que o mapa usa, fazendo o papel da legenda, e o mapa por estado |
+| Profissões (B2) | barras horizontais ordenadas pela diferença; mensal e por hora em páginas separadas, se as duas tiverem mensagem |
+| Estabilidade (B3) | colunas por grupo: de cada 100, quantos foram mandados embora |
+| Cidades (B4) | as quatro faixas de população, servidor municipal x privado; a parte da prefeitura no emprego em outra página |
+| Como ler | uma só, para as fases A e B |
 
-- Cada página abre com a resposta em frase e termina com as limitações visíveis.
-- **Filtros:** escolaridade e tempo no emprego. Um filtro só escolhe linhas já calculadas; nunca soma nem tira média de medianas.
-- **Mapa:** usar o tipo coroplético, no nível estado. A confirmar: se os 26 estados e o DF estão na tabela de nomes do Databricks. Se não, barras ordenadas.
-- **Genie (perguntas em português sobre o painel):** desligado no começo. As tabelas têm linhas de total e recortes que se sobrepõem ("todas", "até 36 meses"), e uma pergunta livre pode somar o que não se soma. Experimento opcional no fim: ligar só sobre as tabelas b1 a b4 e testar com 10 perguntas de resposta conhecida.
+- **Mapa:** os 27 nomes de estado estão na [tabela do Databricks](https://assets.docs.databricks.com/_extras/documents/state-province-names.csv), na coluna `name`, com acento. O DF não tem município e fica sem cor na B1. A testar: se o mapa nativo deixa esconder a legenda; se não, 26 barras.
+- **Genie:** desligado no começo. As tabelas têm totais e recortes que se sobrepõem, e uma pergunta livre pode somar o que não se soma. Experimento opcional no fim, só sobre as tabelas b1 a b4, com 10 perguntas de resposta conhecida.
 - Os gráficos continuam no bundle. A tela pode servir de rascunho, mas o que vale é o que está no repositório.
 
 Ideias de páginas, filtros, mapa e Genie: vídeo "DASHBOARDS no Databricks AI BI em 2026", canal A Beleza dos Dados (https://www.youtube.com/watch?v=jSYfP_a04II).
