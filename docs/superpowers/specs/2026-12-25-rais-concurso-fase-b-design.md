@@ -129,11 +129,12 @@ O mesmo dashboard, com o padrão aprovado na fase A. O rascunho de cada página 
 ### Páginas
 | Aba | Conteúdo |
 |---|---|
-| A resposta, Nível médio, Por que muda | as três páginas aprovadas da fase A, sem mudança, marcadas como Rio de Janeiro |
+| Brasil (primeira aba) | municipal, estadual e federal contra o privado; faculdade primeiro, ensino médio embaixo |
+| Rio: a exceção, Rio: por que muda | as páginas da fase A; "Nível médio" saiu do painel e fica na tag v1.0. Textos aprovados em docs/analises/fase-b-textos-do-painel.md |
 | Estados (B1) | números grandes (ganha, empata, perde, depende da comparação) nas cores que o mapa usa, fazendo o papel da legenda, e o mapa por estado; "depende" em cor neutra, e marcados por salário faltando e DF identificáveis |
 | Profissões (B2) | barras horizontais ordenadas pela diferença; mensal e por hora em páginas separadas, se as duas tiverem mensagem |
 | Quem é mandado embora (B3) | colunas por grupo: de cada 100, quantos foram mandados embora |
-| Cidades (B4) | as quatro faixas de população, servidor municipal x privado; a parte da prefeitura no emprego em outra página |
+| Cidades (B4) | as quatro faixas de população, servidor municipal x privado; embaixo, na mesma página, a parte da prefeitura no emprego |
 | Como ler | uma só, para as fases A e B |
 
 - **Mapa:** os 27 nomes de estado estão na [tabela do Databricks](https://assets.docs.databricks.com/_extras/documents/state-province-names.csv), na coluna `name`, com acento. O DF não tem município e fica sem cor na B1. A testar: se o mapa nativo deixa esconder a legenda; se não, 26 barras.

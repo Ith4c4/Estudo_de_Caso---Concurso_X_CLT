@@ -1,14 +1,18 @@
-# Textos das páginas do painel (rascunho para aprovação, Parada 8)
+# Textos das páginas do painel (aprovados na Parada 8)
 
 RAIS 2025. "Servidor novo" é o vínculo de servidor estatutário ativo em 31/12/2025 com até 3 anos de casa (na aba Quem é mandado embora, quem começou 2025 nessa condição). É um retrato dessa data, não o número de contratações de um ano. O privado é o empregado CLT da mesma escolaridade, também com até 3 anos de casa. Salário é a mediana da remuneração média mensal do ano. Percentual é quanto o servidor ganha a mais que o privado.
 
-Abas, na ordem: Brasil · Rio: a exceção · Estados · Profissões · Por hora · Quem é mandado embora · Cidades · Prefeitura · Como ler.
+Abas, na ordem: Brasil · Estados · Rio: a exceção · Rio: por que muda · Profissões · Por hora · Demissões · Cidades · Como ler. A página "Nível médio" do Rio saiu do painel (fica na tag v1.0). Os números entre parênteses nos títulos abaixo são a ordem do rascunho.
 
 ## 1. Brasil
 
-**Título:** No Brasil, o servidor novo ganha mais que o privado nas três esferas
+**Título:** Passar em concurso é ficar bem de vida?
 
-Dois gráficos de colunas, um por escolaridade. O valor em reais e o percentual ficam acima da coluna; o número de servidores novos, abaixo.
+**Subtítulo:** No salário, sim: o servidor novo ganha mais que o privado nas três esferas. Mas só 13 de cada 100 estão no federal, que paga muito mais.
+
+**Letra menor:** Brasil, 2025. Quem tem faculdade e até 3 anos de casa.
+
+Dois gráficos de colunas, um por escolaridade, o de faculdade primeiro e grande, o de ensino médio embaixo (nunca lado a lado). O valor em reais e o percentual ficam acima da coluna; o número de servidores novos, abaixo.
 
 | Com faculdade | Salário | Sobre o privado | Servidores novos |
 |---|---|---|---|
@@ -24,7 +28,7 @@ Dois gráficos de colunas, um por escolaridade. O valor em reais e o percentual 
 | Estadual | R$ 6.078 | +190% | 38.338 (13%) |
 | Federal | R$ 7.079 | +238% | 9.252 (3%) |
 
-**Linha abaixo:** Comparando cidades e idades parecidas, com faculdade: municipal +31%, estadual +101%, federal +332%. Ensino médio: +29%, +176% e +237%.
+**Linha abaixo:** Comparando cidades e idades parecidas, com faculdade: municipal +31%, estadual +101%, federal +331%. Ensino médio: +29%, +176% e +237%.
 
 **Nota:** Sem o Distrito Federal, o federal com faculdade cai de +351% para +293%.
 
@@ -44,7 +48,7 @@ Colunas: privado R$ 3.652 · municipal R$ 3.588 (-2%) · estadual R$ 6.282 (+72%
 
 **Título:** O servidor municipal novo com faculdade ganha mais que o privado em 23 dos 26 estados
 
-Mapa, com os números grandes fazendo o papel de legenda: **23** ganha · **0** empata · **0** perde · **2** depende da comparação (Rio e Espírito Santo) · **1** falta salário (Amapá).
+Mapa, com os números grandes fazendo o papel de legenda: **23** ganha · **0** perde · **2** depende da comparação (Rio e Espírito Santo) · **1** falta salário (Amapá).
 
 **Linha abaixo:** No ensino médio: 22 ganha, 2 empata (Tocantins e Alagoas), 1 depende (Amapá, poucos salários) e 1 falta salário (Maranhão).
 
@@ -70,9 +74,11 @@ Barras horizontais, como na aba anterior: 11 profissões ganham, 1 perde (médic
 
 **Linha abaixo:** O médico do setor privado tem mediana de 22 horas por semana; o servidor, de 40.
 
+**Nota:** Muitos médicos do setor privado trabalham como PJ ou autônomos e não aparecem na RAIS. A comparação é só com o médico de carteira assinada.
+
 **Nota:** Somando as três esferas, o médico é a única profissão que perde nas duas contas. No federal, o resultado muda sem o Distrito Federal.
 
-## 6. Quem é mandado embora
+## 6. Demissões
 
 **Título:** De cada 100 servidores novos, menos de 3 foram mandados embora; no privado, 23
 
@@ -97,7 +103,7 @@ Colunas, privado e municipal, nas quatro faixas de população.
 
 **Linha abaixo:** A vantagem não é maior na cidade pequena.
 
-## 8. Prefeitura
+## 8. Cidades, parte de baixo: a prefeitura
 
 **Título:** Em cidade de até 20 mil habitantes, a prefeitura é mais de um terço do emprego formal
 
@@ -108,6 +114,8 @@ Colunas com a parte da prefeitura no emprego formal (efetivos, comissionados, te
 **Nota:** Sem o Distrito Federal.
 
 ## 9. Como ler
+
+- **Médicos e PJ:** quem trabalha como pessoa jurídica ou autônomo não aparece na RAIS. A comparação é só com o emprego de carteira assinada.
 
 - **Mediana:** metade ganha menos, metade ganha mais.
 - **Vínculo, não pessoa:** quem tem dois empregos conta duas vezes.

@@ -8,7 +8,7 @@ PAINEL = json.loads((RAIZ / "src/dashboard/rais_concurso.lvdash.json").read_text
 CORES = {"Privado": "#878787", "Municipal": "#EF9F27", "Estadual": "#378ADD", "Federal": "#1D9E75"}
 PAGINAS = {p["displayName"]: {i["widget"]["name"]: i for i in p["layout"]} for p in PAINEL["pages"]}
 WIDGETS = {n: i["widget"] for p in PAGINAS.values() for n, i in p.items()}
-VEGA = {n: json.loads(w["spec"]["jsonSpec"]["spec"]) for n, w in WIDGETS.items() if "spec" in w}
+VEGA = {n: json.loads(w["spec"]["jsonSpec"]["spec"]) for n, w in WIDGETS.items() if "jsonSpec" in w.get("spec", {})}
 TEXTO = "".join("".join(w["multilineTextboxSpec"]["lines"]) for w in WIDGETS.values() if "multilineTextboxSpec" in w)
 
 
@@ -27,8 +27,8 @@ def filtro(nome):
     return WIDGETS[nome]["queries"][0]["query"]["filters"][0]["expression"]
 
 
-def test_quatro_paginas():
-    assert list(PAGINAS) == ["A resposta", "Nível médio", "Por que muda", "Como ler"]
+def test_abas_na_ordem_aprovada():
+    assert list(PAGINAS) == ["Brasil", "Estados", "Rio: a exceção", "Rio: por que muda", "Como ler"]
 
 
 def test_fontes_do_tema_como_no_rascunho():
@@ -46,7 +46,8 @@ def test_tema_escuro_igual_nos_dois_modos():
 
 def test_toda_consulta_filtra_o_tempo_de_casa():
     for dataset in PAINEL["datasets"]:
-        assert "tempo_casa" in "".join(dataset["queryLines"]), dataset["name"]
+        sql = "".join(dataset["queryLines"])
+        assert "tempo_casa" in sql or "b0_brasil" in sql, dataset["name"]  # a b0 já é só até 36 meses
 
 
 def test_graficos_so_em_vega_com_campos_declarados():
@@ -60,7 +61,7 @@ def test_graficos_so_em_vega_com_campos_declarados():
         assert campos == [f["fieldName"] for f in w["spec"]["encodings"]["fields"]], nome
         lidos = {n["field"] for n in nos(spec) if isinstance(n.get("field"), str)}
         lidos |= set(re.findall(r"datum\.(\w+)", json.dumps(spec)))
-        criados = {"coluna", "quanto", "label", "anos_texto"}
+        criados = {"coluna", "quanto", "label", "anos_texto", "linhas"}
         assert lidos - criados <= set(campos), (nome, lidos - set(campos))
 
 
@@ -75,7 +76,7 @@ def test_sem_legenda_grade_eixo_de_valores_nem_fonte_pequena():
 
 
 def test_colunas_de_salario_iguais_nos_dois_niveis():
-    for nome, escolaridade in [("salario-superior", "Superior completo"), ("salario-medio", "Médio completo")]:
+    for nome, escolaridade in [("salario-superior", "Superior completo")]:
         spec = VEGA[nome]
         assert filtro(nome) == f"`escolaridade` = '{escolaridade}'"
         assert spec["encoding"]["x"]["sort"] == list(CORES)
@@ -85,19 +86,16 @@ def test_colunas_de_salario_iguais_nos_dois_niveis():
         textos = [c for c in spec["layer"] if c["mark"]["type"] == "text"]
         assert [c["encoding"]["text"]["field"] for c in textos] == ["valor_texto", "quem", "dif_texto"]
         assert [c["mark"]["fontSize"] for c in textos] == [24, 20, 26]
-    a, b = (VEGA[n]["layer"][0]["encoding"]["y"]["scale"] for n in ["salario-superior", "salario-medio"])
-    assert a == b
 
 
 def test_topo_e_destaques():
     pergunta, resposta, linha = [(c["mark"], c["encoding"]["text"]["value"]) for c in VEGA["topo"]["layer"]]
-    assert pergunta[1] == "Passar em concurso é ficar bem de vida?"
-    assert (pergunta[0]["fontSize"], pergunta[0]["color"]) == (44, "#EF9F27")
-    assert (resposta[1], resposta[0]["fontSize"]) == ("Depende de qual concurso.", 28)
+    assert pergunta[1] == "No Rio, o servidor municipal novo com faculdade"
+    assert (pergunta[0]["fontSize"], pergunta[0]["color"]) == (32, "#EF9F27")
+    assert (resposta[1], resposta[0]["fontSize"]) == ("ganha quase o mesmo que o privado", 32)
     assert linha[1] == "Rio de Janeiro, 2025. Salário de quem tem superior e entrou há até 3 anos"
-    assert [c["encoding"]["text"]["value"] for c in VEGA["topo-medio"]["layer"]] == [
-        "No nível médio, o servidor ganha mais nas três esferas", "Rio de Janeiro, 2025. Quem entrou há até 3 anos"]
-    for nome, escolaridade in [("destaque-superior", "Superior completo"), ("destaque-medio", "Médio completo")]:
+    assert "entram" not in json.dumps(VEGA, ensure_ascii=False)
+    for nome, escolaridade in [("destaque-superior", "Superior completo")]:
         assert WIDGETS[nome]["queries"][0]["query"]["datasetName"] == "destaque"
         assert filtro(nome) == f"`escolaridade` = '{escolaridade}'"
         numero = VEGA[nome]["layer"][0]
@@ -108,7 +106,7 @@ def test_topo_e_destaques():
 
 
 def test_por_que_muda():
-    pagina = PAGINAS["Por que muda"]
+    pagina = PAGINAS["Rio: por que muda"]
     assert VEGA["compara"]["title"]["text"] == "A vantagem encolhe quando se compara gente parecida"
     assert VEGA["tempo"]["title"]["text"] == "Anos no mesmo emprego"
     assert VEGA["compara"]["title"]["subtitle"] == (
@@ -146,7 +144,7 @@ def test_widgets_nao_se_sobrepoem():
 
 def test_paginas_de_salario_cabem_sem_rolar():
     # cada linha da grade tem cerca de 40 px; a tela útil, cerca de 700
-    for nome in ["A resposta", "Nível médio"]:
+    for nome in ["Rio: a exceção"]:
         assert max(p["y"] + p["height"] for p in (i["position"] for i in PAGINAS[nome].values())) * 40 <= 700, nome
 
 
@@ -154,5 +152,49 @@ def test_rio_mostra_a_comparacao_por_cidade_e_idade_sem_apagar_a_direta():
     # +8% é a diferença por lugar e idade (b1_estados, RJ, superior até 36); o -2% segue no gráfico, vindo da consulta
     textos = [c["encoding"]["text"].get("value") for c in VEGA["destaque-superior"]["layer"]]
     assert "Comparando cidades e idades parecidas, o municipal passa a +8%." in textos
-    assert "Comparando cidades" not in json.dumps(VEGA["destaque-medio"], ensure_ascii=False)
-    assert max(i["position"]["y"] + i["position"]["height"] for i in PAGINAS["A resposta"].values()) * 40 <= 700
+    assert max(i["position"]["y"] + i["position"]["height"] for i in PAGINAS["Rio: a exceção"].values()) * 40 <= 700
+
+
+def textos_vega(nome):
+    return json.dumps(VEGA[nome], ensure_ascii=False)
+
+
+def test_brasil_faculdade_primeiro_e_medio_embaixo():
+    pagina = PAGINAS["Brasil"]
+    topo, superior, medio = (pagina[n]["position"] for n in ["brasil-topo", "brasil-superior", "brasil-medio"])
+    assert all(p["width"] == 12 and p["x"] == 0 for p in (superior, medio))  # nunca lado a lado
+    assert topo["y"] < superior["y"] < medio["y"] and superior["height"] >= medio["height"]
+    nota = pagina["brasil-nota-superior"]["position"]
+    assert (nota["y"] + nota["height"]) * 40 <= 700  # a parte de faculdade cabe sem rolar
+    for trecho in ["Passar em concurso é ficar bem de vida?",
+                   "No salário, sim: o servidor novo ganha mais que o privado nas três esferas.",
+                   "de cada 100 estão no federal, que paga muito mais.",
+                   "Brasil, 2025. Quem tem faculdade e até 3 anos de casa"]:
+        assert trecho in textos_vega("brasil-topo"), trecho
+    assert filtro("brasil-superior") == "`escolaridade` = 'Superior completo'"
+    assert filtro("brasil-medio") == "`escolaridade` = 'Médio completo'"
+    for nome in ["brasil-superior", "brasil-medio"]:
+        cor = VEGA[nome]["encoding"]["color"]["scale"]
+        assert dict(zip(cor["domain"], cor["range"])) == CORES
+        textos = [c["encoding"]["text"]["field"] for c in VEGA[nome]["layer"] if c["mark"]["type"] == "text"]
+        assert textos == ["valor_texto", "quem", "dif_texto", "novos_texto"]
+    assert VEGA["brasil-superior"]["layer"][0]["encoding"]["y"]["scale"] == \
+        VEGA["brasil-medio"]["layer"][0]["encoding"]["y"]["scale"]  # a mesma régua
+    assert not re.search(r"13 de cada|404\.850|351|16\.815", json.dumps(VEGA, ensure_ascii=False))
+
+
+def test_estados_quatro_numeros_e_mapa_sem_so_verde_e_vermelho():
+    numeros = [c["encoding"]["text"]["field"] for c in VEGA["estados-numeros"]["layer"]
+               if c["mark"]["fontSize"] >= 60]
+    assert numeros == ["ganha", "perde", "depende", "falta"]
+    mapa = WIDGETS["estados-mapa"]["spec"]
+    assert mapa["widgetType"] == "choropleth-map"
+    assert mapa["encodings"]["region"]["admin0"]["value"] == "Brazil"
+    cor = mapa["encodings"]["color"]
+    assert cor["legend"] == {"hide": True}  # os números grandes fazem o papel da legenda
+    cores = {m["value"]: m["color"] for m in cor["scale"]["mappings"]}
+    assert cores == {"Ganha": "#AFA9EC", "Perde": "#D55E00", "Depende": "#E8ECF0", "Falta salário": "#66717D"}
+    assert [c["mark"]["color"] for c in VEGA["estados-numeros"]["layer"] if c["mark"]["fontSize"] >= 60] == list(cores.values())
+    assert "0 empata" not in textos_vega("estados-numeros")
+    assert max(c for c in (i["position"]["y"] + i["position"]["height"]
+                           for n, i in PAGINAS["Estados"].items() if n != "estados-notas")) * 40 <= 720
