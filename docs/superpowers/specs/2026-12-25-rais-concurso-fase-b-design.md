@@ -28,6 +28,8 @@ Levar o estudo do RJ para o Brasil inteiro, **só 2025**, e responder a quatro p
 - Ganha, empata ou perde, com **empate** entre -5% e +5%.
 - **26 estados:** o DF não tem município.
 - Estado com mais de 20% de salário faltando em um dos lados aparece marcado e fica fora da contagem.
+- **Tamanho da cidade:** além da diferença direta, a **ajustada**: o privado de cada estado repesado para ter a mesma distribuição de faixa de população do servidor municipal. Valem as regras da seção "Mesma distribuição de lugar": cobertura abaixo de 90% marca, e sinal trocado marca e tira do título (**a confirmar:** o estado marcado fica fora da contagem ganha, empata, perde).
+- Na parada dos resultados, mostrar as duas diferenças do RJ e dizer se o -2% da fase A se mantém. A página do Rio não muda sem perguntar.
 - **CLT de prefeitura** fica fora de "servidor". É o grupo `celetista_publico` de esfera municipal (prefeitura, câmara, autarquia e fundação; estatais não entram). Peso por UF: CLT / (CLT + efetivos). Estado acima de 30% aparece marcado, e o documento mostra o resultado alternativo, com esses CLT somados aos efetivos.
 
 ### B2. Profissões
@@ -77,7 +79,11 @@ Levar o estudo do RJ para o Brasil inteiro, **só 2025**, e responder a quatro p
 - Código fora da tabela para a carga.
 - **Abandonados** (mês de admissão 0, ativos e sem sinal de vida) ficam fora da conta principal. O documento mostra o resultado com eles dentro.
 - **Queimados (RJ):** 1.181 servidores com código 11 em maio. Investigar e mostrar o resultado com e sem esses casos. A mesma busca roda no Brasil: município e mês em que o código 11 atinge mais de 100 servidores e mais de 5% dos servidores dali (**a confirmar** o corte). Nada é removido sem aparecer.
-- Comparar também dentro da mesma escolaridade e só entre contratos por prazo indeterminado.
+- Comparar também dentro da mesma escolaridade.
+- **Contrato:** no privado, o principal é o CLT por prazo indeterminado (tipos 10, 15, 20, 25); com os por prazo determinado fica como alternativa. Servidores (30 e 31) entram inteiros.
+- **Tempo de casa:** recortes "todos" e "até 36 meses", medidos em 1º de janeiro de 2025: tempo de emprego menos os meses trabalhados em 2025 (o mês do desligamento, ou 12 para quem ficou). Resultado negativo vira 0.
+- **Como a RAIS mede o tempo de quem saiu:** até o desligamento, não até 31/12. Verificado nos dados do RJ: entre admitidos em 2025 que saíram, o tempo é igual a (mês de saída - mês de admissão) com no máximo 1 mês de diferença; entre os que ficaram, a (12 - mês de admissão), idem. O dicionário só diz "tempo de emprego do trabalhador"; o manual não define. A data de saída inclui o aviso prévio projetado.
+- **A manchete só sai se valer também entre os recém-chegados:** a ordem entre privado e cada esfera de servidor tem de ser a mesma em "todos" e em "até 36 meses".
 
 ### B4. Tamanho da cidade
 - Faixas: até 20 mil, 20 a 100 mil, 100 a 500 mil, acima de 500 mil habitantes.

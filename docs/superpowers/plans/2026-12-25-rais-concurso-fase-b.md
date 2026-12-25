@@ -93,12 +93,14 @@
 
 ### 9. Estrela
 **Arquivos:** `src/pipeline/perguntas.py` (só SQL), `tests/test_perguntas.py`.
-- Produz: `FATO_VINCULOS` (silver + profissão e faixa), `FATO_DESLIGAMENTOS` (só quem atende `COMECOU_ANO`; contagem por UF, município, grupo, esfera, escolaridade, contrato, motivo, `mes_desligamento` e abandonado, **sobre a bronze classificada**, antes do filtro de ativos), `DIM_OCUPACAO`, `DIM_ESCOLARIDADE`, `DIM_GRUPO`.
+- Produz: `FATO_VINCULOS` (silver + profissão e faixa), `FATO_DESLIGAMENTOS` (só quem atende `COMECOU_ANO`; contagem por UF, município, grupo, esfera, escolaridade, contrato, `tempo_casa_1jan`, motivo, `mes_desligamento` e abandonado, **sobre a bronze classificada**, antes do filtro de ativos), `DIM_OCUPACAO`, `DIM_ESCOLARIDADE`, `DIM_GRUPO`.
 - Testes: demitido (inativo) aparece nos desligamentos e não nos vínculos; chave sem dimensão vira "não informado".
 
 ### 10. B1, municipal por estado
 **Arquivos:** `perguntas.py` (`B1_ESTADOS`), `tests/test_perguntas.py`.
-- Saída: `uf, escolaridade, tempo_casa, salario_servidor, salario_privado, diferenca, resultado, salario_com_clt, diferenca_com_clt, peso_clt, marcado_clt, marcado_salario, vinculos_servidor, vinculos_privado, poucos_dados` (menos de 100 salários).
+- Saída: `uf, escolaridade, tempo_casa, salario_servidor, salario_privado, diferenca, resultado, salario_com_clt, diferenca_com_clt, peso_clt, marcado_clt, marcado_salario, vinculos_servidor, vinculos_privado, poucos_dados` (menos de 100 salários), `salario_privado_ajustado, diferenca_ajustada, cobertura, sinal_mudou`.
+- Ajustada: o privado de cada estado pesa pela faixa de população do servidor municipal dali, com a mesma mediana ponderada da tarefa 11 (a função de peso é uma só).
+- Testes da ajustada: estado inventado com duas faixas em que o sinal **vira**; distribuições iguais dão ajustada igual à direta; faixa sem privado baixa a `cobertura` e marca abaixo de 90%.
 - Testes: empate em -5% e +5%; DF ausente; `marcado_salario` acima de 20%; `marcado_clt` acima de 30% com a diferença alternativa diferente da principal.
 
 ### 11. B2, profissões, com o privado ajustado
@@ -111,7 +113,9 @@
 
 ### 12. B3, quem é mandado embora
 **Arquivos:** `perguntas.py` (`B3_DESLIGAMENTOS`), `tests/test_perguntas.py`, `docs/analises/fase-b-queimados.md`.
-- Saída: `grupo, esfera, escolaridade, contrato, variante (principal|com_abandonados|sem_picos), grupo_motivo, saidas, comecaram`.
+- `tempo_casa_1jan` = `tempo_meses` menos (`mes_desligamento`, ou 12 se ficou), com piso 0; recorte `ate_36_meses` quando <= 36.
+- Testes do tempo de casa: saiu em junho com 40 meses dá 34 (entra em até 36); ficou com 48 dá 36 (entra); ficou com 49 (não entra); negativo vira 0; privado por prazo determinado fora do principal; ordem que se inverte entre os recém-chegados deixa `vale_nos_recem_chegados` falso.
+- Saída: `tempo_casa, vale_nos_recem_chegados, grupo, esfera, escolaridade, contrato, variante (principal|com_abandonados|sem_picos), grupo_motivo, saidas, comecaram`.
 - Testes: a soma dos grupos é igual a `comecaram`; variantes mudam como esperado.
 - **Queimados:** olhar os 1.181 (natureza, tipo de vínculo, tipo de admissão, tempo de emprego, e se há readmissões no mesmo órgão). Escrever o que se sabe e o que não, com o resultado com e sem eles.
 - `sem_picos` tira os pares município e mês com mais de 100 servidores no código 11 **e** mais de 5% dos servidores do município; listar todos.
@@ -125,7 +129,7 @@
 
 ### 14. Rodar tudo no PC e ler os resultados
 **Arquivos:** `src/ingestao/resultados_b.py` → `docs/analises/fase-b-resultados.md`.
-- Inclui: resultado direto e ajustado, com marcas; alternativa do CLT de prefeitura; com e sem abandonados; com e sem picos; número de vínculos em cada recorte.
+- Inclui: as duas diferenças do RJ na B1 (direta e ajustada) ao lado do -2% da fase A, dizendo se ele se mantém (a página do Rio não muda sem perguntar); resultado direto e ajustado, com marcas; B3 em todos e até 36 meses; alternativa do CLT de prefeitura; com e sem abandonados; com e sem picos; número de vínculos em cada recorte.
 
 ⛔ **PARADA 4:** você lê os resultados. Nada sobe antes do seu ok.
 
