@@ -2,7 +2,7 @@
 
 Estudo com os microdados públicos da RAIS comparando salário e tempo no emprego atual de servidores efetivos e de trabalhadores de carteira assinada com a mesma escolaridade. Projeto de aprendizado em Databricks.
 
-**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). Ainda não há resultados.
+**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); a [conferência dos militares](docs/analises/conferencia-fase-a.md) aguarda uma decisão. Ainda não há resultados das perguntas.
 
 ## Perguntas
 1. O salário mediano do servidor é maior que o do celetista privado com a mesma escolaridade?
@@ -55,6 +55,14 @@ Lê o `.7z` sem descompactar em disco e grava o Parquet em `dados/parquet/`:
 .\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --uf 33                 # tudo: parquet\completo
 ```
 
+### Conferir o RJ
+Depois de filtrar tudo, compara a contagem com o total oficial e cruza as duas formas de identificar militares:
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+.\.venv\Scripts\python.exe src\ingestao\conferencia.py
+```
+
 ### 1. Criar o catálogo e os schemas
 Na pasta do projeto, em PowerShell. O CLI envia um comando SQL por vez, por isso o laço:
 
@@ -72,7 +80,7 @@ foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
 - Entram os vínculos ativos em 31/12 e não abandonados: o tempo de emprego é o tempo até essa data, não a duração total.
 - A comparação mostra a diferença entre grupos, não o efeito de passar em concurso.
 - Só cobre o emprego formal.
-- Militares, policiais e bombeiros militares ficam em grupo próprio: na RAIS 2025 só 15% deles têm remuneração declarada (nota técnica oficial), eles quase sumiriam da mediana salarial, mas pesariam no tempo de emprego.
+- Militares, policiais e bombeiros militares ficam em grupo próprio: a nota técnica oficial informa que só 15% dos militares ativos têm remuneração declarada na RAIS 2025. No RJ, entre os vínculos analisados, 53,4% têm salário (ver a conferência).
 - Parte dos órgãos não informou remuneração em 2025. Esses vínculos ficam fora das medianas de salário, mas entram no tempo de emprego.
 - Estatais não são tratadas como setor privado e não têm esfera definida pela natureza jurídica.
 
