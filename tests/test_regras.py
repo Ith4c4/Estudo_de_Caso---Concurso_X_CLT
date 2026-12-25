@@ -51,8 +51,8 @@ def test_cbo_militar_sem_categoria_nao_e_militar_nem_servidor(tipo, categoria):
     assert grupo_e_esfera(tipo, "1023", "21210", categoria) == ("militar_nao_confirmado", "estadual")
 
 
-def test_categoria_militar_sem_cbo_segue_o_tipo_de_vinculo():
-    assert grupo_e_esfera("30", "1023", "411005", "307")[0] == "servidor"
+def test_categoria_militar_sem_cbo_e_militar_nao_confirmado():
+    assert grupo_e_esfera("30", "1023", "411005", "307")[0] == "militar_nao_confirmado"
 
 
 @pytest.mark.parametrize("cbo", ["", "-1", "0000-1", "000000", "{ñ class}"])

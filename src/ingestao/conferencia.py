@@ -40,9 +40,9 @@ def main() -> None:
                categoria IN ('307', '314') AS pela_categoria
         FROM silver""")
     ambos, so_cbo, so_cat, cbo_privado = con.execute(f"""
-        SELECT count(*) FILTER (WHERE grupo IN {MILITARES} AND pela_categoria),
+        SELECT count(*) FILTER (WHERE grupo = 'militar'),
                count(*) FILTER (WHERE grupo IN {MILITARES} AND NOT pela_categoria),
-               count(*) FILTER (WHERE grupo NOT IN {MILITARES} AND pela_categoria),
+               count(*) FILTER (WHERE grupo IN {MILITARES} AND pela_categoria AND NOT pela_cbo),
                count(*) FILTER (WHERE grupo NOT IN {MILITARES} AND pela_cbo)
         FROM cruzado""").fetchone()
     divergencia = 100 * (so_cbo + so_cat) / (ambos + so_cbo + so_cat)

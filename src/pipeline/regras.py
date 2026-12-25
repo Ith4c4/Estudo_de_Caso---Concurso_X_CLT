@@ -14,7 +14,7 @@ CBO_MILITAR = "try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999"
 # Vale a primeira regra que bater
 GRUPO = f"""CASE
     WHEN {_PUBLICO} AND {CBO_MILITAR} AND categoria IN {_CATEGORIAS_MILITARES} THEN 'militar'
-    WHEN {_PUBLICO} AND {CBO_MILITAR} THEN 'militar_nao_confirmado'
+    WHEN {_PUBLICO} AND ({CBO_MILITAR} OR categoria IN {_CATEGORIAS_MILITARES}) THEN 'militar_nao_confirmado'
     WHEN {_PUBLICO} AND tipo_vinculo IN ('30', '31') AND categoria = '410' THEN 'servidor_cedido'
     WHEN {_PUBLICO} AND tipo_vinculo IN ('30', '31') THEN 'servidor'
     WHEN {_PUBLICO} AND tipo_vinculo = '35' THEN 'comissionado'
@@ -114,12 +114,68 @@ GROUP BY GROUPING SETS (
 )"""
 
 
+# ---- fase B ----
+COMECOU_ANO = "try_cast(mes_admissao AS INT) = 0"
+# fora só o CLT por prazo determinado; estatutários entram, senão a comparação fica sem servidor
+PRAZO_INDETERMINADO = "coalesce(tipo_vinculo, '') NOT IN ('60', '65', '70', '75')"
+# meses de casa em 1º de janeiro: desconta os meses de 2025 (até a saída, ou 12 para quem ficou)
+TEMPO_1JAN = f"""({TEMPO_MESES}) - CASE WHEN {ATIVO} THEN 12 ELSE try_cast(mes_desligamento AS INT) END"""
+# até 1 mês negativo é arredondamento da RAIS (vale 0); além disso o tempo é incoerente
+FAIXA_TEMPO_1JAN = f"""CASE WHEN ({TEMPO_1JAN}) IS NULL OR ({TEMPO_1JAN}) < -1 THEN 'nao_informado'
+    WHEN ({TEMPO_1JAN}) <= 36 THEN 'ate_36' ELSE 'mais_de_36' END"""
+
+# Códigos de desligamento do dicionário: 11 é iniciativa do empregador, 21 é do empregado
+_MOTIVOS = {
+    "nao_saiu": (0,), "sem_justa_causa": (11,), "justa_causa": (10,), "pediu": (20, 21), "acordo": (90,),
+    "fim_contrato": (12,), "empresa_encerrou": (24,), "morte_empregador": (65,),
+    "nao_e_perda": (22, 30, 31, 32, 33, 34, 35, 36, 40),
+    "aposentadoria_ou_morte": (50, 60, 62, 63, 64, *range(70, 77), *range(78, 83)),
+}
+MOTIVO_GRUPO = "CASE " + " ".join(
+    f"WHEN try_cast(motivo AS INT) IN ({', '.join(map(str, codigos))}) THEN '{grupo}'"
+    for grupo, codigos in _MOTIVOS.items()) + " ELSE 'desconhecido' END"
+
+_SUPERIOR, _MEDIO = ("Superior completo",), ("Médio completo",)
+# profissão: (escolaridades, famílias CBO de 4 dígitos, ocupações de 6 dígitos)
+PROFISSOES = {
+    "Professor da educação básica": (_SUPERIOR, "2311 2312 2313 2321 2392", "331105 331205"),
+    "Professor universitário": (("Superior completo", "Mestrado", "Doutorado"),
+                                "2341 2342 2343 2344 2345 2346 2347 2348 2349", ""),
+    "Enfermeiro": (_SUPERIOR, "2235", ""),
+    "Técnico de enfermagem": (_MEDIO, "", "322205 322210 322215 322220 322245"),
+    "Médico": (_SUPERIOR, "2231 2251 2252 2253", ""),
+    "Dentista": (_SUPERIOR, "2232", ""),
+    "Psicólogo": (_SUPERIOR, "2515", ""),
+    "Assistente social": (_SUPERIOR, "", "251605"),
+    "Advogado": (_SUPERIOR, "2410", ""),
+    "Contador": (_SUPERIOR, "", "252210"),
+    "Engenheiro civil": (_SUPERIOR, "2142", ""),
+    "Analista de TI": (_SUPERIOR, "2124", ""),
+    "Técnico de TI": (_MEDIO, "", "317105 317110 317120 317205 317210"),
+    "Assistente administrativo": (_MEDIO, "", "411010"),
+    "Motorista": (_MEDIO, "", "782305 782310 782405 782410 782415 782510 782515"),
+}
+
+
+def _lista(valores) -> str:
+    return "(" + ", ".join(f"'{v}'" for v in valores) + ")"
+
+
+PROFISSAO = "CASE " + " ".join(
+    (f"WHEN length(trim(cbo)) = 6 AND substr(trim(cbo), 1, 4) IN {_lista(familias.split())} THEN '{nome}' " if familias else "")
+    + (f"WHEN trim(cbo) IN {_lista(codigos.split())} THEN '{nome}'" if codigos else "")
+    for nome, (_, familias, codigos) in PROFISSOES.items()) + " END"
+ESCOLARIDADE_DA_PROFISSAO = " OR ".join(
+    f"(profissao = '{nome}' AND escolaridade IN {_lista(escolaridades)})"
+    for nome, (escolaridades, _, _) in PROFISSOES.items())
+
+
 def comentario_gold(origem: str) -> str:
     """Comentário da gold: só o arquivo completo dispensa o aviso de amostra."""
     base = ("RAIS 2025, RJ. Uma linha por ano, tempo_casa, grupo, escolaridade e esfera; 'todas' é o nível somado. "
             "tempo_casa é o tempo no emprego atual em 31/12: 'todos' ou 'ate_36_meses'. "
             "'ate_36_meses' está contido em 'todos': nunca somar os dois, filtrar sempre um. "
             + AVISO_SALARIO_HORA)
-    if origem.rstrip("/").endswith("/completo"):
+    if origem.rstrip("/").endswith(("/completo", "/brasil")):
         return base + " Calculada sobre o arquivo completo."
     return "ATENÇÃO: números da AMOSTRA, não são resultado. " + base

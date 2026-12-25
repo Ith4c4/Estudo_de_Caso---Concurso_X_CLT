@@ -6,13 +6,11 @@ import duckdb
 
 import silver_local
 import regras
+from regras import TEMPO_1JAN
 from filtrar import RAIZ
 
 PARQUET = (RAIZ / "dados/parquet/brasil/ano=2025/*.parquet").as_posix()
 SAIDA = RAIZ / "docs/analises/fase-b-medicoes.md"
-# meses de casa em 1º de janeiro: desconta os meses de 2025 (até a saída, ou 12 para quem ficou)
-TEMPO_1JAN = f"""({regras.TEMPO_MESES}) - CASE WHEN {regras.ATIVO} THEN 12
-    ELSE try_cast(mes_desligamento AS INT) END"""
 UFS = dict(zip("11 12 13 14 15 16 17 21 22 23 24 25 26 27 28 29 31 32 33 35 41 42 43 50 51 52 53 99".split(),
                "RO AC AM RR PA AP TO MA PI CE RN PB PE AL SE BA MG ES RJ SP PR SC RS MS MT GO DF NI".split()))
 ESFERAS = ("municipal", "estadual", "federal")
@@ -35,11 +33,11 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     con = duckdb.connect()
     silver_local.criar_visoes(con, PARQUET)
-    colunas = ["uf", "grupo", "esfera", "escolaridade", "novo", "n", "com", "g411", "cat_militar"]
+    colunas = ["uf", "grupo", "esfera", "escolaridade", "novo", "n", "com", "g411", "com_cbo_militar"]
     linhas = [dict(zip(colunas, l)) for l in con.execute(f"""
         SELECT substr(trim(municipio), 1, 2), grupo, esfera, escolaridade, coalesce(tempo_meses <= 36, false),
                count(*), count(salario), count(*) FILTER (WHERE trim(cbo) = '411005'),
-               count(*) FILTER (WHERE natureza LIKE '1%' AND categoria IN ('307', '314'))
+               count(*) FILTER (WHERE coalesce({regras.CBO_MILITAR}, false))
         FROM silver GROUP BY ALL""").fetchall()]
 
     def soma(campo="n", **filtro) -> int:
@@ -60,6 +58,7 @@ def main() -> None:
     ufs = sorted({l["uf"] for l in linhas} - {"99"})
     doc = ["# Fase B: medições antes de calcular", "",
            "Vínculos ativos em 31/12 e não abandonados, RAIS 2025. Gerado por `medir_brasil.py`.", "",
+           "Já com a regra de 2026-12-25: só uma fonte apontando militar é `militar_nao_confirmado`.", "",
            f"**⚠ foge do RJ:** distância do RJ, na mesma esfera, maior que o limite escrito em cada tabela, "
            f"só em recortes com pelo menos {br(MINIMO, 0)} vínculos. Os limites foram fixados antes de ver os números.", ""]
     resumo = {}
@@ -118,15 +117,15 @@ def main() -> None:
     tabela("militar_salario", "2a. Militar (duas fontes) sem salário", 20,
            lambda u, e: sem_salario(uf=u, grupo="militar", esfera=e), esferas=("estadual", "federal"))
     tabela("militar_so_cbo", "2b. Militar só pela CBO, sobre os que têm CBO militar", 10,
-           lambda u, e: (soma(uf=u, esfera=e, grupo="militar_nao_confirmado"), soma(uf=u, esfera=e, grupo=militares)),
+           lambda u, e: (soma("com_cbo_militar", uf=u, esfera=e, grupo="militar_nao_confirmado"),
+                         soma("com_cbo_militar", uf=u, esfera=e, grupo=militares)),
            esferas=("estadual", "federal"))
 
     def so_categoria(u, e):
-        fora_militar = {l["grupo"] for l in linhas} - set(militares)
-        so = soma("cat_militar", uf=u, esfera=e, grupo=fora_militar)
-        return so, so + soma(uf=u, esfera=e, grupo=militares)
+        nc = dict(uf=u, esfera=e, grupo="militar_nao_confirmado")
+        return soma(**nc) - soma("com_cbo_militar", **nc), soma(uf=u, esfera=e, grupo=militares)
 
-    tabela("militar_so_categoria", "2c. Militar só pela categoria (ficam como servidor ou outro grupo)", 10,
+    tabela("militar_so_categoria", "2c. Militar só pela categoria, sem CBO militar", 10,
            so_categoria, esferas=("estadual", "federal"))
     tabela("cedidos", "2d. Cedidos, sobre servidores mais cedidos", 2,
            lambda u, e: (soma(uf=u, esfera=e, grupo="servidor_cedido"), soma(uf=u, esfera=e, grupo=servidores)))
