@@ -1,6 +1,6 @@
 # Desenho da fase B: Brasil
 
-Status: **aprovado em 2026-12-25.** Os pontos marcados "a confirmar" são definições propostas depois da aprovação. Continua o desenho de 2026-12-24: o que foi decidido na fase A vale aqui, salvo o que este documento muda.
+Status: **aprovado em 2026-12-25.** O ponto marcado "A confirmar" (fase C) está em aberto. Continua o desenho de 2026-12-24: o que foi decidido na fase A vale aqui, salvo o que este documento muda.
 
 ## Objetivo
 Levar o estudo do RJ para o Brasil inteiro, **só 2025**, e responder a quatro perguntas novas. Aprender modelo estrela e carga de volume maior no Databricks.
@@ -28,7 +28,8 @@ Levar o estudo do RJ para o Brasil inteiro, **só 2025**, e responder a quatro p
 - Ganha, empata ou perde, com **empate** entre -5% e +5%.
 - **26 estados:** o DF não tem município.
 - Estado com mais de 20% de salário faltando em um dos lados aparece marcado e fica fora da contagem.
-- **Tamanho da cidade:** além da diferença direta, a **ajustada**: o privado de cada estado repesado para ter a mesma distribuição de faixa de população do servidor municipal. Valem as regras da seção "Mesma distribuição de lugar": cobertura abaixo de 90% marca, e sinal trocado marca e tira do título (**a confirmar:** o estado marcado fica fora da contagem ganha, empata, perde).
+- **Tamanho da cidade:** além da diferença direta, a **ajustada**: o privado de cada estado repesado para ter a mesma distribuição de faixa de população do servidor municipal. Vale a regra de "Mesma distribuição de lugar".
+- **Contagem dos estados:** ganha, empata ou perde só quando a diferença direta e a ajustada dão o **mesmo resultado**. Resultado diferente, ou cobertura abaixo de 90%, é **"depende da comparação"**, com o motivo, e continua no mapa em cor neutra. Ganha + empata + perde + depende + marcados por salário faltando = **26** (salário faltando tem precedência).
 - Na parada dos resultados, mostrar as duas diferenças do RJ e dizer se o -2% da fase A se mantém. A página do Rio não muda sem perguntar.
 - **CLT de prefeitura** fica fora de "servidor". É o grupo `celetista_publico` de esfera municipal (prefeitura, câmara, autarquia e fundação; estatais não entram). Peso por UF: CLT / (CLT + efetivos). Estado acima de 30% aparece marcado, e o documento mostra o resultado alternativo, com esses CLT somados aos efetivos.
 
@@ -81,7 +82,7 @@ Levar o estudo do RJ para o Brasil inteiro, **só 2025**, e responder a quatro p
 - **Queimados (RJ):** 1.181 servidores com código 11 em maio. Investigar e mostrar o resultado com e sem esses casos. A mesma busca roda no Brasil: município e mês em que o código 11 atinge mais de 100 servidores e mais de 5% dos servidores dali. Nada é removido sem aparecer.
 - Comparar também dentro da mesma escolaridade.
 - **Contrato:** no privado, o principal é o CLT por prazo indeterminado (tipos 10, 15, 20, 25); com os por prazo determinado fica como alternativa. Servidores (30 e 31) entram inteiros.
-- **Tempo de casa:** recortes "todos" e "até 36 meses", medidos em 1º de janeiro de 2025: tempo de emprego menos os meses trabalhados em 2025 (o mês do desligamento, ou 12 para quem ficou). Resultado negativo vira 0.
+- **Tempo de casa:** recortes "todos" e "até 36 meses", medidos em 1º de janeiro de 2025: tempo de emprego menos os meses trabalhados em 2025 (o mês do desligamento, ou 12 para quem ficou). De -1 até 0 mês vira 0. Abaixo de -1, ou sem valor, o tempo é **não informado**: conta em "todos", fica fora do "até 36 meses" e a quantidade é mostrada.
 - **Como a RAIS mede o tempo de quem saiu:** até o desligamento, não até 31/12. Verificado nos dados do RJ: entre admitidos em 2025 que saíram, o tempo é igual a (mês de saída - mês de admissão) com no máximo 1 mês de diferença; entre os que ficaram, a (12 - mês de admissão), idem. O dicionário só diz "tempo de emprego do trabalhador"; o manual não define. A data de saída é o fim do aviso prévio, mesmo indenizado (Manual da RAIS 2020).
 - **A manchete só sai se valer também entre os recém-chegados:** a ordem entre privado e cada esfera de servidor tem de ser a mesma em "todos" e em "até 36 meses".
 
@@ -96,7 +97,7 @@ Servidor e privado se espalham de forma diferente pelo país. Além da diferenç
 - o privado é repesado para ter a mesma distribuição de UF e faixa de população do servidor (na B4, dentro de cada faixa, só a UF);
 - o resultado é a mediana ponderada do privado;
 - célula sem privado sai do peso, e a parte do servidor coberta é mostrada. Cobertura abaixo de 90% marca o recorte;
-- se o sinal da diferença mudar, o recorte é marcado e **não vira título**.
+- o recorte só tem resultado (ganha, empata, perde) se a diferença direta e a ajustada concordarem, com empate entre -5% e +5% (limites incluídos, sem arredondar). Se discordarem, ou a cobertura ficar abaixo de 90%, é "depende da comparação", com o motivo, e **não vira título**. Vale para B1, B2 e B4.
 
 Limite: o município é o do estabelecimento. Órgãos estaduais e federais tendem a registrar os vínculos na sede, o que distorce a faixa de cidade deles.
 
@@ -117,7 +118,7 @@ O mesmo dashboard, com o padrão aprovado na fase A. O rascunho de cada página 
 | Aba | Conteúdo |
 |---|---|
 | A resposta, Nível médio, Por que muda | as três páginas aprovadas da fase A, sem mudança, marcadas como Rio de Janeiro |
-| Estados (B1) | três números grandes (ganha, empata, perde) nas cores que o mapa usa, fazendo o papel da legenda, e o mapa por estado |
+| Estados (B1) | números grandes (ganha, empata, perde, depende da comparação) nas cores que o mapa usa, fazendo o papel da legenda, e o mapa por estado; "depende" em cor neutra, e marcados por salário faltando e DF identificáveis |
 | Profissões (B2) | barras horizontais ordenadas pela diferença; mensal e por hora em páginas separadas, se as duas tiverem mensagem |
 | Quem é mandado embora (B3) | colunas por grupo: de cada 100, quantos foram mandados embora |
 | Cidades (B4) | as quatro faixas de população, servidor municipal x privado; a parte da prefeitura no emprego em outra página |
@@ -177,6 +178,7 @@ Se a cota não permitir o degrau 3, a alternativa é calcular por região. Decid
 - Salário faltando por UF e esfera.
 - PC x Databricks nas tabelas das quatro perguntas.
 - Toda chave dos fatos existe na sua dimensão; o que não existir vai para "não informado".
+- B1: os quatro grupos mais os marcados por salário faltando somam 26, em cada escolaridade e tempo de casa.
 - Desligamentos: a soma dos grupos é igual ao total de quem começou o ano.
 - Militares e cedidos por UF: as regras foram decididas olhando só o RJ.
 

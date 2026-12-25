@@ -93,28 +93,30 @@
 
 ### 9. Estrela
 **Arquivos:** `src/pipeline/perguntas.py` (só SQL), `tests/test_perguntas.py`.
-- Produz: `FATO_VINCULOS` (silver + profissão e faixa), `FATO_DESLIGAMENTOS` (só quem atende `COMECOU_ANO`; contagem por UF, município, grupo, esfera, escolaridade, contrato, `tempo_casa_1jan`, motivo, `mes_desligamento` e abandonado, **sobre a bronze classificada**, antes do filtro de ativos), `DIM_OCUPACAO`, `DIM_ESCOLARIDADE`, `DIM_GRUPO`.
+- Produz: `FATO_VINCULOS` (silver + profissão e faixa), `FATO_DESLIGAMENTOS` (só quem atende `COMECOU_ANO`; contagem por UF, município, grupo, esfera, escolaridade, contrato, faixa de `tempo_casa_1jan` (não os meses), motivo, `mes_desligamento` e abandonado, **sobre a bronze classificada**, antes do filtro de ativos), `DIM_OCUPACAO`, `DIM_ESCOLARIDADE`, `DIM_GRUPO`.
 - Testes: demitido (inativo) aparece nos desligamentos e não nos vínculos; chave sem dimensão vira "não informado".
 
 ### 10. B1, municipal por estado
 **Arquivos:** `perguntas.py` (`B1_ESTADOS`), `tests/test_perguntas.py`.
-- Saída: `uf, escolaridade, tempo_casa, salario_servidor, salario_privado, diferenca, resultado, salario_com_clt, diferenca_com_clt, peso_clt, marcado_clt, marcado_salario, vinculos_servidor, vinculos_privado, poucos_dados` (menos de 100 salários), `salario_privado_ajustado, diferenca_ajustada, cobertura, sinal_mudou`.
+- Saída: `uf, escolaridade, tempo_casa, salario_servidor, salario_privado, diferenca, resultado, salario_com_clt, diferenca_com_clt, peso_clt, marcado_clt, marcado_salario, vinculos_servidor, vinculos_privado, poucos_dados` (menos de 100 salários), `salario_privado_ajustado, diferenca_ajustada, cobertura, resultado_direto, resultado_ajustado, motivo`.
+- `resultado`: `salario_faltando` (tem precedência), `depende` (resultados diferentes ou cobertura abaixo de 90%; `motivo` diz qual), `ganha`, `empata` ou `perde`.
+- Testes: +3% e +8% (mesmo sinal) dá `depende`; os cinco valores de `resultado` somam 26 em cada escolaridade e tempo de casa.
 - Ajustada: o privado de cada estado pesa pela faixa de população do servidor municipal dali, com a mesma mediana ponderada da tarefa 11 (a função de peso é uma só).
-- Testes da ajustada: estado inventado com duas faixas em que o sinal **vira**; distribuições iguais dão ajustada igual à direta; faixa sem privado baixa a `cobertura` e marca abaixo de 90%.
+- Testes da ajustada: estado inventado com duas faixas em que o resultado **muda**; distribuições iguais dão ajustada igual à direta; faixa sem privado baixa a `cobertura` e marca abaixo de 90%.
 - Testes: empate em -5% e +5%; DF ausente; `marcado_salario` acima de 20%; `marcado_clt` acima de 30% com a diferença alternativa diferente da principal.
 
 ### 11. B2, profissões, com o privado ajustado
 **Arquivos:** `perguntas.py` (`B2_PROFISSOES`), `tests/test_perguntas.py`.
-- Saída: `profissao, esfera, medida (mensal|hora), salario_servidor, salario_privado, diferenca, salario_privado_ajustado, diferenca_ajustada, cobertura, sinal_mudou, vinculos_servidor, vinculos_privado, marcado_salario` (mais de 20% sem salário).
+- Saída: `profissao, esfera, medida (mensal|hora), salario_servidor, salario_privado, diferenca, salario_privado_ajustado, diferenca_ajustada, cobertura, resultado_direto, resultado_ajustado, resultado, motivo, vinculos_servidor, vinculos_privado, marcado_salario` (mais de 20% sem salário). `resultado` segue a regra da tarefa 10 (a função é uma só).
 - Ajustada: contam só os vínculos **com valor naquela medida** (mensal e hora em separado), nos dois lados. Cada privado pesa (parte do servidor na célula UF x faixa) / (privados na célula).
 - Mediana ponderada: média entre o menor salário com peso acumulado >= 0,5 - 1e-9 e o menor com peso acumulado > 0,5 + 1e-9. Assim, com pesos iguais, dá o mesmo que `median()`, e DuckDB e Spark escolhem as mesmas linhas.
 - Teste: distribuições idênticas, ajustada igual à direta.
-- Testes: um caso inventado em que o sinal **vira** ao ajustar; célula sem privado baixa a `cobertura`; 99 vínculos não aparece e 100 aparece; total das esferas com `esfera = 'todas'`.
+- Testes: um caso inventado em que o resultado **muda** ao ajustar; célula sem privado baixa a `cobertura`; 99 vínculos não aparece e 100 aparece; total das esferas com `esfera = 'todas'`.
 
 ### 12. B3, quem é mandado embora
 **Arquivos:** `perguntas.py` (`B3_DESLIGAMENTOS`), `tests/test_perguntas.py`, `docs/analises/fase-b-queimados.md`.
-- `tempo_casa_1jan` = `tempo_meses` menos (`mes_desligamento`, ou 12 se ficou), com piso 0; recorte `ate_36_meses` quando <= 36.
-- Testes do tempo de casa: saiu em junho com 40 meses dá 34 (entra em até 36); ficou com 48 dá 36 (entra); ficou com 49 (não entra); negativo vira 0; privado por prazo determinado fora do principal; ordem que se inverte entre os recém-chegados deixa `vale_nos_recem_chegados` falso.
+- `tempo_casa_1jan` = `tempo_meses` menos (`mes_desligamento`, ou 12 se ficou); de -1 até 0 vira 0; abaixo de -1 ou sem valor é `nao_informado`. Faixa: `ate_36`, `mais_de_36`, `nao_informado`.
+- Testes do tempo de casa: saiu em junho com 40 meses dá 34 (entra em até 36); ficou com 48 dá 36 (entra); ficou com 49 (não entra); -1 vira 0; -1,1 é não informado, conta em todos e fica fora de até 36; privado por prazo determinado fora do principal; ordem que se inverte entre os recém-chegados deixa `vale_nos_recem_chegados` falso.
 - Saída: `tempo_casa, vale_nos_recem_chegados, grupo, esfera, escolaridade, contrato, variante (principal|com_abandonados|sem_picos), grupo_motivo, saidas, comecaram`.
 - Testes: a soma dos grupos é igual a `comecaram`; variantes mudam como esperado.
 - **Queimados:** olhar os 1.181 (natureza, tipo de vínculo, tipo de admissão, tempo de emprego, e se há readmissões no mesmo órgão). Escrever o que se sabe e o que não, com o resultado com e sem eles.
@@ -124,7 +126,7 @@
 
 ### 13. B4, tamanho da cidade
 **Arquivos:** `perguntas.py` (`B4_CIDADES`), `tests/test_perguntas.py`.
-- Saída: `faixa, escolaridade, salario_servidor, salario_privado, diferenca, diferenca_ajustada, cobertura, sinal_mudou, parte_efetivos, parte_comissionados, parte_temporarios, parte_clt, vinculos_servidor, vinculos_privado, poucos_dados, marcado_salario`.
+- Saída: `faixa, escolaridade, salario_servidor, salario_privado, diferenca, diferenca_ajustada, cobertura, resultado_direto, resultado_ajustado, resultado, motivo, parte_efetivos, parte_comissionados, parte_temporarios, parte_clt, vinculos_servidor, vinculos_privado, poucos_dados, marcado_salario`.
 - Ajustada só por UF dentro da faixa.
 
 ### 14. Rodar tudo no PC e ler os resultados
