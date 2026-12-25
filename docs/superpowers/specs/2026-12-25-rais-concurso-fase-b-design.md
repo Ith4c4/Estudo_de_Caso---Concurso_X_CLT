@@ -1,122 +1,98 @@
 # Desenho da fase B: Brasil
 
-Status: **proposta, aguardando aprovação.** Continua o desenho de 2026-12-24. Tudo o que foi decidido na fase A vale aqui, salvo o que este documento muda.
+Status: **aprovado em 2026-12-25.** Os pontos marcados "a confirmar" são definições propostas depois da aprovação. Continua o desenho de 2026-12-24: o que foi decidido na fase A vale aqui, salvo o que este documento muda.
 
 ## Objetivo
-Levar o estudo do RJ para o Brasil inteiro (RAIS 2025) e responder a quatro perguntas novas. Aprender modelo estrela e carga de volume maior no Databricks.
+Levar o estudo do RJ para o Brasil inteiro, **só 2025**, e responder a quatro perguntas novas. Aprender modelo estrela e carga de volume maior no Databricks.
 
 ## Perguntas
 | # | Pergunta | Fase |
 |---|---|---|
 | B1 | O concurso municipal só empata no Rio, ou no Brasil todo? | B |
 | B2 | Em quais profissões o concurso compensa, e em quais não? | B |
-| B3 | Quanto vale a estabilidade? | B |
+| B3 | Quem corre mais risco de ser mandado embora? | B |
 | B4 | Em cidade pequena, a prefeitura é o melhor emprego? | B |
 | C1 | E contra o informal e o autônomo? | C |
 | C2 | O servidor está entre os quantos por cento que mais ganham no Brasil? | C |
 
 ## Fora do escopo da fase B
-- Outros anos (evolução no tempo) e recortes de sexo e raça.
+- Outros anos e recortes de sexo e raça.
 - Causa: continua sendo diferença entre grupos.
-- PNAD Contínua: terá desenho próprio na fase C.
+- PNAD Contínua: desenho próprio na fase C.
 
 ## Como cada pergunta será respondida
 
 ### B1. Municipal por estado
 - Servidor municipal x celetista privado **do mesmo estado**, com a mesma escolaridade (médio e superior completo).
-- Dois recortes: todos e até 36 meses no emprego. O segundo é o principal.
-- Entrega: em quantos estados o municipal ganha, empata ou perde. **Empate** = diferença entre -5% e +5%.
+- Dois recortes: todos e até 36 meses. O segundo é o principal.
+- Ganha, empata ou perde, com **empate** entre -5% e +5%.
+- **26 estados:** o DF não tem município.
 - Estado com mais de 20% de salário faltando em um dos lados aparece marcado e fica fora da contagem.
+- **CLT de prefeitura** fica fora de "servidor". É o grupo `celetista_publico` de esfera municipal (prefeitura, câmara, autarquia e fundação; estatais não entram). Peso por UF: CLT / (CLT + efetivos). Estado acima de 30% aparece marcado, e o documento mostra o resultado alternativo, com esses CLT somados aos efetivos.
 
 ### B2. Profissões
-- Profissão pela CBO, no nível de família (4 primeiros dígitos).
-- **Lista fechada antes de olhar os resultados**, para não escolher só os casos que chamam atenção: professor da educação básica, professor universitário, enfermeiro, técnico de enfermagem, médico, dentista, psicólogo, assistente social, advogado, contador, engenheiro civil, analista de TI, técnico de TI, assistente administrativo, motorista.
-- Salário mensal **e** por hora: em saúde e ensino a jornada muda muito entre os dois lados.
-- Mínimo de 100 vínculos com salário em cada lado.
-- Limite conhecido: muito servidor é registrado com ocupação genérica de administração, então parte da profissão real fica escondida. Medir quantos são.
+- Superior ou médio completo, conforme a profissão; **até 36 meses**; **separado por esfera**. O total das esferas pode existir na tabela, mas não vira manchete.
+- Recorte com menos de 100 vínculos com salário, em qualquer dos dois lados, não aparece.
+- Salário mensal e por hora.
+- Lista fechada. Códigos da planilha "ocupação" do dicionário da RAIS (**a confirmar**: a escolaridade de cada uma e os códigos deixados de fora):
 
-### B3. Estabilidade
-- População: quem **começou 2025 empregado** (não admitido no ano). Não se usa só o estoque de 31/12, porque quem foi demitido já não está nele.
-- Medida: de cada 100 que começaram o ano, quantos saíram, por motivo.
-- **Cuidado com os nomes do dicionário:** o código **11** ("Demissão sem Justa Causa") é iniciativa do **empregador**. O código **21** ("Desligamento sem Justa Causa") é iniciativa do **empregado** ou exoneração a pedido. Trocar os dois inverte a resposta.
+| Profissão | Escolaridade | CBO | Fica de fora |
+|---|---|---|---|
+| Professor da educação básica | superior | 2311, 2312, 2313, 2321, 2392, 331105, 331205 | 331110 (auxiliar de desenvolvimento infantil) |
+| Professor universitário | superior | 2341 a 2349 | |
+| Enfermeiro | superior | 2235 | |
+| Técnico de enfermagem | médio | 322205, 322210, 322215, 322220, 322245 | auxiliares e instrumentador |
+| Médico | superior | 2231, 2251, 2252, 2253 | |
+| Dentista | superior | 2232 | |
+| Psicólogo | superior | 2515 | |
+| Assistente social | superior | 251605 | 251610 (economista doméstico) |
+| Advogado | superior | 2410 | 2412 (procuradores) |
+| Contador | superior | 252210 | auditor e perito |
+| Engenheiro civil | superior | 2142 | |
+| Analista de TI | superior | 2124 | |
+| Técnico de TI | médio | 317105, 317110, 317120, 317205, 317210 | 317115 (máquinas CNC) |
+| Assistente administrativo | médio | 411010 | 411005 (auxiliar de escritório) |
+| Motorista | médio | 782305, 782310, 782405, 782410, 782415, 782510, 782515 | táxi e caminhoneiro autônomo |
 
-| Grupo de motivo | Códigos |
+- Os códigos 331105 e 331205 têm "nível médio" no nome, mas concentram muito professor municipal com superior (no RJ, 3312 é a maior família do município). Sem eles a profissão fica pela metade.
+
+### B3. Quem é mandado embora
+- População: quem **começou 2025 empregado** (mês de admissão 0), antes do filtro de ativos.
+- Medida: de cada 100, quantos saíram, por motivo. A manchete soma 10 e 11. Conta vínculos, não pessoas.
+- **Cuidado com os nomes do dicionário:** **11** é iniciativa do **empregador**; **21** é iniciativa do **empregado** ou exoneração a pedido.
+
+| Grupo | Códigos |
 |---|---|
+| Não saiu | 00 |
 | Mandado embora sem justa causa | 11 |
 | Mandado embora com justa causa | 10 |
-| Pediu para sair | 20, 21 |
+| Pediu para sair (20 é rescisão indireta) | 20, 21 |
 | Acordo | 90 |
 | Fim de contrato | 12 |
-| Não é perda de emprego (transferência, posse em outro cargo, redistribuição, cessão, mudança de regime) | 22, 30 a 34, 40 |
-| Aposentadoria, reforma ou morte | 50, 60 a 65, 70 a 80 |
+| Empresa encerrou (fora da manchete, **a confirmar**) | 24 |
+| Morte do empregador | 65 |
+| Não é perda de emprego | 22, 30 a 36, 40 |
+| Aposentadoria, reforma ou morte do trabalhador | 50, 60, 62 a 64, 70 a 76, 78 a 82 |
 
+- Código fora da tabela para a carga.
+- **Abandonados** (mês de admissão 0, ativos e sem sinal de vida) ficam fora da conta principal. O documento mostra o resultado com eles dentro.
+- **Queimados (RJ):** 1.181 servidores com código 11 em maio. Investigar e mostrar o resultado com e sem esses casos. A mesma busca roda no Brasil: município e mês em que o código 11 atinge mais de 100 servidores e mais de 5% dos servidores dali (**a confirmar** o corte). Nada é removido sem aparecer.
 - Comparar também dentro da mesma escolaridade e só entre contratos por prazo indeterminado.
-- A mesma pessoa pode ser demitida e recontratada no ano: a medida conta vínculos.
 
 ### B4. Tamanho da cidade
-- Fonte nova: população estimada de 2025 por município (IBGE).
 - Faixas: até 20 mil, 20 a 100 mil, 100 a 500 mil, acima de 500 mil habitantes.
-- Em cada faixa: (a) salário do servidor municipal x celetista privado, com a mesma escolaridade; (b) quanto do emprego formal da cidade está na prefeitura, com efetivos, comissionados e temporários separados.
-- "Melhor emprego" aqui quer dizer maior salário mediano. A estabilidade vem da B3.
+- População: [estimativa_dou_2025](https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/estimativa_dou_2025.ods), do IBGE, arquivo com data de 01/09/2025 no servidor. A RAIS usa código de 6 dígitos; a ligação será conferida município a município.
+- Em cada faixa: (a) salário do servidor municipal x celetista privado, com a mesma escolaridade; (b) parte da prefeitura no emprego formal, com efetivos, comissionados, temporários e CLT separados.
+- "Melhor emprego" é maior salário mediano. O risco de ser mandado embora vem da B3.
 
-## Abordagens consideradas
-| Abordagem | Ganha | Perde |
-|---|---|---|
-| 1. Aumentar a `gold.indicadores` com mais colunas | Reaproveita tudo | Combinações demais (estado x profissão x cidade x escolaridade x esfera), quase todas vazias |
-| 2. Só modelo estrela, com o painel calculando na hora | Qualquer recorte | Mediana sobre dezenas de milhões de linhas a cada clique, gastando cota |
-| 3. **Estrela + uma tabela pronta por pergunta** | Modelo flexível e painel leve | Mais tabelas para manter |
+### Mesma distribuição de lugar (B2 e B4)
+Servidor e privado se espalham de forma diferente pelo país. Além da diferença direta, calcular a **ajustada**:
+- o privado é repesado para ter a mesma distribuição de UF e faixa de população do servidor (na B4, dentro de cada faixa, só a UF);
+- o resultado é a mediana ponderada do privado;
+- célula sem privado sai do peso, e a parte do servidor coberta é mostrada. Cobertura abaixo de 90% marca o recorte (**a confirmar**);
+- se o sinal da diferença mudar, o recorte é marcado e **não vira título**.
 
-**Recomendada: 3.** O painel lê só as tabelas prontas. A estrela serve para calculá-las e para perguntas novas.
-
-## Modelo de dados
-```
-              dim_municipio (UF, região, capital, população, faixa)
-                    │
-dim_ocupacao ── fato_vinculos ── dim_escolaridade
-                    │
-              dim_grupo (grupo, esfera)
-```
-
-| Tabela (schema `gold`) | Uma linha é | Para quê |
-|---|---|---|
-| `fato_vinculos` | um vínculo ativo em 31/12 e não abandonado | salário e tempo (B1, B2, B4) |
-| `fato_desligamentos` | uma combinação de dimensões e motivo, com a contagem | B3 |
-| `dim_municipio`, `dim_ocupacao`, `dim_escolaridade`, `dim_grupo` | um item | descrever os fatos |
-| `b1_estados`, `b2_profissoes`, `b3_estabilidade`, `b4_cidades` | uma linha do resultado | alimentar o painel |
-| `indicadores` | como na fase A | continua existindo |
-
-**Por que dois fatos diferentes:** contagem pode ser somada, então os desligamentos já ficam resumidos. Mediana não pode, então o salário precisa ficar por vínculo.
-
-As dimensões são compartilhadas pelos dois fatos. As regras continuam em um só arquivo, usado no PC e no Spark.
-
-## Coleta
-- Todos os arquivos de vínculos de 2025, um por vez: baixar, testar, filtrar colunas e gravar um Parquet por UF.
-- Colunas novas: motivo do desligamento, mês de admissão, mês de desligamento e tipo de admissão. Sexo e raça também são coletados, **só para não refazer a coleta** se a pergunta entrar depois.
-- Tamanho, estimado pela proporção do RJ: cerca de 4 GB compactados para baixar e de 1,5 a 2,5 GB em Parquet. Confirmar no FTP antes.
-
-## Ordem de carga, com parada em cada degrau
-1. **RJ no pipeline novo.** Os 683 recortes da fase A têm que sair idênticos. Se mudar um, a fase B quebrou algo.
-2. **Uma região pequena**, para ver outros estados e medir tempo e cota.
-3. **Brasil inteiro**, uma execução.
-
-Se a cota não permitir o degrau 3, a alternativa é calcular a `fato_vinculos` por região. Decidir só se acontecer.
-
-## Conferências
-- Vínculos ativos em 31/12, **por UF**, iguais à tabela oficial da RAIS 2025.
-- Salário faltando por UF e esfera, medido no PC antes de gastar cota.
-- PC x Databricks nas tabelas das quatro perguntas.
-- Toda chave dos fatos existe na sua dimensão. O que não existir é contado em "não informado", nunca descartado em silêncio.
-- Motivos de desligamento: a soma dos grupos, mais quem não foi desligado (código 00), é igual ao total de quem começou o ano.
-- Militares e cedidos: repetir a conferência da fase A por UF. As regras foram decididas olhando só o RJ.
-
-## Pontos de parada
-| Condição | O que fazer |
-|---|---|
-| Os números do RJ mudaram | parar |
-| Contagem de uma UF diferente da oficial | parar e explicar |
-| Mais de 20% sem salário entre os servidores municipais em mais de 5 estados | parar: a B1 pode não se sustentar |
-| Mais de 30% dos servidores municipais em ocupação genérica | parar: rever a B2 |
-| Não dá para saber quem começou o ano empregado | parar: rever a B3 |
+Limite: o município é o do estabelecimento. Órgãos estaduais e federais tendem a registrar os vínculos na sede, o que distorce a faixa de cidade deles.
 
 ## Painel
 O mesmo dashboard, com o padrão aprovado na fase A. O rascunho de cada página é aprovado em texto antes de montar.
@@ -137,7 +113,7 @@ O mesmo dashboard, com o padrão aprovado na fase A. O rascunho de cada página 
 | A resposta, Nível médio, Por que muda | as três páginas aprovadas da fase A, sem mudança, marcadas como Rio de Janeiro |
 | Estados (B1) | três números grandes (ganha, empata, perde) nas cores que o mapa usa, fazendo o papel da legenda, e o mapa por estado |
 | Profissões (B2) | barras horizontais ordenadas pela diferença; mensal e por hora em páginas separadas, se as duas tiverem mensagem |
-| Estabilidade (B3) | colunas por grupo: de cada 100, quantos foram mandados embora |
+| Quem é mandado embora (B3) | colunas por grupo: de cada 100, quantos foram mandados embora |
 | Cidades (B4) | as quatro faixas de população, servidor municipal x privado; a parte da prefeitura no emprego em outra página |
 | Como ler | uma só, para as fases A e B |
 
@@ -149,28 +125,66 @@ Ideias de páginas, filtros, mapa e Genie: vídeo "DASHBOARDS no Databricks AI B
 
 ## Critérios de pronto da fase B
 - As quatro perguntas respondidas no README, com o número de vínculos de cada recorte.
-- Todas as conferências acima passando.
+- Todas as conferências abaixo passando.
 - Do download ao painel seguindo só o README.
+
+## Abordagem
+Modelo estrela mais uma tabela pronta por pergunta. O painel lê só as tabelas prontas; a estrela serve para calculá-las e para perguntas novas. Descartadas: engordar a `gold.indicadores` (combinações demais) e calcular na tela (mediana sobre dezenas de milhões de linhas a cada clique).
+
+## Modelo de dados
+```
+              dim_municipio (UF, região, população, faixa)
+                    │
+dim_ocupacao ── fato_vinculos ── dim_escolaridade
+                    │
+              dim_grupo (grupo, esfera)
+```
+
+| Tabela (schema `gold`) | Uma linha é | Para quê |
+|---|---|---|
+| `fato_vinculos` | um vínculo ativo em 31/12 e não abandonado | salário e tempo (B1, B2, B4) |
+| `fato_desligamentos` | uma combinação de dimensões e motivo, com a contagem | B3, calculada antes do filtro de ativos |
+| `dim_municipio`, `dim_ocupacao`, `dim_escolaridade`, `dim_grupo` | um item | descrever os fatos |
+| `b1_estados`, `b2_profissoes`, `b3_desligamentos`, `b4_cidades` | uma linha do resultado | alimentar o painel |
+| `indicadores` | como na fase A, **filtrada na UF 33** | o painel do Rio não muda |
+
+Contagem pode ser somada, mediana não: os desligamentos ficam resumidos e o salário fica por vínculo. As regras continuam em um só arquivo, usado no PC e no Spark.
+
+## Coleta
+- Sete arquivos de vínculos, **por região** (MG/ES/RJ, SP, Sul, Nordeste, Centro-Oeste, Norte e `NI`), 3,8 GB compactados. Um por vez: baixar, testar, filtrar colunas e gravar um Parquet por UF.
+- Colunas novas: motivo do desligamento, mês de admissão, mês de desligamento e tipo de admissão. Sexo e raça também, só para não refazer a coleta.
+- O Brasil deve ter cerca de 85 milhões de linhas (estimativa pela proporção do RJ).
+
+## Os 3.065 vínculos
+A Tabela 5 do [sumário executivo](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/rais/rais-2025/sumario-executivo_rais-2025.pdf) soma 59.967.880 nas 27 UFs e 59.970.945 no Brasil. A diferença é o arquivo `NI`: ele tem **exatamente 3.065** vínculos ativos e não abandonados, todos com município 99 (não identificado). Contam no total do Brasil e em nenhuma UF; na B1 e na B4 aparecem como "não informado".
+
+## Ordem de carga, com parada em cada degrau
+0. **Tudo no PC primeiro**, sobre o Brasil, antes de gastar cota.
+1. **RJ no pipeline novo.** Os 683 recortes da fase A têm que sair idênticos.
+2. **Uma região pequena** (Norte), junto com o RJ, para medir tempo e cota.
+3. **Brasil inteiro**, uma execução.
+
+Se a cota não permitir o degrau 3, a alternativa é calcular por região. Decidir só se acontecer.
+
+## Conferências
+- Vínculos ativos e não abandonados por UF iguais à Tabela 5; `NI` igual a 3.065; soma igual a 59.970.945.
+- Salário faltando por UF e esfera.
+- PC x Databricks nas tabelas das quatro perguntas.
+- Toda chave dos fatos existe na sua dimensão; o que não existir vai para "não informado".
+- Desligamentos: a soma dos grupos é igual ao total de quem começou o ano.
+- Militares e cedidos por UF: as regras foram decididas olhando só o RJ.
+
+## Pontos de parada
+| Condição | O que fazer |
+|---|---|
+| Os números do RJ mudaram | parar |
+| Contagem de uma UF ou do `NI` diferente da oficial | parar e explicar |
+| Mais de 20% sem salário entre os servidores municipais em mais de 5 estados | parar: a B1 pode não se sustentar |
+| Mais de 30% dos servidores municipais em ocupação genérica (411005; "assistente administrativo" não conta, **a confirmar** a lista) | parar: rever a B2 |
+| Código de desligamento fora da tabela | parar |
+| Falha ou cota estourada no Databricks | parar, sem repetir |
 
 ## Fase C, só o rumo
 PNAD Contínua anual de 2025, do IBGE. É pesquisa por **amostra**: exige os pesos e margem de erro, e só se compara com a RAIS em resultados agregados. C1 inclui sem carteira e conta própria. C2 localiza a mediana do servidor na distribuição de rendimento do país. A confirmar: se a pesquisa separa estatutário de militar.
 
-## Antes de começar
-1. Colocar a imagem do painel no README e marcar a fase A como versão `v1.0`.
-2. Aprovar este desenho.
-
 O e-mail no histórico e "o que eu aprendi" ficam para antes de tornar o repositório público. Não impedem a fase B.
-
-## Escolhas propostas, para confirmar
-- Só 2025.
-- Empate entre -5% e +5%.
-- As quatro faixas de população.
-- A lista de 15 profissões.
-- Os limites dos pontos de parada (20%, 30% e 5 estados).
-
-## A confirmar nas fontes
-- Lista e tamanho dos arquivos no FTP.
-- Nomes reais das colunas novas no arquivo e como vem quem não foi admitido no ano.
-- Total oficial por UF.
-- Códigos de família da CBO das 15 profissões.
-- Publicação da população de 2025 por município.
