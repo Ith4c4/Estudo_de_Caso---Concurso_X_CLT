@@ -101,6 +101,12 @@ Servidor e privado se espalham de forma diferente pelo país. Além da diferenç
 
 Limite: o município é o do estabelecimento. Órgãos estaduais e federais tendem a registrar os vínculos na sede, o que distorce a faixa de cidade deles.
 
+## Robustez, pedida depois da Parada 4 (2026-12-25)
+- **Idade:** na B1, na B2 e na B0, uma terceira conta dá ao privado a mesma distribuição de lugar **e idade** (até 29, 30-39, 40-49, 50 ou mais) do servidor, com a cobertura mostrada. É teste: não muda resultado nem categoria.
+- **Brasil por esfera (`b0_brasil`):** superior e médio, até 36 meses, municipal, estadual e federal contra o privado: direta, ajustada por lugar e por lugar e idade, com e sem o DF, e quantos novos servidores há em cada esfera.
+- **Horas (B2):** mediana de horas contratadas dos dois lados. Se mais de 25% dos privados têm menos de 20 h por semana, o recorte é "muito horista" e o percentual mensal dele não vira título. O limite foi fixado antes de olhar o resultado.
+- **Rio:** o -2% do municipal continua publicado, com a linha "Comparando cidades de tamanho parecido, o municipal passa a +12%." no README e no painel.
+
 ## Três regras de apresentação (decididas na Parada 2, 2026-12-25)
 - **Militares, no Brasil todo:** em órgão público, se só uma das fontes (ocupação CBO do grupo 0 ou categoria 307/314) aponta militar, o grupo é `militar_nao_confirmado`, fora das comparações.
 - **São Paulo:** o corte do CLT de prefeitura continua em 30%, mas o resultado de SP é sempre mostrado também com esses CLT somados aos efetivos, dizendo se a conclusão muda.

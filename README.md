@@ -2,6 +2,7 @@
 
 **Depende de qual concurso.** Com superior completo e até 3 anos no emprego, o servidor federal ganha 261% a mais que o empregado privado,
 o estadual 72% a mais e o municipal, 2% a menos.
+Comparando cidades de tamanho parecido, o municipal passa a +12% ([fase B](docs/analises/fase-b-resultados.md)): o -2% é a conta direta, que mistura cidades grandes e pequenas.
 E 66% desses novos servidores são municipais.
 
 ![Primeira página do painel](docs/imagens/dashboard.png)
@@ -80,7 +81,7 @@ As regras de classificação estão em um só arquivo, [regras.py](src/pipeline/
 1. **Total oficial:** 6.897.057 linhas do RJ, menos 1.962.053 inativas em 31/12, menos 63.722 abandonadas, dá **4.871.282**, igual à Tabela 2 oficial da RAIS 2025.
 2. **PC x Databricks:** o mesmo arquivo passa pelas mesmas regras nos dois lugares. Contagens, somas, vazios, regras de qualidade e as 683 linhas da gold são comparados um a um ([conferir.py](src/ingestao/conferir.py)), sem divergência.
 3. **Dashboard:** nas quatro páginas, salários, diferenças, destaques, tempos, contagens e percentuais sem salário, inclusive os escritos à mão nos textos, são comparados com a gold calculada no PC. Ficam fora as idades medianas (vêm da análise no PC) e o salário mínimo (vem do decreto) ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
-4. **Testes:** 248 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
+4. **Testes:** 260 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
 
 ## Limitações
 

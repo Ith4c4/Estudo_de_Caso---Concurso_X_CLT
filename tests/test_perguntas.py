@@ -12,7 +12,7 @@ DIM = [{"municipio": "330001", "faixa": "até 20 mil"}, {"municipio": "330002", 
 
 def vinculos(n=1, **campos):
     padrao = {"ano": 2025, "municipio": "330001", "grupo": "celetista_privado", "esfera": "nao_se_aplica",
-              "escolaridade": MEDIO, "salario": 1000.0, "salario_hora": 10.0, "tempo_meses": 12.0, "cbo": "411005"}
+              "escolaridade": MEDIO, "salario": 1000.0, "salario_hora": 10.0, "tempo_meses": 12.0, "cbo": "411005", "idade": 35, "horas": 40.0}
     return [padrao | campos] * n
 
 
@@ -263,3 +263,46 @@ def test_b3_federal_que_muda_de_lado_sem_o_df_depende():
     [r] = [l for l in linhas(con, perguntas.B3_FEDERAL.format(b3="b3"))
            if (l["grupo"], l["tempo_casa"], l["escolaridade"]) == ("comissionado", "todos", "todas")]
     assert (r["com_df"], r["privado_com_df"], r["sem_df"], r["resultado"]) == (25.0, 20.0, 0.0, "depende da comparação")
+
+
+@pytest.mark.parametrize("idade, faixa", [(18, "até 29"), (29, "até 29"), (30, "30 a 39"), (39, "30 a 39"),
+                                          (40, "40 a 49"), (49, "40 a 49"), (50, "50 ou mais")])
+def test_faixas_de_idade(idade, faixa):
+    assert linhas(estrela(servidor(idade=idade)), "SELECT faixa_idade FROM fato") == [{"faixa_idade": faixa}]
+
+
+def test_b1_conta_com_idade_nao_muda_a_categoria():
+    # o privado mais velho ganha o mesmo que o servidor; o jovem, maioria, ganha a metade
+    r = b1(servidor(100, salario=2000.0, idade=55) + vinculos(300, salario=1000.0, idade=25)
+           + vinculos(100, salario=2000.0, idade=55))
+    assert (r["diferenca"], r["diferenca_ajustada"], r["diferenca_idade"], r["cobertura_idade"]) == (100.0, 100.0, 0.0, 1.0)
+    assert r["resultado"] == "ganha"
+
+
+def test_b1_idade_sem_privado_baixa_so_a_cobertura_da_conta_com_idade():
+    r = b1(servidor(100, idade=55) + servidor(100, idade=25) + vinculos(100, idade=25))
+    assert (r["cobertura"], r["cobertura_idade"]) == (1.0, 0.5)
+
+
+def test_b2_marca_privado_com_muito_horista():
+    silver = enfermeiros(100) + enfermeiros(70, False) + enfermeiros(30, False, horas=12.0)
+    [r] = b2(silver)
+    assert (r["horas_servidor"], r["horas_privado"], r["pct_privado_menos_20h"], r["marcado_horista"]) == (
+        40.0, 40.0, 30.0, True)
+    assert r["diferenca_idade"] == 0.0
+    [r] = b2(enfermeiros(100) + enfermeiros(75, False) + enfermeiros(25, False, horas=12.0))
+    assert r["marcado_horista"] is False
+
+
+def test_b0_por_esfera_com_e_sem_o_df():
+    novos = {"escolaridade": SUPERIOR}
+    silver = (servidor(100, esfera="federal", municipio="530010", salario=3000.0, **novos)
+              + vinculos(100, municipio="530010", **novos)
+              + servidor(100, esfera="federal", **novos) + vinculos(100, **novos)
+              + servidor(50, esfera="estadual", salario=2000.0, **novos)
+              + servidor(9, tempo_meses=40.0, **novos))  # não é novo
+    r = {l["esfera"]: l for l in linhas(estrela(silver), perguntas.B0_BRASIL.format(fato="fato"))}
+    assert set(r) == {"estadual", "federal"}
+    assert (r["federal"]["vinculos_servidor"], r["federal"]["vinculos_servidor_sem_df"]) == (200, 100)
+    assert (r["federal"]["diferenca_sem_df"], r["federal"]["resultado"]) == (0.0, "depende")
+    assert r["estadual"]["diferenca_idade"] == 100.0

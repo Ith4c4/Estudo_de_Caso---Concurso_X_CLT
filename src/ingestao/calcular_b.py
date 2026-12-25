@@ -24,6 +24,7 @@ def main() -> None:
         ("fato_vinculos", perguntas.FATO_VINCULOS.format(silver="silver", dim="dim_municipio")),
         ("fato_desligamentos", perguntas.FATO_DESLIGAMENTOS.format(classificada="classificada")),
         ("picos", perguntas.PICOS.format(deslig="fato_desligamentos")),
+        ("b0_brasil", perguntas.B0_BRASIL.format(fato="fato_vinculos")),
         ("b1_estados", perguntas.B1_ESTADOS.format(fato="fato_vinculos")),
         ("b2_profissoes", perguntas.B2_PROFISSOES.format(fato="fato_vinculos")),
         ("b3_desligamentos", perguntas.B3_DESLIGAMENTOS.format(deslig="fato_desligamentos")),
