@@ -20,6 +20,7 @@ def criar_visoes(con, parquet: str) -> None:
                {regras.ESCOLARIDADE} AS escolaridade,
                {regras.SALARIO} AS salario,
                {regras.SALARIO_HORA} AS salario_hora,
+               try_cast(horas AS DOUBLE) AS horas,
                {regras.TEMPO_MESES} AS tempo_meses
         FROM classificada
         WHERE ({regras.ATIVO}) AND ({regras.NAO_ABANDONADO})

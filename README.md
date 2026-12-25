@@ -2,7 +2,7 @@
 
 Estudo com os microdados públicos da RAIS comparando salário e tempo no emprego atual de servidores efetivos e de trabalhadores de carteira assinada com a mesma escolaridade. Projeto de aprendizado em Databricks.
 
-**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); os militares são confirmados por duas fontes ([conferência](docs/analises/conferencia-fase-a.md)). Ainda não há resultados das perguntas.
+**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); os militares são confirmados por duas fontes ([conferência](docs/analises/conferencia-fase-a.md)). O [salário faltando](docs/analises/salario-faltando.md) foi medido. Ainda não há resultados das perguntas.
 
 ## Perguntas
 1. O salário mediano do servidor é maior que o do celetista privado com a mesma escolaridade?
@@ -63,6 +63,12 @@ $env:PYTHONIOENCODING = "utf-8"
 .\.venv\Scripts\python.exe src\ingestao\conferencia.py
 ```
 
+Para ver quem está sem salário e o efeito nas medianas:
+
+```powershell
+.\.venv\Scripts\python.exe src\ingestao\sem_salario.py
+```
+
 ### 1. Criar o catálogo e os schemas
 Na pasta do projeto, em PowerShell. O CLI envia um comando SQL por vez, por isso o laço:
 
@@ -82,7 +88,8 @@ foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
 - Só cobre o emprego formal.
 - Militares, policiais e bombeiros militares ficam em grupo próprio: a nota técnica oficial informa que só 15% dos militares ativos têm remuneração declarada na RAIS 2025. No RJ, entre os vínculos analisados, 55,5% dos militares confirmados têm salário (ver a conferência).
 - São militares os vínculos com ocupação militar na CBO e categoria 307 ou 314. Outros 24.579 vínculos do RJ têm a ocupação sem a categoria: ficam no grupo "militar não confirmado", contados e fora das comparações. Podem ser um segundo vínculo, mas isso é hipótese.
-- Parte dos órgãos não informou remuneração em 2025. Esses vínculos ficam fora das medianas de salário, mas entram no tempo de emprego.
+- No RJ, 10,1% dos servidores efetivos e 8,1% dos celetistas privados estão sem remuneração em 2025, mais entre os mais velhos. Ficam fora das medianas de salário e entram no tempo de emprego.
+- Os 5.748 servidores cedidos têm menos de 10 horas de contrato, e o salário por hora deles não é realista.
 - Estatais não são tratadas como setor privado e não têm esfera definida pela natureza jurídica.
 
 Os dados não são versionados neste repositório.
