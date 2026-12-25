@@ -204,3 +204,25 @@ vale AS (
 SELECT {_REC}, grupo_motivo, saidas, comecaram, vale_nos_recem_chegados
 FROM somado JOIN taxa USING ({_REC})
 LEFT JOIN vale USING (grupo, esfera, escolaridade, contrato, variante)"""
+
+
+# B4: prefeitura x CLT privado por faixa de população; a célula do ajuste é a UF.
+# O DF não tem prefeitura e fica fora dos dois lados.
+_B4 = classificar(comparar(f"""SELECT faixa, escolaridade, t.tempo_casa, {_LADO}, uf AS celula, salario AS valor
+    FROM {{fato}} CROSS JOIN {_TEMPOS}
+    WHERE uf NOT IN ('53', '99') AND faixa <> 'não informado' AND {_ESCOLARIDADES} AND {_NO_TEMPO}
+        AND (grupo = 'celetista_privado' OR (grupo = 'servidor' AND esfera = 'municipal'))""",
+    "faixa, escolaridade, tempo_casa"))
+
+_PARTES = ", ".join(
+    f"100.0 * sum(CASE WHEN esfera = 'municipal' AND grupo = '{grupo}' THEN 1 ELSE 0 END) / count(*) AS parte_{nome}"
+    for nome, grupo in [("efetivos", "servidor"), ("comissionados", "comissionado"),
+                        ("temporarios", "temporario_publico"), ("clt", "celetista_publico")])
+B4_CIDADES = f"""WITH comparacao AS ({_B4}),
+partes AS (SELECT faixa, {_PARTES} FROM {{fato}}
+    WHERE uf NOT IN ('53', '99') AND faixa <> 'não informado' GROUP BY faixa)
+SELECT faixa, escolaridade, tempo_casa, vinculos_servidor, vinculos_privado, salario_servidor, salario_privado,
+    diferenca, salario_privado_ajustado, diferenca_ajustada, cobertura, resultado_direto, resultado_ajustado,
+    resultado, motivo, marcado_salario, poucos_dados,
+    parte_efetivos, parte_comissionados, parte_temporarios, parte_clt
+FROM comparacao JOIN partes USING (faixa)"""

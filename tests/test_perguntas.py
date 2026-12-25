@@ -220,3 +220,26 @@ def test_b3_sem_df():
     bronze = [{"municipio": "530010", "natureza": "1015"}, {"natureza": "1015"}]
     assert b3(bronze, esfera="federal")[0] == {"nao_saiu": (2, 2)}
     assert b3(bronze, esfera="federal", variante="sem_df")[0] == {"nao_saiu": (1, 1)}
+
+
+def b4(silver, faixa="até 20 mil"):
+    con = estrela(silver)
+    [r] = [l for l in linhas(con, perguntas.B4_CIDADES.format(fato="fato"))
+           if (l["faixa"], l["escolaridade"], l["tempo_casa"]) == (faixa, MEDIO, "todos")]
+    return r
+
+
+def test_b4_parte_da_prefeitura_e_ajuste_por_uf():
+    silver = (servidor(100, salario=1080.0) + vinculos(100)
+              + vinculos(200, municipio="350001", salario=1050.0)
+              + vinculos(100, grupo="comissionado", esfera="municipal", escolaridade=SUPERIOR))
+    r = b4(silver)
+    assert (r["resultado_direto"], r["resultado_ajustado"], r["resultado"]) == ("empata", "ganha", "depende")
+    assert (r["parte_efetivos"], r["parte_comissionados"], r["parte_clt"]) == (20.0, 20.0, 0.0)
+
+
+def test_b4_deixa_o_df_de_fora():
+    silver = servidor(100) + vinculos(100) + vinculos(100, municipio="530010", salario=9000.0)
+    con = estrela(silver)
+    assert [l["faixa"] for l in linhas(con, perguntas.B4_CIDADES.format(fato="fato")) if l["tempo_casa"] == "todos"] == [
+        "até 20 mil"]
