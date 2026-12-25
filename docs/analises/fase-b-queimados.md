@@ -16,3 +16,8 @@ Parece um **recadastramento dos vínculos** (encerrados e reabertos), e não dem
 ## Consequências
 - **B3:** o resultado é mostrado com e sem os picos (`sem_picos`).
 - **Tempo de casa:** os readmitidos aparecem em 31/12 com cerca de 8 meses de emprego. Eles entram no recorte "até 36 meses" da fase A e da B1 como se fossem novos. O resultado mede o peso disso no Rio.
+
+## Quanto pesa nos resultados (calculado)
+- **B3:** servidores municipais mandados embora no ano, no Brasil: 1,1 por 100 com todos; 1,0 sem os sete picos (Queimados é o maior).
+- **B1, Rio, superior, até 36 meses:** sem os readmitidos de maio, a diferença direta vai de -1,8% para -4,1% e a ajustada de +12,2% para +9,5%. O resultado continua "depende da comparação".
+- **Outros picos:** nos outros seis municípios, as admissões de servidor no mês do pico (0 a 17) ficam muito abaixo das dispensas. O padrão de saída e readmissão em massa só aparece em Queimados.
