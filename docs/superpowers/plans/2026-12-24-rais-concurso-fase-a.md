@@ -55,7 +55,7 @@ Nomes internos: `municipio`, `tipo_vinculo`, `natureza`, `cbo`, `escolaridade`, 
 
 Celetista: tipos 10, 15, 20, 25, 60, 65, 70, 75.
 
-CBO do grupo 0: `lpad(trim(cbo), 6, '0') LIKE '0%'`, desde que `trim(cbo)` não seja vazio, `0`, `000000` nem `-1` (são "ignorado", não militar).
+CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` e `021105`; vazio, `000000`, `-1`, `0000-1` e `{ñ class}` são "ignorado", não militar.
 
 **Esfera:**
 
@@ -68,9 +68,15 @@ CBO do grupo 0: `lpad(trim(cbo), 6, '0') LIKE '0%'`, desde que `trim(cbo)` não 
 | `nao_classificado` | todo o resto: 1198, 1210, 1228, as estatais (2011, 2038) e códigos desconhecidos |
 
 **Medidas:**
+- Os números chegam como texto: converter com `try_cast(replace(coluna, ',', '.') AS DOUBLE)` (o separador é conferido na tarefa 2).
 - `salario` = `rem_media` quando maior que zero; senão, vazio. A linha **não** é descartada.
 - `salario_hora` = `salario / (horas * 52 / 12)` quando `horas > 0`; senão, vazio.
 - `tempo_meses` entra na mediana mesmo sem salário.
+
+## Ano e carga
+- Ano e UF são parâmetros. O Parquet ganha a coluna `ano`, que segue até a gold.
+- Cada ano tem sua pasta, no PC e no volume: `.../completo/ano=2025/`.
+- Bronze, silver e gold são **materialized views** com leitura em lote: trocar a amostra pelo arquivo completo substitui o conteúdo, sem misturar.
 
 ## Pontos de parada
 | Quando | Condição |
@@ -83,9 +89,9 @@ CBO do grupo 0: `lpad(trim(cbo), 6, '0') LIKE '0%'`, desde que `trim(cbo)` não 
 | Situação | Comportamento esperado | Teste |
 |---|---|---|
 | CBO sem o zero inicial (`21105`) | continua militar | tarefa 3 |
-| CBO vazio ou `-1` | não vira militar | tarefa 3 |
+| CBO vazio, `-1` ou `0000-1` | não vira militar | tarefa 3 |
 | Natureza nova ou ignorada | `outros` ou `nao_classificado`, nunca `celetista_privado` | tarefa 3 |
-| Vírgula decimal em salário e tempo | valor lido corretamente | tarefa 4 |
+| Vírgula decimal em salário e tempo | valor lido corretamente | tarefa 3 |
 | Acento no cabeçalho (codificação errada) | o script falha com mensagem, sem gerar Parquet vazio | tarefa 4 |
 
 ---
@@ -109,7 +115,7 @@ CBO do grupo 0: `lpad(trim(cbo), 6, '0') LIKE '0%'`, desde que `trim(cbo)` não 
 - [ ] Ler o índice com `7z l` (tamanho descompactado) e as primeiras linhas com `7z e -so`.
 - [ ] Anotar os nomes reais das dez colunas, o separador, a codificação e o separador decimal.
 - [ ] Procurar também colunas de vínculo abandonado, de escolaridade tratada, de CBO tratada e de categoria do trabalhador.
-- [ ] No arquivo do RJ, contar os códigos de CBO do grupo 0 e anotar como vêm escritos.
+- [ ] No arquivo do RJ, contar os códigos de CBO do grupo 0 e anotar como vêm escritos. Se existir coluna de vínculo abandonado, incluí-la na coleta.
 
 **Deu certo quando:** cada nome interno aponta para uma coluna que existe no cabeçalho, e há vínculos de CBO grupo 0. **Parar** se não.
 
@@ -118,18 +124,19 @@ CBO do grupo 0: `lpad(trim(cbo), 6, '0') LIKE '0%'`, desde que `trim(cbo)` não 
 
 **Arquivos:** criar `src/pipeline/regras.py` e `tests/test_regras.py`.
 
-**Entrega:** constantes `GRUPO`, `ESFERA`, `SALARIO`, `SALARIO_HORA` (expressões SQL em `str`, usando os nomes internos; `ESFERA` usa a coluna `grupo`).
+**Entrega:** constantes `GRUPO`, `ESFERA`, `SALARIO`, `SALARIO_HORA`, `TEMPO_MESES` (expressões SQL em `str`, usando os nomes internos; `ESFERA` usa a coluna `grupo`).
 
 - [ ] Escrever os testes com DuckDB e linhas inventadas, um caso por linha das tabelas acima. Obrigatórios:
   - tipo 30, natureza 1244, CBO `225125` → `servidor`, `municipal`
   - tipo 30, natureza 1023, CBO `21105` → `militar`, `estadual`
-  - tipo 30, natureza 1023, CBO `` e `-1` → `servidor`
+  - tipo 30, natureza 1023, CBO vazio, `-1` e `0000-1` → `servidor`
   - tipo 10, natureza 2038 → `celetista_publico`, `nao_classificado`
   - tipo 10, natureza 2062 → `celetista_privado`, `nao_se_aplica`
   - tipo 10, natureza 1210 → `celetista_publico`, `nao_classificado`
   - tipo 10, natureza `-1` → `outros`
-  - `rem_media` 0 → `salario` vazio
-  - `rem_media` 4400 e `horas` 40 → `salario_hora` 25,38 (duas casas)
+  - `rem_media` `'0,00'` → `salario` vazio
+  - `rem_media` `'4400,00'` e `horas` `'40'` → `salario_hora` 25,38 (duas casas)
+  - `tempo_meses` `'12,5'` → 12.5
 - [ ] Rodar e ver falhar; escrever as expressões; rodar e ver passar.
 
 **Deu certo quando:** `pytest tests/test_regras.py` passa.
@@ -143,7 +150,7 @@ CBO do grupo 0: `lpad(trim(cbo), 6, '0') LIKE '0%'`, desde que `trim(cbo)` não 
 
 Filtra **só** UF (`municipio` começa com o código) e colunas. Grava tudo como texto, com os nomes internos.
 
-- [ ] Testes com um CSV inventado em memória: mantém só municípios 33; grava só as colunas de `COLUNAS`; preserva o zero inicial da CBO; converte a vírgula decimal quando lido pelas regras; lança erro se faltar uma coluna ou se nenhuma linha passar.
+- [ ] Testes com um CSV inventado em memória: mantém só municípios 33; grava só as colunas de `COLUNAS`; preserva o zero inicial da CBO; grava a coluna `ano`; lança erro se faltar uma coluna ou se nenhuma linha passar.
 - [ ] Rodar com `--limite 1000` no arquivo real e aplicar as regras com DuckDB.
 
 **Deu certo quando:** `pytest` passa e a amostra de 1.000 linhas aparece classificada em grupos, sem coluna vazia inteira.
@@ -151,7 +158,7 @@ Filtra **só** UF (`municipio` começa com o código) e colunas. Grava tudo como
 ## Tarefa 5: arquivo completo no PC e conferência oficial
 **Você vai aprender:** reconciliação, ou seja, conferir o seu número contra uma fonte oficial antes de confiar nele.
 
-- [ ] Rodar o filtro sem limite, gravando em `dados/parquet/completo/`.
+- [ ] Rodar o filtro sem limite, gravando em `dados/parquet/completo/ano=2025/`.
 - [ ] Contar `ativo_3112 = '1'` e comparar com **4.871.282** (Tabela 2 oficial da RAIS 2025).
 
 **Deu certo quando:** os números são iguais. Se forem diferentes, **parar**, explicar a diferença (candidatos: vínculo abandonado, município ignorado) e só então seguir.
@@ -173,13 +180,14 @@ Filtra **só** UF (`municipio` começa com o código) e colunas. Grava tudo como
 Antes de escrever o código, carregar as skills databricks-dabs e databricks-pipelines.
 
 - [ ] Gerar a amostra com até 200 ativos e 20 inativos por grupo e esfera.
-- [ ] Criar o volume e enviar a amostra com `databricks fs cp`.
+- [ ] Criar o volume e enviar a amostra para `amostra/ano=2025/` com `databricks fs cp`.
 - [ ] `bronze.vinculos`: o Parquet como chegou. A pasta de origem é parâmetro do pipeline.
-- [ ] `silver.vinculos`: só `ativo_3112 = '1'`; tipos convertidos, escolaridade traduzida, colunas `grupo`, `esfera`, `salario`, `salario_hora`. Regras de qualidade que **contam sem descartar**: salário vazio, grupo `outros`, esfera `nao_classificado`, escolaridade ignorada.
-- [ ] `gold.indicadores`: por `grupo` e `escolaridade`, com e sem `esfera` (`GROUPING SETS`; a coluna fica `todas` no total): `vinculos`, `com_salario`, medianas de `salario`, `salario_hora` e `tempo_meses`.
+- [ ] `silver.vinculos`: regra `expect_or_drop` em `ativo_3112 = '1'`, para o pipeline contar os inativos que saíram; tipos convertidos, escolaridade traduzida, colunas `grupo`, `esfera`, `salario`, `salario_hora`. Regras de qualidade que **contam sem descartar**: salário vazio, grupo `outros`, esfera `nao_classificado`, escolaridade ignorada.
+- [ ] `gold.indicadores`: por `ano`, `grupo` e `escolaridade`, com e sem `esfera` (`GROUPING SETS`; a coluna fica `todas` no total): `vinculos`, `com_salario`, medianas de `salario`, `salario_hora` e `tempo_meses`.
+- [ ] No bundle, não usar o modo `development` (ele põe um prefixo nos nomes): os recursos devem começar com `rais_concurso`.
 - [ ] `databricks bundle validate`, `deploy` e `run`, com `--profile free`.
 
-**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos da amostra; a soma de `vinculos` com `esfera = 'todas'` = linhas da silver; os grupos `militar` e `servidor` aparecem separados.
+**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos da amostra; a soma de `vinculos` com `esfera = 'todas'` = linhas da silver; os grupos `militar` e `servidor` aparecem separados; a contagem por grupo e esfera é igual à do DuckDB no PC sobre a mesma amostra.
 
 ## Tarefa 8: dashboard com a amostra
 **Você vai aprender:** como um dashboard AI/BI lê a camada gold.
@@ -194,9 +202,9 @@ Antes de escrever o código, carregar as skills databricks-dabs e databricks-pip
 ## Tarefa 9: arquivo completo no Databricks
 **Você vai aprender:** como trocar a amostra pelo dado real sem mudar o código, e acompanhar a cota.
 
-- [ ] Enviar o Parquet completo para `completo/`, mudar o parâmetro de origem e rodar o pipeline uma vez.
+- [ ] Enviar o Parquet completo para `completo/ano=2025/`, mudar o parâmetro de origem e rodar o pipeline uma vez.
 
-**Deu certo quando:** linhas ativas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5); os percentuais sem salário batem com a tarefa 6.
+**Deu certo quando:** linhas ativas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5); os percentuais sem salário e a contagem por grupo e esfera batem com o PC (tarefa 6).
 
 ## Tarefa 10: respostas e README
 **Você vai aprender:** a apresentar um resultado com os limites dele.

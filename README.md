@@ -41,7 +41,7 @@ foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
 - Entram os vínculos ativos em 31/12: o tempo de emprego é o tempo até essa data, não a duração total.
 - A comparação mostra a diferença entre grupos, não o efeito de passar em concurso.
 - Só cobre o emprego formal.
-- Militares, policiais e bombeiros militares ficam em grupo próprio: na RAIS 2025 só 15% deles têm remuneração declarada (nota técnica oficial), o que distorceria a mediana dos servidores.
+- Militares, policiais e bombeiros militares ficam em grupo próprio: na RAIS 2025 só 15% deles têm remuneração declarada (nota técnica oficial), eles quase sumiriam da mediana salarial, mas pesariam no tempo de emprego.
 - Parte dos órgãos não informou remuneração em 2025. Esses vínculos ficam fora das medianas de salário, mas entram no tempo de emprego.
 - Estatais não são tratadas como setor privado e não têm esfera definida pela natureza jurídica.
 
