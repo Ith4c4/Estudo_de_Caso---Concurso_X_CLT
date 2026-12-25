@@ -98,35 +98,52 @@ As regras de classificação estão em um só arquivo, [regras.py](src/pipeline/
 
 Comandos em PowerShell. Precisa de Git, [Python 3.14](https://www.python.org/downloads/), [7-Zip](https://www.7-zip.org/) e cerca de 1,5 GB livre. Os dados não vêm no repositório.
 
+Copie cada bloco inteiro, do `& {` ao `}`: se um comando falhar, a mensagem aparece e os seguintes do bloco não rodam. Só passe ao bloco seguinte se o anterior terminar sem erro.
+
 ### Parte 1: no seu PC
 
 Preparar o ambiente e rodar os testes:
 
 ```powershell
-git clone https://github.com/Ith4c4/rais-concurso.git
-cd rais-concurso
-py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest
+& {
+    $ErrorActionPreference = "Stop"
+    function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
+
+    git clone https://github.com/Ith4c4/rais-concurso.git; Parar-SeFalhou
+    cd rais-concurso
+    py -3.14 -m venv .venv; Parar-SeFalhou
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt; Parar-SeFalhou
+    .\.venv\Scripts\python.exe -m pytest; Parar-SeFalhou
+}
 ```
 
 Baixar os dados oficiais (767 MB) e o dicionário:
 
 ```powershell
-$ftp = "ftp://ftp.mtps.gov.br/pdet/microdados/RAIS"
-curl.exe --create-dirs -o dados\brutos\2025\RAIS_VINC_PUB_MG_ES_RJ.7z "$ftp/2025/RAIS_VINC_PUB_MG_ES_RJ.7z"
-curl.exe --create-dirs -o dados\dicionario\layout.xlsx "$ftp/Layouts/v%EDnculos/RAIS_vinculos_layout2023a2025.xlsx"
-& "C:\Program Files\7-Zip\7z.exe" t dados\brutos\2025\RAIS_VINC_PUB_MG_ES_RJ.7z   # confere o download
+& {
+    $ErrorActionPreference = "Stop"
+    function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
+
+    $ftp = "ftp://ftp.mtps.gov.br/pdet/microdados/RAIS"
+    curl.exe --create-dirs -o dados\brutos\2025\RAIS_VINC_PUB_MG_ES_RJ.7z "$ftp/2025/RAIS_VINC_PUB_MG_ES_RJ.7z"; Parar-SeFalhou
+    curl.exe --create-dirs -o dados\dicionario\layout.xlsx "$ftp/Layouts/v%EDnculos/RAIS_vinculos_layout2023a2025.xlsx"; Parar-SeFalhou
+    & "C:\Program Files\7-Zip\7z.exe" t dados\brutos\2025\RAIS_VINC_PUB_MG_ES_RJ.7z; Parar-SeFalhou   # confere o download
+}
 ```
 
 Filtrar o RJ e conferir. Se o 7-Zip estiver em outra pasta, informe o caminho do `7z.exe` em `$env:SEVENZIP`.
 
 ```powershell
-$env:PYTHONIOENCODING = "utf-8"
-.\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --uf 33   # gera dados\parquet\completo
-.\.venv\Scripts\python.exe src\ingestao\conferencia.py                  # total oficial e militares
-.\.venv\Scripts\python.exe src\ingestao\sem_salario.py                  # quem está sem salário
-.\.venv\Scripts\python.exe src\ingestao\analises_extras.py              # idade, tempo de emprego, mestres e doutores
+& {
+    $ErrorActionPreference = "Stop"
+    function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
+
+    $env:PYTHONIOENCODING = "utf-8"
+    .\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --uf 33; Parar-SeFalhou   # gera dados\parquet\completo
+    .\.venv\Scripts\python.exe src\ingestao\conferencia.py; Parar-SeFalhou   # total oficial e militares
+    .\.venv\Scripts\python.exe src\ingestao\sem_salario.py; Parar-SeFalhou   # quem está sem salário
+    .\.venv\Scripts\python.exe src\ingestao\analises_extras.py; Parar-SeFalhou   # idade, tempo de emprego, mestres e doutores
+}
 ```
 
 `conferencia.py` só imprime: o total analisado deve ser 4.871.282, com diferença zero para o oficial. `analises_extras.py` regrava `docs\analises\idade-tempo-e-pos.md`; se `git diff` não mostrar mudança, você chegou ao mesmo resultado.
@@ -138,33 +155,43 @@ Precisa de uma conta (a Free Edition basta) e do [Databricks CLI](https://docs.d
 **Antes, troque pelos seus dados:** o endereço do workspace em [databricks.yml](databricks.yml) e o `warehouse_id` em [rais_concurso_dashboard.yml](resources/rais_concurso_dashboard.yml) (`databricks warehouses list --profile free`).
 
 ```powershell
-databricks auth login --host https://SEU-WORKSPACE.cloud.databricks.com --profile free
+& {
+    $ErrorActionPreference = "Stop"
+    function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
 
-# catálogo, schemas e volume (o CLI envia um comando SQL por vez)
-foreach ($arquivo in "src\setup\01_catalogo.sql", "src\setup\02_volume.sql") {
-    $sql = (Get-Content $arquivo -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
-    foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
-        databricks experimental aitools tools query $comando.Trim() --profile free
+    databricks auth login --host https://SEU-WORKSPACE.cloud.databricks.com --profile free; Parar-SeFalhou
+
+    # catálogo, schemas e volume (o CLI envia um comando SQL por vez)
+    foreach ($arquivo in "src\setup\01_catalogo.sql", "src\setup\02_volume.sql") {
+        $sql = (Get-Content $arquivo -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
+        foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
+            databricks experimental aitools tools query $comando.Trim() --profile free; Parar-SeFalhou
+        }
     }
+
+    # enviar o arquivo filtrado
+    $pasta = "dbfs:/Volumes/rais_concurso/bronze/rais_concurso_arquivos/completo/ano=2025"
+    databricks fs mkdir $pasta --profile free; Parar-SeFalhou
+    databricks fs cp dados\parquet\completo\ano=2025\vinculos.parquet "$pasta/vinculos.parquet" --overwrite --profile free; Parar-SeFalhou
+
+    # publicar o pipeline e o dashboard, e rodar o pipeline
+    databricks bundle validate --strict -t free; Parar-SeFalhou
+    databricks bundle deploy -t free; Parar-SeFalhou
+    databricks bundle run rais_concurso_pipeline -t free; Parar-SeFalhou
 }
-
-# enviar o arquivo filtrado
-$pasta = "dbfs:/Volumes/rais_concurso/bronze/rais_concurso_arquivos/completo/ano=2025"
-databricks fs mkdir $pasta --profile free
-databricks fs cp dados\parquet\completo\ano=2025\vinculos.parquet "$pasta/vinculos.parquet" --overwrite --profile free
-
-# publicar o pipeline e o dashboard, e rodar o pipeline
-databricks bundle validate --strict -t free
-databricks bundle deploy -t free
-databricks bundle run rais_concurso_pipeline -t free
 ```
 
 Conferir o resultado contra o PC:
 
 ```powershell
-.\.venv\Scripts\python.exe src\ingestao\conferir.py completo
-.\.venv\Scripts\python.exe src\ingestao\conferir_dashboard.py
-.\.venv\Scripts\python.exe src\ingestao\resultados.py   # regrava docs\analises\primeira-resposta.md
+& {
+    $ErrorActionPreference = "Stop"
+    function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
+
+    .\.venv\Scripts\python.exe src\ingestao\conferir.py completo; Parar-SeFalhou
+    .\.venv\Scripts\python.exe src\ingestao\conferir_dashboard.py; Parar-SeFalhou
+    .\.venv\Scripts\python.exe src\ingestao\resultados.py; Parar-SeFalhou   # regrava docs\analises\primeira-resposta.md
+}
 ```
 
 O painel é publicado sem credenciais embutidas: quem abre precisa de permissão nos dados. Para testar o pipeline com pouco dado, `src\ingestao\amostra.py` gera uma amostra; envie-a para a pasta `amostra` do volume e aponte `rais.origem` para ela em [rais_concurso_pipeline.yml](resources/rais_concurso_pipeline.yml).
