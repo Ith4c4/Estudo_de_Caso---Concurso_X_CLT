@@ -24,5 +24,8 @@ resources:
             path: ../src/pipeline/respostas.py
 
       configuration:
+        # uma execução: se falhar, o Databricks não repete sozinho (o padrão seria até 5 vezes)
+        pipelines.numUpdateRetryAttempts: "0"
+        pipelines.maxFlowRetryAttempts: "0"
         rais.origem: /Volumes/rais_concurso/bronze/rais_concurso_arquivos/brasil
         rais.dimensoes: /Volumes/rais_concurso/bronze/rais_concurso_arquivos/dimensoes
