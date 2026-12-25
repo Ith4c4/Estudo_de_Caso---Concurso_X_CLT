@@ -18,4 +18,10 @@ COLUNAS = {
     "idade": "Idade",
     "vinculo_abandonado": "Ind Vínculo Abandonado - Código",
     "categoria": "Categoria Trabalhador - Código",
+    "motivo": "Motivo Desligamento - Código",
+    "mes_admissao": "Mês Admissão - Código",
+    "mes_desligamento": "Mês Desligamento - Código",
+    "tipo_admissao": "Tipo Admissão Trabalhador - Código",
+    "sexo": "Sexo - Código",
+    "raca": "Raça Cor - Código",
 }
