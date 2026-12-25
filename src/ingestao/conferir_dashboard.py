@@ -45,16 +45,7 @@ def main() -> None:
 
     painel = json.loads(PAINEL.read_text(encoding="utf-8"))
     sql = {d["name"]: "".join(d["queryLines"]) for d in painel["datasets"]}
-    ordens, subtitulos = {}, {}
-    for item in painel["pages"][0]["layout"]:
-        w = item["widget"]
-        if w.get("spec", {}).get("widgetType") == "bar":
-            subtitulos[w["name"]] = w["spec"]["frame"]["description"]
-            e = w["spec"]["encodings"]
-            eixo = e["y"] if w["name"] == "tempo" else e["x"]  # tempo tem barras horizontais
-            ordens[w["name"]] = eixo["scale"]["sort"]["orderedValues"]
-
-    erros, rotulos = [], {}
+    erros = []
 
     def confere(onde, esperado, obtido):
         ok = esperado == obtido if isinstance(esperado, str) else igual(esperado, obtido)
@@ -62,65 +53,61 @@ def main() -> None:
         if not ok:
             erros.append(onde)
 
-    for l in linhas_do_painel(sql["salario"], ["escolaridade", "quem", "tipo", "rotulo", "salario", "vinculos", "pct"]):
-        filtros = {"escolaridade": l["escolaridade"], "tempo": "ate_36_meses"}
-        g, p = servidor_ou_privado(l["quem"], **filtros), pc("celetista_privado", **filtros)
-        dif = "" if l["quem"] == "Privado" else f": {round((g['salario'] / p['salario'] - 1) * 100):+d}%"
-        nome = f"{l['escolaridade']} {l['quem']}"
-        confere(nome + " salário", g["salario"], l["salario"])
-        confere(nome + " vínculos", g["vinculos"], l["vinculos"])
-        confere(nome + " % sem salário", g["pct_sem_salario"], l["pct"])
-        confere(nome + " rótulo", f"{l['quem']}{dif} ({br(g['vinculos'])} vínculos)", l["rotulo"])
-        grafico = "salario-superior" if l["escolaridade"] == "Superior completo" else "salario-medio"
-        rotulos.setdefault(grafico, set()).add(l["quem"])
-        # o subtítulo tem percentual e contagem escritos à mão; os avisos só aparecem na dica
-        trechos = [f"{l['quem'].lower()} {br(g['vinculos'])}"] + ([f"{l['quem'].lower()} {dif[2:]}"] if dif else [])
-        for trecho in trechos:
-            confere(f"{nome} subtítulo", trecho, trecho if trecho in subtitulos[grafico] else subtitulos[grafico])
-        confere(nome + " sem aviso escondido", "ok",
-                "aviso no rótulo" if "poucos dados" in l["rotulo"] or "faltando" in l["rotulo"] else "ok")
+    def sem_aviso(onde, rotulo):
+        # os avisos de poucos dados ou salário faltando só apareceriam na dica: se surgirem, a tela precisa mostrar
+        confere(onde + " sem aviso escondido", "ok",
+                "aviso no rótulo" if "poucos dados" in rotulo or "faltando" in rotulo else "ok")
 
+    def diferenca(quem, escolaridade, tempo="ate_36_meses"):
+        filtros = {"escolaridade": escolaridade, "tempo": tempo}
+        return servidor_ou_privado(quem, **filtros)["salario"] / pc("celetista_privado", **filtros)["salario"] - 1
+
+    # páginas 1 e 2: colunas de salário
+    colunas = ["escolaridade", "quem", "tipo", "rotulo", "salario", "vinculos", "pct", "valor_texto", "dif_texto"]
+    linhas = linhas_do_painel(sql["salario"], colunas)
+    confere("salário: barras", "8", str(len(linhas)))
+    for l in linhas:
+        g = servidor_ou_privado(l["quem"], escolaridade=l["escolaridade"], tempo="ate_36_meses")
+        nome = f"{l['escolaridade']} {l['quem']}"
+        dif = diferenca(l["quem"], l["escolaridade"])
+        confere(nome + " salário", g["salario"], l["salario"])
+        confere(nome + " valor escrito", f"R$ {br(round(g['salario']))}", l["valor_texto"])
+        confere(nome + " diferença escrita", "referência" if l["quem"] == "Privado" else f"{round(dif * 100):+d}%",
+                l["dif_texto"])
+        sem_aviso(nome, l["rotulo"])
+    confere("título da página 2: médio ganha nas três esferas", "sim",
+            "sim" if all(diferenca(e, "Médio completo") > 0 for e in ["Municipal", "Estadual", "Federal"]) else "não")
+
+    # destaques das páginas 1 e 2
+    partes = {l["escolaridade"]: l["parte"] for l in linhas_do_painel(sql["destaque"], ["escolaridade", "parte"])}
+    for escolaridade in ["Superior completo", "Médio completo"]:
+        filtros = {"escolaridade": escolaridade, "tempo": "ate_36_meses"}
+        parte = pc("servidor", esfera="municipal", **filtros)["vinculos"] / pc("servidor", **filtros)["vinculos"]
+        confere(f"destaque {escolaridade}", f"{round(parte * 100)}%", partes.get(escolaridade, "falta"))
+
+    # página 3
     passos = {"Todo mundo": ("todas", "todos"), "Mesma escolaridade": (None, "todos"),
               "Até 36 meses": (None, "ate_36_meses")}
-    colunas = ["nivel", "passo", "rotulo", "diferenca", "vs", "vp"]
-    for l in linhas_do_painel(sql["compara"], colunas):
+    for l in linhas_do_painel(sql["compara"], ["nivel", "passo", "rotulo", "diferenca", "vs", "vp"]):
         escolaridade, tempo = passos[l["passo"]]
         filtros = {"escolaridade": escolaridade or l["nivel"], "tempo": tempo}
         s, r = pc("servidor", **filtros), pc("celetista_privado", **filtros)
         nome = f"{l['nivel']} {l['passo']}"
         confere(nome + " diferença", s["salario"] / r["salario"] - 1, l["diferenca"])
-        confere(nome + " vínculos", f"{br(s['vinculos'])} / {br(r['vinculos'])}",
-                f"{br(int(l['vs']))} / {br(int(l['vp']))}")
-        grafico = "compara-superior" if l["nivel"] == "Superior completo" else "compara-medio"
-        rotulos.setdefault(grafico, set()).add(l["rotulo"])
-        contagem = f"{l['passo'].lower()} {br(s['vinculos'])} x {br(r['vinculos'])}"
-        confere(nome + " subtítulo", contagem, contagem if contagem in subtitulos[grafico] else subtitulos[grafico])
-
+        sem_aviso(nome, l["rotulo"])
     for l in linhas_do_painel(sql["tempo"], ["quem", "tipo", "rotulo", "anos", "vinculos"]):
-        g = servidor_ou_privado(l["quem"])
-        confere(f"tempo {l['quem']} anos", round(g["tempo_meses"] / 12, 1), l["anos"])
-        confere(f"tempo {l['quem']} vínculos", g["vinculos"], l["vinculos"])
-        rotulos.setdefault("tempo", set()).add(l["rotulo"])
+        confere(f"tempo {l['quem']} anos", round(servidor_ou_privado(l["quem"])["tempo_meses"] / 12, 1), l["anos"])
 
-    # a ordem das barras é escrita no arquivo: todo rótulo da consulta precisa estar nela
-    for grafico, ordem in ordens.items():
-        confere(f"{grafico} ordem das barras", " | ".join(sorted(ordem)), " | ".join(sorted(rotulos.get(grafico, []))))
-
-    # números escritos à mão nos textos
-    base = {"escolaridade": "Superior completo", "tempo": "ate_36_meses"}
-    privado = pc("celetista_privado", **base)["salario"]
-    dif = {e: round((pc("servidor", esfera=e, **base)["salario"] / privado - 1) * 100)
-           for e in ["federal", "estadual", "municipal"]}
-    parte = pc("servidor", esfera="municipal", **base)["vinculos"] / pc("servidor", **base)["vinculos"]
-    nomes = ["municipal", "estadual", "federal", "parte_municipal"]
-    topo = linhas_do_painel(sql["destaque"], nomes)
-    confere("topo: uma linha", "1", str(len(topo)))
-    for nome in nomes:
-        esperado = f"{round(parte * 100)}%" if nome == "parte_municipal" else f"{dif[nome]:+d}%"
-        confere(f"topo {nome}", esperado, topo[0][nome])
-    anos = [pc("servidor", esfera=e)["tempo_meses"] / 12 for e in ["municipal", "estadual", "federal"]]
-    confere("título do tempo", "14 19 2",
-            f"{round(min(anos))} {round(max(anos))} {round(pc('celetista_privado')['tempo_meses'] / 12)}")
+    # página 4: contagens e números escritos nos textos
+    grupos = {"todos": ("todas", "todos"), "superior": ("Superior completo", "todos"),
+              "superior_novos": ("Superior completo", "ate_36_meses"),
+              "medio_novos": ("Médio completo", "ate_36_meses")}
+    contagens = linhas_do_painel(sql["contagens"], ["quem", *grupos])
+    confere("contagens: grupos", "Estadual Federal Municipal Privado", " ".join(sorted(l["quem"] for l in contagens)))
+    for l in contagens:
+        for coluna, (escolaridade, tempo) in grupos.items():
+            g = servidor_ou_privado(l["quem"], escolaridade=escolaridade, tempo=tempo)
+            confere(f"vínculos {l['quem']} {coluna}", br(g["vinculos"]), l[coluna])
     sem = [round(pc(g)["pct_sem_salario"]) for g in ["servidor", "celetista_privado"]]
     confere("limitações: % sem salário", "10 8", " ".join(map(str, sem)))
 

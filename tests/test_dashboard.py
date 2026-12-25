@@ -5,34 +5,36 @@ import re
 from filtrar import RAIZ
 
 PAINEL = json.loads((RAIZ / "src/dashboard/rais_concurso.lvdash.json").read_text(encoding="utf-8"))
-WIDGETS = [item["widget"] for item in PAINEL["pages"][0]["layout"]]
-GRAFICOS = {w["name"]: w for w in WIDGETS if "spec" in w}
-TEXTO = "".join("".join(w["multilineTextboxSpec"]["lines"]) for w in WIDGETS if "multilineTextboxSpec" in w)
 CORES = {"Privado": "#878787", "Municipal": "#EF9F27", "Estadual": "#378ADD", "Federal": "#1D9E75"}
-BARRAS = {n: w for n, w in GRAFICOS.items() if w["spec"]["widgetType"] == "bar"}
+PAGINAS = {p["displayName"]: {i["widget"]["name"]: i for i in p["layout"]} for p in PAINEL["pages"]}
+WIDGETS = {n: i["widget"] for p in PAGINAS.values() for n, i in p.items()}
+VEGA = {n: json.loads(w["spec"]["jsonSpec"]["spec"]) for n, w in WIDGETS.items() if "spec" in w}
+TEXTO = "".join("".join(w["multilineTextboxSpec"]["lines"]) for w in WIDGETS.values() if "multilineTextboxSpec" in w)
 
 
-def test_toda_consulta_filtra_o_tempo_de_casa():
-    for dataset in PAINEL["datasets"]:
-        assert "tempo_casa" in "".join(dataset["queryLines"]), dataset["name"]
+def nos(objeto):
+    """Todos os dicionários dentro de uma especificação."""
+    if isinstance(objeto, dict):
+        yield objeto
+        for v in objeto.values():
+            yield from nos(v)
+    elif isinstance(objeto, list):
+        for v in objeto:
+            yield from nos(v)
 
 
-def test_campos_dos_graficos_existem_na_consulta():
-    for nome, w in BARRAS.items():
-        campos = {f["name"] for f in w["queries"][0]["query"]["fields"]}
-        e = w["spec"]["encodings"]
-        usados = {e[k]["fieldName"] for k in ("x", "y", "color") if k in e} | {x["fieldName"] for x in e.get("extra", [])}
-        assert usados <= campos, nome
+def filtro(nome):
+    return WIDGETS[nome]["queries"][0]["query"]["filters"][0]["expression"]
 
 
-def test_cores_fixas_por_grupo_e_vantagem_em_lilas():
-    for nome in ["salario-superior", "salario-medio", "tempo"]:
-        cor = BARRAS[nome]["spec"]["encodings"]["color"]
-        assert cor["fieldName"] == "quem", nome
-        assert {m["value"]: m["color"] for m in cor["scale"]["mappings"]} == CORES, nome
-    # sem cor por categoria, a barra usa a primeira cor do tema
-    assert PAINEL["uiSettings"]["theme"]["visualizationColors"][0] == "#AFA9EC"
-    assert all("color" not in BARRAS[n]["spec"]["encodings"] for n in ["compara-superior", "compara-medio"])
+def test_quatro_paginas():
+    assert list(PAGINAS) == ["A resposta", "Nível médio", "Por que muda", "Como ler"]
+
+
+def test_fontes_do_tema_como_no_rascunho():
+    assert PAINEL["uiSettings"]["theme"]["fontSettings"] == {
+        "base": {"fontSize": 18}, "widgetTitle": {"fontSize": 24},
+        "fieldTitle": {"fontSize": 18}, "fieldValue": {"fontSize": 20}}
 
 
 def test_tema_escuro_igual_nos_dois_modos():
@@ -42,45 +44,89 @@ def test_tema_escuro_igual_nos_dois_modos():
         assert tema[chave] == {"light": cor, "dark": cor}, chave
 
 
-def test_salario_minimo_so_nos_graficos_de_salario_e_na_mesma_escala():
-    com_linha = {n: w for n, w in GRAFICOS.items() if w["spec"].get("annotations")}
-    assert set(com_linha) == {"salario-superior", "salario-medio"}
-    for w in com_linha.values():
-        linha = w["spec"]["annotations"][0]["encodings"]
-        assert linha["y"]["dataValue"] == "1518"
-        assert linha["label"]["value"] == "Salário mínimo 2025: R$ 1.518"
-    assert len({json.dumps(w["spec"]["encodings"]["y"]["scale"]) for w in com_linha.values()}) == 1
+def test_toda_consulta_filtra_o_tempo_de_casa():
+    for dataset in PAINEL["datasets"]:
+        assert "tempo_casa" in "".join(dataset["queryLines"]), dataset["name"]
 
 
-def test_topo_centralizado_em_laranja():
-    spec = GRAFICOS["topo"]["spec"]
-    vega = json.loads(spec["jsonSpec"]["spec"])
-    marcas = [c["mark"] for c in vega["layer"]]
-    assert [c["encoding"]["text"]["value"] for c in vega["layer"]] == [
-        "Passar em concurso é ficar bem de vida?", "Depende de qual concurso."]
-    assert all(m["align"] == "center" for m in marcas) and marcas[0]["color"] == "#EF9F27"
+def test_graficos_so_em_vega_com_campos_declarados():
+    datasets = {d["name"] for d in PAINEL["datasets"]}
+    for nome, spec in VEGA.items():
+        w = WIDGETS[nome]
+        assert w["spec"]["widgetType"] == "custom-vega-viz", nome
+        consulta = w["queries"][0]["query"]
+        assert consulta["datasetName"] in datasets
+        campos = [f["name"] for f in consulta["fields"]]
+        assert campos == [f["fieldName"] for f in w["spec"]["encodings"]["fields"]], nome
+        lidos = {n["field"] for n in nos(spec) if isinstance(n.get("field"), str)}
+        lidos |= set(re.findall(r"datum\.(\w+)", json.dumps(spec)))
+        criados = {"coluna", "quanto", "label", "anos_texto"}
+        assert lidos - criados <= set(campos), (nome, lidos - set(campos))
 
 
-def test_quatro_numeros_lidos_da_gold_com_a_base_escrita():
-    nomes = ["num-municipal", "num-estadual", "num-federal", "num-parte"]
-    for nome, campo, titulo in zip(nomes, ["municipal", "estadual", "federal", "parte_municipal"],
-                                   ["Municipal x privado", "Estadual x privado", "Federal x privado",
-                                    "Novos servidores que são municipais"]):
-        w = GRAFICOS[nome]
-        assert w["queries"][0]["query"]["datasetName"] == "destaque"
-        assert w["spec"]["encodings"]["value"]["fieldName"] == campo
-        assert w["spec"]["frame"]["title"] == titulo
-    assert "Superior completo, até 3 anos no emprego" in TEXTO
-    # nenhum número digitado à mão no topo
-    assert not re.search(r"261|72%", TEXTO + GRAFICOS["topo"]["spec"]["jsonSpec"]["spec"])
+def test_sem_legenda_grade_eixo_de_valores_nem_fonte_pequena():
+    for nome, spec in VEGA.items():
+        for n in nos(spec):
+            assert n.get("legend") is None and not n.get("grid"), nome
+            assert n.get("fontSize", 16) >= 16 and n.get("labelFontSize", 16) >= 16, nome
+            if n.get("type") == "quantitative" and "scale" in n:
+                assert n["axis"] is None, nome
+    assert "Salário mínimo" not in json.dumps(VEGA, ensure_ascii=False)
 
 
-def test_limitacoes_rodape_e_nome_da_pagina():
-    for trecho in ["estatais e outros celetistas públicos", "Estabilidade, aposentadoria e FGTS",
-                   "RAIS 2025, Ministério do Trabalho e Emprego", "Rio de Janeiro",
+def test_colunas_de_salario_iguais_nos_dois_niveis():
+    for nome, escolaridade in [("salario-superior", "Superior completo"), ("salario-medio", "Médio completo")]:
+        spec = VEGA[nome]
+        assert filtro(nome) == f"`escolaridade` = '{escolaridade}'"
+        assert spec["encoding"]["x"]["sort"] == list(CORES)
+        assert spec["encoding"]["x"]["axis"] is None
+        cor = spec["encoding"]["color"]["scale"]
+        assert dict(zip(cor["domain"], cor["range"])) == CORES
+        textos = [c for c in spec["layer"] if c["mark"]["type"] == "text"]
+        assert [c["encoding"]["text"]["field"] for c in textos] == ["valor_texto", "quem", "dif_texto"]
+        assert [c["mark"]["fontSize"] for c in textos] == [24, 20, 26]
+    a, b = (VEGA[n]["layer"][0]["encoding"]["y"]["scale"] for n in ["salario-superior", "salario-medio"])
+    assert a == b
+
+
+def test_topo_e_destaques():
+    pergunta, resposta, linha = [(c["mark"], c["encoding"]["text"]["value"]) for c in VEGA["topo"]["layer"]]
+    assert pergunta[1] == "Passar em concurso é ficar bem de vida?"
+    assert (pergunta[0]["fontSize"], pergunta[0]["color"]) == (44, "#EF9F27")
+    assert (resposta[1], resposta[0]["fontSize"]) == ("Depende de qual concurso.", 28)
+    assert linha[1] == "Salário de quem tem superior e entrou há até 3 anos"
+    assert VEGA["topo-medio"]["layer"][0]["encoding"]["text"]["value"] == (
+        "No nível médio, o concurso compensa nas três esferas")
+    for nome, escolaridade in [("destaque-superior", "Superior completo"), ("destaque-medio", "Médio completo")]:
+        assert WIDGETS[nome]["queries"][0]["query"]["datasetName"] == "destaque"
+        assert filtro(nome) == f"`escolaridade` = '{escolaridade}'"
+        numero = VEGA[nome]["layer"][0]
+        assert numero["encoding"]["text"]["field"] == "parte_municipal"
+        assert (numero["mark"]["color"], numero["mark"]["fontSize"]) == ("#EF9F27", 60)
+    # nenhum resultado digitado à mão nos widgets
+    assert not re.search(r"261|72%|66%|84%|3\.652", json.dumps(VEGA, ensure_ascii=False) + TEXTO)
+
+
+def test_por_que_muda():
+    pagina = PAGINAS["Por que muda"]
+    assert VEGA["compara"]["title"]["text"] == "A vantagem encolhe quando se compara gente parecida"
+    assert VEGA["tempo"]["title"]["text"] == "Anos no mesmo emprego"
+    assert filtro("compara") == "`nivel` = 'Superior completo'"
+    assert "E até 3 anos de casa" in VEGA["compara"]["encoding"]["y"]["axis"]["labelExpr"]
+    a, b = pagina["compara"]["position"], pagina["tempo"]["position"]
+    assert b["y"] > a["y"] + a["height"]  # espaço entre os blocos
+
+
+def test_como_ler_em_duas_colunas_com_fonte_no_fim():
+    pagina = PAGINAS["Como ler"]
+    esquerda, direita = pagina["como-ler"]["position"], pagina["limitacoes"]["position"]
+    assert (esquerda["x"], direita["x"], esquerda["width"], direita["width"]) == (0, 6, 6, 6)
+    assert WIDGETS["contagens"]["queries"][0]["query"]["datasetName"] == "contagens"
+    for trecho in ["Mediana", "Vínculo", "Até 3 anos", "R$ 1.518", "estatais e outros celetistas públicos",
+                   "Estabilidade, aposentadoria e FGTS", "RAIS 2025, Ministério do Trabalho e Emprego",
                    "https://github.com/Ith4c4/rais-concurso"]:
         assert trecho in TEXTO, trecho
-    assert [p["displayName"] for p in PAINEL["pages"]] == ["Rio de Janeiro"]
+    assert max(i["position"]["y"] for i in pagina.values()) == pagina["rodape"]["position"]["y"]
 
 
 def test_nada_afirma_que_o_salario_e_bruto():
@@ -88,56 +134,8 @@ def test_nada_afirma_que_o_salario_e_bruto():
     assert not re.search(r"\bbrut[oa]", json.dumps(PAINEL, ensure_ascii=False), re.I)
 
 
-def posicao(nome):
-    return next(i["position"] for i in PAINEL["pages"][0]["layout"] if i["widget"]["name"] == nome)
-
-
-def test_numeros_em_portugues_e_sem_abreviar():
-    assert PAINEL["uiSettings"]["locale"] == "pt-BR"
-    for nome in ["salario-superior", "salario-medio"]:
-        formato = GRAFICOS[nome]["spec"]["encodings"]["y"]["format"]
-        assert (formato["type"], formato["currencyCode"], formato["abbreviation"]) == ("number-currency", "BRL", "none")
-        assert formato["decimalPlaces"] == {"type": "exact", "places": 0}
-
-
-def test_tempo_de_emprego_com_uma_casa():
-    # arredondado na consulta: o rótulo da barra ignora o formato
-    sql = "".join(next(d for d in PAINEL["datasets"] if d["name"] == "tempo")["queryLines"])
-    assert "ROUND(tempo_meses / 12, 1) AS anos" in sql
-    e = GRAFICOS["tempo"]["spec"]["encodings"]
-    assert (e["x"]["fieldName"], e["y"]["fieldName"]) == ("anos", "rotulo")  # barras horizontais
-    formato = e["x"]["format"]
-    assert formato == {"type": "number-plain", "decimalPlaces": {"type": "exact", "places": 1}}
-
-
-def test_graficos_de_diferenca_lado_a_lado_na_mesma_escala_com_rotulos_curtos():
-    a, b = posicao("compara-superior"), posicao("compara-medio")
-    assert (a["y"], a["width"], b["width"], b["x"]) == (b["y"], 6, 6, 6)
-    eixos = [GRAFICOS[n]["spec"]["encodings"] for n in ["compara-superior", "compara-medio"]]
-    assert eixos[0]["y"]["scale"] == eixos[1]["y"]["scale"] and "domain" in eixos[0]["y"]["scale"]
-    for e in eixos:
-        assert e["x"]["scale"]["sort"]["orderedValues"] == ["Todo mundo", "Mesma escolaridade", "Até 36 meses"]
-    for n in ["compara-superior", "compara-medio"]:
-        assert "545.128 x 3.547.678" in GRAFICOS[n]["spec"]["frame"]["description"]
-
-
-def test_salarios_lado_a_lado_com_rotulos_curtos():
-    a, b = posicao("salario-superior"), posicao("salario-medio")
-    assert (a["y"], a["width"], b["width"], b["x"]) == (b["y"], 6, 6, 6)
-    for nome in ["salario-superior", "salario-medio"]:
-        e = GRAFICOS[nome]["spec"]["encodings"]
-        assert e["x"]["fieldName"] == "quem"
-        assert e["x"]["scale"]["sort"]["orderedValues"] == list(CORES)
-        # os avisos de poucos dados e salário faltando continuam na dica da barra
-        assert "rotulo" in [x["fieldName"] for x in e["extra"]]
-
-
-def test_grade_sem_buracos():
-    faixas = {}
-    for i in PAINEL["pages"][0]["layout"]:
-        p = i["position"]
-        faixas.setdefault((p["y"], p["height"]), []).append(p["width"])
-    y = 0
-    for (topo, altura), larguras in sorted(faixas.items()):
-        assert (topo, sum(larguras)) == (y, 12)
-        y += altura
+def test_widgets_nao_se_sobrepoem():
+    for pagina in PAGINAS.values():
+        casas = [(x, y) for p in (i["position"] for i in pagina.values())
+                 for x in range(p["x"], p["x"] + p["width"]) for y in range(p["y"], p["y"] + p["height"])]
+        assert len(casas) == len(set(casas)) and max(x for x, _ in casas) == 11

@@ -19,7 +19,10 @@
         "    ' (', replace(format_number(b.vinculos, 0), ',', '.'), ' vínculos)',\n",
         "    IF(least(b.com_salario, p.com_salario) < 100, ' poucos dados', ''),\n",
         "    IF(greatest(b.pct_sem_salario, p.pct_sem_salario) > 20, ' muito salário faltando', '')) AS rotulo,\n",
-        "  b.salario, b.vinculos, b.pct_sem_salario\n",
+        "  b.salario, b.vinculos, b.pct_sem_salario,\n",
+        "  concat('R$ ', replace(format_number(b.salario, 0), ',', '.')) AS valor_texto,\n",
+        "  IF(b.quem = 'Privado', 'referência',\n",
+        "     concat(IF(b.salario > p.salario, '+', ''), CAST(CAST(round((b.salario / p.salario - 1) * 100) AS INT) AS STRING), '%')) AS dif_texto\n",
         "FROM base b JOIN base p ON p.escolaridade = b.escolaridade AND p.quem = 'Privado'\n"
       ]
     },
@@ -63,30 +66,37 @@
     },
     {
       "name": "destaque",
-      "displayName": "Números do topo",
+      "displayName": "Parte dos novos servidores no município",
       "queryLines": [
-        "WITH i AS (\n",
-        "  SELECT grupo, esfera, salario, vinculos FROM indicadores\n",
-        "  WHERE ano = 2025 AND tempo_casa = 'ate_36_meses' AND escolaridade = 'Superior completo'\n",
-        ")\n",
-        "SELECT\n",
-        "  concat(IF(m.salario > p.salario, '+', ''), CAST(CAST(round((m.salario / p.salario - 1) * 100) AS INT) AS STRING), '%') AS municipal,\n",
-        "  concat(IF(e.salario > p.salario, '+', ''), CAST(CAST(round((e.salario / p.salario - 1) * 100) AS INT) AS STRING), '%') AS estadual,\n",
-        "  concat(IF(f.salario > p.salario, '+', ''), CAST(CAST(round((f.salario / p.salario - 1) * 100) AS INT) AS STRING), '%') AS federal,\n",
+        "SELECT s.escolaridade,\n",
         "  concat(CAST(CAST(round(m.vinculos * 100.0 / s.vinculos) AS INT) AS STRING), '%') AS parte_municipal\n",
-        "FROM i AS p, i AS s, i AS m, i AS e, i AS f\n",
-        "WHERE p.grupo = 'celetista_privado' AND p.esfera = 'todas'\n",
-        "  AND s.grupo = 'servidor' AND s.esfera = 'todas'\n",
-        "  AND m.grupo = 'servidor' AND m.esfera = 'municipal'\n",
-        "  AND e.grupo = 'servidor' AND e.esfera = 'estadual'\n",
-        "  AND f.grupo = 'servidor' AND f.esfera = 'federal'\n"
+        "FROM indicadores s JOIN indicadores m\n",
+        "  ON m.escolaridade = s.escolaridade AND m.ano = s.ano AND m.tempo_casa = s.tempo_casa AND m.grupo = s.grupo\n",
+        "WHERE s.ano = 2025 AND s.tempo_casa = 'ate_36_meses' AND s.grupo = 'servidor' AND s.esfera = 'todas'\n",
+        "  AND m.esfera = 'municipal' AND s.escolaridade IN ('Médio completo', 'Superior completo')\n"
+      ]
+    },
+    {
+      "name": "contagens",
+      "displayName": "Vínculos por grupo",
+      "queryLines": [
+        "SELECT CASE WHEN grupo = 'celetista_privado' THEN 'Privado' ELSE initcap(esfera) END AS quem,\n",
+        "  replace(format_number(max(IF(escolaridade = 'todas' AND tempo_casa = 'todos', vinculos, NULL)), 0), ',', '.') AS todos,\n",
+        "  replace(format_number(max(IF(escolaridade = 'Superior completo' AND tempo_casa = 'todos', vinculos, NULL)), 0), ',', '.') AS superior,\n",
+        "  replace(format_number(max(IF(escolaridade = 'Superior completo' AND tempo_casa = 'ate_36_meses', vinculos, NULL)), 0), ',', '.') AS superior_novos,\n",
+        "  replace(format_number(max(IF(escolaridade = 'Médio completo' AND tempo_casa = 'ate_36_meses', vinculos, NULL)), 0), ',', '.') AS medio_novos\n",
+        "FROM indicadores\n",
+        "WHERE ano = 2025 AND tempo_casa IN ('todos', 'ate_36_meses')\n",
+        "  AND ((grupo = 'servidor' AND esfera IN ('municipal', 'estadual', 'federal'))\n",
+        "    OR (grupo = 'celetista_privado' AND esfera = 'todas'))\n",
+        "GROUP BY grupo, esfera\n"
       ]
     }
   ],
   "pages": [
     {
       "name": "principal",
-      "displayName": "Rio de Janeiro",
+      "displayName": "A resposta",
       "pageType": "PAGE_TYPE_CANVAS",
       "layoutVersion": "GRID_V1",
       "layout": [
@@ -97,14 +107,19 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "destaque",
+                  "datasetName": "salario",
                   "fields": [
                     {
-                      "name": "municipal",
-                      "expression": "`municipal`"
+                      "name": "quem",
+                      "expression": "`quem`"
                     }
                   ],
-                  "disaggregated": true
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`quem` = 'Privado' AND `escolaridade` = 'Médio completo'"
+                    }
+                  ]
                 }
               }
             ],
@@ -113,12 +128,195 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 32, \"color\": \"#EF9F27\", \"fontWeight\": \"bold\"}, \"encoding\": {\"text\": {\"value\": \"Passar em concurso é ficar bem de vida?\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.35\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 22, \"color\": \"#E8ECF0\", \"fontWeight\": \"normal\"}, \"encoding\": {\"text\": {\"value\": \"Depende de qual concurso.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.75\"}}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 44, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"Passar em concurso é ficar bem de vida?\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.24\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 28, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Depende de qual concurso.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.56\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Salário de quem tem superior e entrou há até 3 anos\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.86\"}}}}]}"
               },
               "encodings": {
                 "fields": [
                   {
-                    "fieldName": "municipal"
+                    "fieldName": "quem"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "salario-superior",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "salario",
+                  "fields": [
+                    {
+                      "name": "quem",
+                      "expression": "`quem`"
+                    },
+                    {
+                      "name": "salario",
+                      "expression": "`salario`"
+                    },
+                    {
+                      "name": "valor_texto",
+                      "expression": "`valor_texto`"
+                    },
+                    {
+                      "name": "dif_texto",
+                      "expression": "`dif_texto`"
+                    },
+                    {
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`escolaridade` = 'Superior completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"x\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": null, \"scale\": {\"paddingInner\": 0.45, \"paddingOuter\": 0.25}}, \"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\", \"scale\": {\"domain\": [-3400, 14800], \"nice\": false, \"zero\": false}, \"axis\": null}, \"tooltip\": [{\"field\": \"rotulo\", \"type\": \"nominal\", \"title\": \"Detalhe\"}]}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"bottom\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dy\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\"}, \"text\": {\"field\": \"valor_texto\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\"}, \"encoding\": {\"y\": {\"datum\": -900}, \"text\": {\"field\": \"quem\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 26, \"fontWeight\": \"bold\"}, \"encoding\": {\"y\": {\"datum\": -2500}, \"text\": {\"field\": \"dif_texto\"}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "quem"
+                  },
+                  {
+                    "fieldName": "salario"
+                  },
+                  {
+                    "fieldName": "valor_texto"
+                  },
+                  {
+                    "fieldName": "dif_texto"
+                  },
+                  {
+                    "fieldName": "rotulo"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 12,
+            "height": 12
+          }
+        },
+        {
+          "widget": {
+            "name": "destaque-superior",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "destaque",
+                  "fields": [
+                    {
+                      "name": "parte_municipal",
+                      "expression": "`parte_municipal`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`escolaridade` = 'Superior completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 60, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"field\": \"parte_municipal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.36\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 26, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"dos novos servidores com superior entram justamente no município.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.8\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "parte_municipal"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 12,
+            "height": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "medio",
+      "displayName": "Nível médio",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "topo-medio",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "salario",
+                  "fields": [
+                    {
+                      "name": "quem",
+                      "expression": "`quem`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`quem` = 'Privado' AND `escolaridade` = 'Médio completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 36, \"fontWeight\": \"bold\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"No nível médio, o concurso compensa nas três esferas\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.5\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "quem"
                   }
                 ]
               },
@@ -136,326 +334,6 @@
         },
         {
           "widget": {
-            "name": "num-municipal",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "destaque",
-                  "fields": [
-                    {
-                      "name": "municipal",
-                      "expression": "`municipal`"
-                    }
-                  ],
-                  "disaggregated": true
-                }
-              }
-            ],
-            "spec": {
-              "version": 2,
-              "widgetType": "counter",
-              "encodings": {
-                "value": {
-                  "fieldName": "municipal"
-                }
-              },
-              "frame": {
-                "title": "Municipal x privado",
-                "showTitle": true
-              }
-            }
-          },
-          "position": {
-            "x": 0,
-            "y": 3,
-            "width": 3,
-            "height": 3
-          }
-        },
-        {
-          "widget": {
-            "name": "num-estadual",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "destaque",
-                  "fields": [
-                    {
-                      "name": "estadual",
-                      "expression": "`estadual`"
-                    }
-                  ],
-                  "disaggregated": true
-                }
-              }
-            ],
-            "spec": {
-              "version": 2,
-              "widgetType": "counter",
-              "encodings": {
-                "value": {
-                  "fieldName": "estadual"
-                }
-              },
-              "frame": {
-                "title": "Estadual x privado",
-                "showTitle": true
-              }
-            }
-          },
-          "position": {
-            "x": 3,
-            "y": 3,
-            "width": 3,
-            "height": 3
-          }
-        },
-        {
-          "widget": {
-            "name": "num-federal",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "destaque",
-                  "fields": [
-                    {
-                      "name": "federal",
-                      "expression": "`federal`"
-                    }
-                  ],
-                  "disaggregated": true
-                }
-              }
-            ],
-            "spec": {
-              "version": 2,
-              "widgetType": "counter",
-              "encodings": {
-                "value": {
-                  "fieldName": "federal"
-                }
-              },
-              "frame": {
-                "title": "Federal x privado",
-                "showTitle": true
-              }
-            }
-          },
-          "position": {
-            "x": 6,
-            "y": 3,
-            "width": 3,
-            "height": 3
-          }
-        },
-        {
-          "widget": {
-            "name": "num-parte",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "destaque",
-                  "fields": [
-                    {
-                      "name": "parte_municipal",
-                      "expression": "`parte_municipal`"
-                    }
-                  ],
-                  "disaggregated": true
-                }
-              }
-            ],
-            "spec": {
-              "version": 2,
-              "widgetType": "counter",
-              "encodings": {
-                "value": {
-                  "fieldName": "parte_municipal"
-                }
-              },
-              "frame": {
-                "title": "Novos servidores que são municipais",
-                "showTitle": true
-              }
-            }
-          },
-          "position": {
-            "x": 9,
-            "y": 3,
-            "width": 3,
-            "height": 3
-          }
-        },
-        {
-          "widget": {
-            "name": "base-numeros",
-            "multilineTextboxSpec": {
-              "lines": [
-                "Superior completo, até 3 anos no emprego"
-              ]
-            }
-          },
-          "position": {
-            "x": 0,
-            "y": 6,
-            "width": 12,
-            "height": 1
-          }
-        },
-        {
-          "widget": {
-            "name": "salario-superior",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "salario",
-                  "fields": [
-                    {
-                      "name": "rotulo",
-                      "expression": "`rotulo`"
-                    },
-                    {
-                      "name": "salario",
-                      "expression": "`salario`"
-                    },
-                    {
-                      "name": "pct_sem_salario",
-                      "expression": "`pct_sem_salario`"
-                    },
-                    {
-                      "name": "quem",
-                      "expression": "`quem`"
-                    }
-                  ],
-                  "disaggregated": true,
-                  "filters": [
-                    {
-                      "expression": "`escolaridade` = 'Superior completo'"
-                    }
-                  ]
-                }
-              }
-            ],
-            "spec": {
-              "version": 3,
-              "widgetType": "bar",
-              "encodings": {
-                "x": {
-                  "fieldName": "quem",
-                  "axis": {
-                    "hideTitle": true
-                  },
-                  "scale": {
-                    "type": "categorical",
-                    "sort": {
-                      "by": "custom-order",
-                      "orderedValues": [
-                        "Privado",
-                        "Municipal",
-                        "Estadual",
-                        "Federal"
-                      ]
-                    }
-                  }
-                },
-                "y": {
-                  "fieldName": "salario",
-                  "displayName": "Salário mensal",
-                  "scale": {
-                    "type": "quantitative",
-                    "domain": {
-                      "min": 0,
-                      "max": 14500
-                    }
-                  },
-                  "format": {
-                    "type": "number-currency",
-                    "currencyCode": "BRL",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 0
-                    },
-                    "abbreviation": "none"
-                  }
-                },
-                "label": {
-                  "show": true
-                },
-                "color": {
-                  "fieldName": "quem",
-                  "displayName": "Grupo",
-                  "scale": {
-                    "type": "categorical",
-                    "mappings": [
-                      {
-                        "value": "Privado",
-                        "color": "#878787"
-                      },
-                      {
-                        "value": "Municipal",
-                        "color": "#EF9F27"
-                      },
-                      {
-                        "value": "Estadual",
-                        "color": "#378ADD"
-                      },
-                      {
-                        "value": "Federal",
-                        "color": "#1D9E75"
-                      }
-                    ]
-                  }
-                },
-                "extra": [
-                  {
-                    "fieldName": "rotulo",
-                    "displayName": "Detalhe"
-                  },
-                  {
-                    "fieldName": "pct_sem_salario",
-                    "displayName": "% sem salário"
-                  }
-                ]
-              },
-              "frame": {
-                "title": "Com superior completo, o recém-chegado no município ganha quase o mesmo que no privado; no estado e na União, bem mais",
-                "showTitle": true,
-                "description": "Salário mensal mediano (metade ganha menos, metade ganha mais), até 36 meses no emprego. Sobre o privado: municipal -2%, estadual +72%, federal +261%. Vínculos: privado 411.124, municipal 26.614, estadual 7.488, federal 6.226.",
-                "showDescription": true
-              },
-              "annotations": [
-                {
-                  "type": "horizontal-line",
-                  "encodings": {
-                    "y": {
-                      "dataValue": "1518",
-                      "dataType": "INTEGER"
-                    },
-                    "label": {
-                      "value": "Salário mínimo 2025: R$ 1.518"
-                    },
-                    "color": {
-                      "value": "#E8ECF0"
-                    }
-                  }
-                }
-              ]
-            }
-          },
-          "position": {
-            "x": 0,
-            "y": 7,
-            "width": 6,
-            "height": 7
-          }
-        },
-        {
-          "widget": {
             "name": "salario-medio",
             "queries": [
               {
@@ -464,20 +342,24 @@
                   "datasetName": "salario",
                   "fields": [
                     {
-                      "name": "rotulo",
-                      "expression": "`rotulo`"
+                      "name": "quem",
+                      "expression": "`quem`"
                     },
                     {
                       "name": "salario",
                       "expression": "`salario`"
                     },
                     {
-                      "name": "pct_sem_salario",
-                      "expression": "`pct_sem_salario`"
+                      "name": "valor_texto",
+                      "expression": "`valor_texto`"
                     },
                     {
-                      "name": "quem",
-                      "expression": "`quem`"
+                      "name": "dif_texto",
+                      "expression": "`dif_texto`"
+                    },
+                    {
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
                     }
                   ],
                   "disaggregated": true,
@@ -490,121 +372,103 @@
               }
             ],
             "spec": {
-              "version": 3,
-              "widgetType": "bar",
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"x\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": null, \"scale\": {\"paddingInner\": 0.45, \"paddingOuter\": 0.25}}, \"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\", \"scale\": {\"domain\": [-3400, 14800], \"nice\": false, \"zero\": false}, \"axis\": null}, \"tooltip\": [{\"field\": \"rotulo\", \"type\": \"nominal\", \"title\": \"Detalhe\"}]}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"bottom\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dy\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\"}, \"text\": {\"field\": \"valor_texto\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\"}, \"encoding\": {\"y\": {\"datum\": -900}, \"text\": {\"field\": \"quem\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 26, \"fontWeight\": \"bold\"}, \"encoding\": {\"y\": {\"datum\": -2500}, \"text\": {\"field\": \"dif_texto\"}}}]}"
+              },
               "encodings": {
-                "x": {
-                  "fieldName": "quem",
-                  "axis": {
-                    "hideTitle": true
-                  },
-                  "scale": {
-                    "type": "categorical",
-                    "sort": {
-                      "by": "custom-order",
-                      "orderedValues": [
-                        "Privado",
-                        "Municipal",
-                        "Estadual",
-                        "Federal"
-                      ]
-                    }
-                  }
-                },
-                "y": {
-                  "fieldName": "salario",
-                  "displayName": "Salário mensal",
-                  "scale": {
-                    "type": "quantitative",
-                    "domain": {
-                      "min": 0,
-                      "max": 14500
-                    }
-                  },
-                  "format": {
-                    "type": "number-currency",
-                    "currencyCode": "BRL",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 0
-                    },
-                    "abbreviation": "none"
-                  }
-                },
-                "label": {
-                  "show": true
-                },
-                "color": {
-                  "fieldName": "quem",
-                  "displayName": "Grupo",
-                  "scale": {
-                    "type": "categorical",
-                    "mappings": [
-                      {
-                        "value": "Privado",
-                        "color": "#878787"
-                      },
-                      {
-                        "value": "Municipal",
-                        "color": "#EF9F27"
-                      },
-                      {
-                        "value": "Estadual",
-                        "color": "#378ADD"
-                      },
-                      {
-                        "value": "Federal",
-                        "color": "#1D9E75"
-                      }
-                    ]
-                  }
-                },
-                "extra": [
+                "fields": [
                   {
-                    "fieldName": "rotulo",
-                    "displayName": "Detalhe"
+                    "fieldName": "quem"
                   },
                   {
-                    "fieldName": "pct_sem_salario",
-                    "displayName": "% sem salário"
+                    "fieldName": "salario"
+                  },
+                  {
+                    "fieldName": "valor_texto"
+                  },
+                  {
+                    "fieldName": "dif_texto"
+                  },
+                  {
+                    "fieldName": "rotulo"
                   }
                 ]
               },
-              "frame": {
-                "title": "Com médio completo, o recém-chegado servidor ganha mais nas três esferas",
-                "showTitle": true,
-                "description": "Salário mensal mediano (metade ganha menos, metade ganha mais), até 36 meses no emprego. Sobre o privado: municipal +25%, estadual +214%, federal +211%. Vínculos: privado 1.334.360, municipal 11.184, estadual 941, federal 1.163.",
-                "showDescription": true
-              },
-              "annotations": [
-                {
-                  "type": "horizontal-line",
-                  "encodings": {
-                    "y": {
-                      "dataValue": "1518",
-                      "dataType": "INTEGER"
-                    },
-                    "label": {
-                      "value": "Salário mínimo 2025: R$ 1.518"
-                    },
-                    "color": {
-                      "value": "#E8ECF0"
-                    }
-                  }
-                }
-              ]
+              "data": {
+                "queryName": "main_query"
+              }
             }
           },
           "position": {
-            "x": 6,
-            "y": 7,
-            "width": 6,
-            "height": 7
+            "x": 0,
+            "y": 3,
+            "width": 12,
+            "height": 12
           }
         },
         {
           "widget": {
-            "name": "compara-superior",
+            "name": "destaque-medio",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "destaque",
+                  "fields": [
+                    {
+                      "name": "parte_municipal",
+                      "expression": "`parte_municipal`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`escolaridade` = 'Médio completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 60, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"field\": \"parte_municipal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.36\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 26, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"dos novos servidores de nível médio entram no município.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.8\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "parte_municipal"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 15,
+            "width": 12,
+            "height": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "porque",
+      "displayName": "Por que muda",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "compara",
             "queries": [
               {
                 "name": "main_query",
@@ -612,12 +476,16 @@
                   "datasetName": "compara",
                   "fields": [
                     {
-                      "name": "rotulo",
-                      "expression": "`rotulo`"
+                      "name": "passo",
+                      "expression": "`passo`"
                     },
                     {
                       "name": "diferenca",
                       "expression": "`diferenca`"
+                    },
+                    {
+                      "name": "rotulo",
+                      "expression": "`rotulo`"
                     }
                   ],
                   "disaggregated": true,
@@ -630,146 +498,35 @@
               }
             ],
             "spec": {
-              "version": 3,
-              "widgetType": "bar",
-              "encodings": {
-                "x": {
-                  "fieldName": "rotulo",
-                  "axis": {
-                    "hideTitle": true
-                  },
-                  "scale": {
-                    "type": "categorical",
-                    "sort": {
-                      "by": "custom-order",
-                      "orderedValues": [
-                        "Todo mundo",
-                        "Mesma escolaridade",
-                        "Até 36 meses"
-                      ]
-                    }
-                  }
-                },
-                "y": {
-                  "fieldName": "diferenca",
-                  "displayName": "Diferença sobre o privado",
-                  "scale": {
-                    "type": "quantitative",
-                    "domain": {
-                      "min": 0,
-                      "max": 1.8
-                    }
-                  },
-                  "format": {
-                    "type": "number-percent",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 0
-                    }
-                  }
-                },
-                "label": {
-                  "show": true
-                }
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"A vantagem encolhe quando se compara gente parecida\", \"fontSize\": 28, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 24}, \"encoding\": {\"y\": {\"field\": \"passo\", \"type\": \"nominal\", \"sort\": [\"Todo mundo\", \"Mesma escolaridade\", \"Até 36 meses\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 320, \"labelPadding\": 12, \"labelExpr\": \"datum.label == 'Até 36 meses' ? 'E até 3 anos de casa' : datum.label\"}, \"scale\": {\"paddingInner\": 0.35}}, \"x\": {\"field\": \"diferenca\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1.9]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"value\": \"#AFA9EC\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dx\": 10, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"diferenca\", \"type\": \"quantitative\", \"format\": \".0%\"}}}]}"
               },
-              "frame": {
-                "title": "A vantagem do servidor encolhe quando se compara gente parecida: superior completo",
-                "showTitle": true,
-                "description": "Quanto o salário do servidor supera o do privado. Vínculos (servidor x privado): todo mundo 545.128 x 3.547.678; mesma escolaridade 338.965 x 724.857; até 36 meses 40.328 x 411.124.",
-                "showDescription": true
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "passo"
+                  },
+                  {
+                    "fieldName": "diferenca"
+                  },
+                  {
+                    "fieldName": "rotulo"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
               }
             }
           },
           "position": {
             "x": 0,
-            "y": 14,
-            "width": 6,
-            "height": 6
-          }
-        },
-        {
-          "widget": {
-            "name": "compara-medio",
-            "queries": [
-              {
-                "name": "main_query",
-                "query": {
-                  "datasetName": "compara",
-                  "fields": [
-                    {
-                      "name": "rotulo",
-                      "expression": "`rotulo`"
-                    },
-                    {
-                      "name": "diferenca",
-                      "expression": "`diferenca`"
-                    }
-                  ],
-                  "disaggregated": true,
-                  "filters": [
-                    {
-                      "expression": "`nivel` = 'Médio completo'"
-                    }
-                  ]
-                }
-              }
-            ],
-            "spec": {
-              "version": 3,
-              "widgetType": "bar",
-              "encodings": {
-                "x": {
-                  "fieldName": "rotulo",
-                  "axis": {
-                    "hideTitle": true
-                  },
-                  "scale": {
-                    "type": "categorical",
-                    "sort": {
-                      "by": "custom-order",
-                      "orderedValues": [
-                        "Todo mundo",
-                        "Mesma escolaridade",
-                        "Até 36 meses"
-                      ]
-                    }
-                  }
-                },
-                "y": {
-                  "fieldName": "diferenca",
-                  "displayName": "Diferença sobre o privado",
-                  "scale": {
-                    "type": "quantitative",
-                    "domain": {
-                      "min": 0,
-                      "max": 1.8
-                    }
-                  },
-                  "format": {
-                    "type": "number-percent",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 0
-                    }
-                  }
-                },
-                "label": {
-                  "show": true
-                }
-              },
-              "frame": {
-                "title": "A vantagem do servidor encolhe quando se compara gente parecida: médio completo",
-                "showTitle": true,
-                "description": "Quanto o salário do servidor supera o do privado. Vínculos (servidor x privado): todo mundo 545.128 x 3.547.678; mesma escolaridade 124.629 x 1.992.626; até 36 meses 13.288 x 1.334.360.",
-                "showDescription": true
-              }
-            }
-          },
-          "position": {
-            "x": 6,
-            "y": 14,
-            "width": 6,
-            "height": 6
+            "y": 0,
+            "width": 12,
+            "height": 8
           }
         },
         {
@@ -782,16 +539,12 @@
                   "datasetName": "tempo",
                   "fields": [
                     {
-                      "name": "rotulo",
-                      "expression": "`rotulo`"
+                      "name": "quem",
+                      "expression": "`quem`"
                     },
                     {
                       "name": "anos",
                       "expression": "`anos`"
-                    },
-                    {
-                      "name": "quem",
-                      "expression": "`quem`"
                     }
                   ],
                   "disaggregated": true
@@ -799,83 +552,136 @@
               }
             ],
             "spec": {
-              "version": 3,
-              "widgetType": "bar",
-              "encodings": {
-                "x": {
-                  "fieldName": "anos",
-                  "displayName": "Anos no emprego",
-                  "scale": {
-                    "type": "quantitative"
-                  },
-                  "format": {
-                    "type": "number-plain",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 1
-                    }
-                  }
-                },
-                "y": {
-                  "fieldName": "rotulo",
-                  "axis": {
-                    "hideTitle": true
-                  },
-                  "scale": {
-                    "type": "categorical",
-                    "sort": {
-                      "by": "custom-order",
-                      "orderedValues": [
-                        "Privado (3.547.678 vínculos)",
-                        "Municipal (316.003 vínculos)",
-                        "Estadual (137.270 vínculos)",
-                        "Federal (91.855 vínculos)"
-                      ]
-                    }
-                  }
-                },
-                "label": {
-                  "show": true
-                },
-                "color": {
-                  "fieldName": "quem",
-                  "displayName": "Grupo",
-                  "scale": {
-                    "type": "categorical",
-                    "mappings": [
-                      {
-                        "value": "Privado",
-                        "color": "#878787"
-                      },
-                      {
-                        "value": "Municipal",
-                        "color": "#EF9F27"
-                      },
-                      {
-                        "value": "Estadual",
-                        "color": "#378ADD"
-                      },
-                      {
-                        "value": "Federal",
-                        "color": "#1D9E75"
-                      }
-                    ]
-                  }
-                }
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"Anos no mesmo emprego\", \"fontSize\": 28, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 24}, \"encoding\": {\"y\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 320, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.35}}, \"x\": {\"field\": \"anos\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 22]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dx\": 10, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"anos_texto\", \"type\": \"nominal\"}}}], \"transform\": [{\"calculate\": \"replace(format(datum.anos, '.1f'), '.', ',')\", \"as\": \"anos_texto\"}]}"
               },
-              "frame": {
-                "title": "O servidor está há 14 a 19 anos no emprego; no privado, há 2",
-                "showTitle": true,
-                "description": "Tempo mediano no emprego atual em 31/12, em anos, todas as escolaridades.",
-                "showDescription": true
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "quem"
+                  },
+                  {
+                    "fieldName": "anos"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
               }
             }
           },
           "position": {
             "x": 0,
-            "y": 20,
+            "y": 10,
             "width": 12,
-            "height": 5
+            "height": 9
+          }
+        }
+      ]
+    },
+    {
+      "name": "como-ler",
+      "displayName": "Como ler",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "como-ler",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## O que é cada coisa\n",
+                "\n",
+                "**Mediana:** o salário do meio. Metade ganha menos, metade ganha mais.\n",
+                "\n",
+                "**Vínculo:** um emprego registrado. Quem tem dois empregos conta duas vezes.\n",
+                "\n",
+                "**Até 3 anos:** até 36 meses no emprego atual, em 31/12/2025.\n",
+                "\n",
+                "**Salário mínimo em 2025:** R$ 1.518.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "contagens",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "contagens",
+                  "fields": [
+                    {
+                      "name": "quem",
+                      "expression": "`quem`"
+                    },
+                    {
+                      "name": "todos",
+                      "expression": "`todos`"
+                    },
+                    {
+                      "name": "superior",
+                      "expression": "`superior`"
+                    },
+                    {
+                      "name": "superior_novos",
+                      "expression": "`superior_novos`"
+                    },
+                    {
+                      "name": "medio_novos",
+                      "expression": "`medio_novos`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"Vínculos em cada grupo\", \"fontSize\": 24, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 16}, \"transform\": [{\"fold\": [\"todos\", \"superior\", \"superior_novos\", \"medio_novos\"], \"as\": [\"coluna\", \"quanto\"]}], \"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"x\": {\"field\": \"coluna\", \"type\": \"nominal\", \"sort\": [\"todos\", \"superior\", \"superior_novos\", \"medio_novos\"], \"axis\": {\"orient\": \"top\", \"title\": null, \"domain\": false, \"ticks\": false, \"labelAngle\": 0, \"labelFontSize\": 16, \"labelColor\": \"#E8ECF0\", \"labelPadding\": 12, \"labelExpr\": \"datum.label == 'todos' ? ['Todos'] : datum.label == 'superior' ? ['Superior'] : datum.label == 'superior_novos' ? ['Superior,', 'até 3 anos'] : ['Médio,', 'até 3 anos']\"}}, \"y\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 18, \"labelColor\": \"#E8ECF0\", \"labelPadding\": 12}}, \"text\": {\"field\": \"quanto\"}}}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "quem"
+                  },
+                  {
+                    "fieldName": "todos"
+                  },
+                  {
+                    "fieldName": "superior"
+                  },
+                  {
+                    "fieldName": "superior_novos"
+                  },
+                  {
+                    "fieldName": "medio_novos"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 8
           }
         },
         {
@@ -898,10 +704,10 @@
             }
           },
           "position": {
-            "x": 0,
-            "y": 25,
-            "width": 12,
-            "height": 6
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 17
           }
         },
         {
@@ -916,9 +722,9 @@
           },
           "position": {
             "x": 0,
-            "y": 31,
+            "y": 17,
             "width": 12,
-            "height": 1
+            "height": 2
           }
         }
       ]
@@ -953,8 +759,23 @@
       "selectionColor": {
         "light": "#AFA9EC",
         "dark": "#AFA9EC"
+      },
+      "fontSettings": {
+        "base": {
+          "fontSize": 18
+        },
+        "widgetTitle": {
+          "fontSize": 24
+        },
+        "fieldTitle": {
+          "fontSize": 18
+        },
+        "fieldValue": {
+          "fontSize": 20
+        }
       }
     },
-    "locale": "pt-BR"
+    "locale": "pt-BR",
+    "applyModeEnabled": false
   }
 }
