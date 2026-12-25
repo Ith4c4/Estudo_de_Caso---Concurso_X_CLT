@@ -80,7 +80,7 @@ As regras de classificação estão em um só arquivo, [regras.py](src/pipeline/
 1. **Total oficial:** 6.897.057 linhas do RJ, menos 1.962.053 inativas em 31/12, menos 63.722 abandonadas, dá **4.871.282**, igual à Tabela 2 oficial da RAIS 2025.
 2. **PC x Databricks:** o mesmo arquivo passa pelas mesmas regras nos dois lugares. Contagens, somas, vazios, regras de qualidade e as 683 linhas da gold são comparados um a um ([conferir.py](src/ingestao/conferir.py)), sem divergência.
 3. **Dashboard:** nas quatro páginas, salários, diferenças, destaques, tempos, contagens e percentuais sem salário, inclusive os escritos à mão nos textos, são comparados com a gold calculada no PC. Ficam fora as idades medianas (vêm da análise no PC) e o salário mínimo (vem do decreto) ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
-4. **Testes:** 115 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
+4. **Testes:** 119 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
 
 ## Limitações
 
@@ -215,7 +215,9 @@ As expectations do Databricks contam as reprovações sobre todas as linhas que 
 | Fase | Entrega |
 |---|---|
 | A (concluída, `v1.0`) | RJ, RAIS 2025, pipeline completo e dashboard |
-| B (em desenho) | Brasil, RAIS 2025, com perguntas novas |
+| B (em andamento) | Brasil, RAIS 2025, com perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
 | C | Comparação agregada com a PNAD Contínua (inclui informais) |
+
+Para o Brasil, o filtro grava um Parquet por UF: `python src/ingestao/filtrar.py --ano 2025 --regiao SUL`, com o arquivo da região (FTP do governo) em `dados/brutos/2025/`.
 
 Termos usados no projeto: [glossário](CONTEXT.md).

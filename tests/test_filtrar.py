@@ -7,7 +7,7 @@ import pytest
 
 import silver_local
 from colunas import CODIFICACAO, COLUNAS
-from filtrar import filtrar
+from filtrar import filtrar, separar_por_uf
 
 LINHA = {"municipio": "330455", "tipo_vinculo": "30", "natureza": "1023", "cbo": "20310",
          "escolaridade": "9", "rem_media": "4400.00", "horas": "40", "tempo_meses": "12.5",
@@ -63,6 +63,25 @@ def test_limite_para_depois_de_n_linhas(tmp_path):
 def test_falha_sem_deixar_arquivo(tmp_path, origem):
     with pytest.raises((ValueError, KeyError)):
         filtrar(origem, tmp_path / "v.parquet", ano=2025)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_separa_cada_linha_na_sua_uf_inclusive_99(tmp_path):
+    linhas = [{"municipio": m} for m in ["355030", "330455", "999999", "350950"]]
+    assert separar_por_uf(arquivo(*linhas), tmp_path, ano=2025, regiao="SP") == {"33": 1, "35": 2, "99": 1}
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "vinculos_33_SP.parquet", "vinculos_35_SP.parquet", "vinculos_99_SP.parquet"]
+    assert pq.read_table(tmp_path / "vinculos_35_SP.parquet")["municipio"].to_pylist() == ["355030", "350950"]
+
+
+@pytest.mark.parametrize("origem, terminou", [
+    (arquivo({}, {"municipio": ""}), lambda: True),   # município sem UF
+    (arquivo({}), lambda: False),                     # o 7-Zip acusa erro no fim
+    (arquivo(), lambda: True),                        # arquivo sem linha
+], ids=["sem_uf", "7zip_com_erro", "vazio"])
+def test_separacao_que_falha_nao_deixa_arquivo(tmp_path, origem, terminou):
+    with pytest.raises(ValueError):
+        separar_por_uf(origem, tmp_path, ano=2025, regiao="SP", terminou=terminou)
     assert list(tmp_path.iterdir()) == []
 
 

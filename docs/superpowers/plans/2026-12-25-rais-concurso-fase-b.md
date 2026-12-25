@@ -42,7 +42,7 @@
 
 ### 3. Um Parquet por UF
 **Arquivos:** `src/ingestao/filtrar.py`, `tests/test_filtrar.py`.
-- Produz: `separar_por_uf(origem, pasta, ano) -> dict[str, int]`, gravando `dados/parquet/brasil/ano=2025/vinculos_<uf>.parquet`, inclusive `99`.
+- Produz: `separar_por_uf(origem, pasta, ano, regiao) -> dict[str, int]`, gravando `dados/parquet/brasil/ano=2025/vinculos_<uf>_<REGIAO>.parquet`, inclusive `99`.
 - Comando novo: `filtrar.py --ano 2025 --regiao SUL` (nome do arquivo no FTP). `--uf 33`, usado no README, continua funcionando.
 - Testes: cada linha vai para a sua UF; município 99 vira arquivo próprio; falha no meio não deixa arquivo parcial.
 
