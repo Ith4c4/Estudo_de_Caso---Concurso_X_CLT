@@ -92,6 +92,15 @@ databricks fs mkdir $pasta --profile free
 databricks fs cp dados\parquet\amostra\ano=2025\vinculos.parquet "$pasta/vinculos.parquet" --overwrite --profile free
 ```
 
+### 3. Publicar e rodar o pipeline
+O bundle (`databricks.yml` e `resources/`) descreve o pipeline; o código das tabelas está em `src/pipeline/`.
+
+```powershell
+databricks bundle validate --strict -t free
+databricks bundle deploy -t free
+databricks bundle run rais_concurso_pipeline -t free
+```
+
 ## Limitações
 - A RAIS não diz quem passou em concurso. O vínculo estatutário é usado como aproximação.
 - Cada linha é um vínculo, não uma pessoa.

@@ -1,0 +1,13 @@
+bundle:
+  name: rais_concurso
+
+include:
+  - resources/*.yml
+
+# Sem "mode: development": ele poria um prefixo no nome dos recursos
+targets:
+  free:
+    default: true
+    workspace:
+      host: https://dbc-65f03439-610a.cloud.databricks.com
+      profile: free

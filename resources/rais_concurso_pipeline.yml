@@ -1,0 +1,19 @@
+resources:
+  pipelines:
+    rais_concurso_pipeline:
+      name: rais_concurso_pipeline
+
+      # destino padrão das tabelas
+      catalog: rais_concurso
+      schema: bronze
+
+      serverless: true
+      continuous: false
+
+      root_path: ../src/pipeline
+      libraries:
+        - file:
+            path: ../src/pipeline/bronze.py
+
+      configuration:
+        rais.origem: /Volumes/rais_concurso/bronze/rais_concurso_arquivos/amostra
