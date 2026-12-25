@@ -117,5 +117,5 @@ Colunas com a parte da prefeitura no emprego formal (efetivos, comissionados, te
 - **Ganha, empata, perde:** empate é de -5% a +5%. Vale quando duas contas concordam: a direta e a que compara só o lugar (estado e tamanho de cidade). A conta com idade é um teste à parte e não muda o resultado.
 - **Depende:** as duas contas discordam, há poucos salários, ou o resultado muda sem o Distrito Federal.
 - **Falta salário:** quando falta em mais de 20% dos vínculos, não há resultado.
-- **Limites:** a remuneração não inclui benefícios que não passam pela folha, e não mede, estabilidade nem aposentadoria; emprego informal e conta própria não entram.
+- **Limites:** não mede benefícios, estabilidade nem aposentadoria; emprego informal e conta própria não entram.
 - **Fonte:** microdados da RAIS 2025 (Ministério do Trabalho e Emprego) e população estimada de 2025 (IBGE); link do repositório.
