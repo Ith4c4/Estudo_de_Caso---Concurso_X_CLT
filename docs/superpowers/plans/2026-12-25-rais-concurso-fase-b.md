@@ -185,7 +185,7 @@
 | Degrau | UFs | Linhas na bronze | Analisados | Pipeline | Conferidores |
 |---|---|---|---|---|---|
 | 1 | RJ | 6.897.057 | 4.871.282 | 2 min 43 s | sem divergência (683 linhas idênticas) |
-| 2 | RJ e Norte | 12.542.094 | 8.740.473 | 4 min 20 s | sem divergência |
+| 2 | RJ e Norte | 12.542.094 | 8.740.473 | 4 min 15 s | sem divergência |
 
 Uma execução em cada degrau, sem falha nem aviso de cota. Antes de cada carga real houve só a atualização de validação do degrau 1, que não processa dados. O consumo em `system.billing.usage` chega com horas de atraso: o gasto dos degraus ainda não aparece.
 
