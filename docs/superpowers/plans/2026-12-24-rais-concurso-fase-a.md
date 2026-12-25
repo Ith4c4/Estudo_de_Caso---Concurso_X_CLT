@@ -124,7 +124,7 @@ CBO do grupo 0: `try_cast(trim(cbo) AS INT) BETWEEN 1 AND 99999`. Cobre `21105` 
 
 **Arquivos:** criar `src/pipeline/regras.py` e `tests/test_regras.py`.
 
-**Entrega:** constantes `GRUPO`, `ESFERA`, `SALARIO`, `SALARIO_HORA`, `TEMPO_MESES` (expressões SQL em `str`, usando os nomes internos; `ESFERA` usa a coluna `grupo`).
+**Entrega:** constantes `GRUPO`, `ESFERA`, `SALARIO`, `SALARIO_HORA`, `TEMPO_MESES` (expressões SQL em `str`, usando os nomes internos; `ESFERA` usa a coluna `grupo`) e `GOLD` (a consulta de agregação da tarefa 7).
 
 - [ ] Escrever os testes com DuckDB e linhas inventadas, um caso por linha das tabelas acima. Obrigatórios:
   - tipo 30, natureza 1244, CBO `225125` → `servidor`, `municipal`
@@ -175,7 +175,7 @@ Filtra **só** UF (`municipio` começa com o código) e colunas. Grava tudo como
 ## Tarefa 7: amostra no Databricks, bronze → silver → gold
 **Você vai aprender:** volume, pipeline declarativo, regras de qualidade e bundle.
 
-**Arquivos:** criar `databricks.yml`, `resources/rais_concurso_pipeline.yml`, `src/pipeline/bronze.py`, `silver.py`, `gold.py`, `src/setup/02_volume.sql`, `src/ingestao/amostra.py`.
+**Arquivos:** criar `databricks.yml`, `resources/rais_concurso_pipeline.yml`, `src/pipeline/bronze.py`, `silver.py`, `gold.py`, `src/setup/02_volume.sql`, `src/ingestao/amostra.py`, `src/ingestao/conferir.py`.
 
 Antes de escrever o código, carregar as skills databricks-dabs e databricks-pipelines.
 
@@ -183,11 +183,11 @@ Antes de escrever o código, carregar as skills databricks-dabs e databricks-pip
 - [ ] Criar o volume e enviar a amostra para `amostra/ano=2025/` com `databricks fs cp`.
 - [ ] `bronze.vinculos`: o Parquet como chegou. A pasta de origem é parâmetro do pipeline.
 - [ ] `silver.vinculos`: regra `expect_or_drop` em `ativo_3112 = '1'`, para o pipeline contar os inativos que saíram; tipos convertidos, escolaridade traduzida, colunas `grupo`, `esfera`, `salario`, `salario_hora`. Regras de qualidade que **contam sem descartar**: salário vazio, grupo `outros`, esfera `nao_classificado`, escolaridade ignorada.
-- [ ] `gold.indicadores`: por `ano`, `grupo` e `escolaridade`, com e sem `esfera` (`GROUPING SETS`; a coluna fica `todas` no total): `vinculos`, `com_salario`, medianas de `salario`, `salario_hora` e `tempo_meses`.
+- [ ] `gold.indicadores`: `GROUPING SETS` em quatro níveis: `ano, grupo, escolaridade, esfera`; `ano, grupo, escolaridade`; `ano, grupo, esfera`; `ano, grupo`. A coluna agregada vale `todas` (marcada com `GROUPING()`, para não confundir com valor vazio). Medidas: `vinculos`, `com_salario` e medianas exatas (`median`) de `salario`, `salario_hora` e `tempo_meses`. A consulta fica em `regras.py`, como `GOLD`, e é a mesma no PC e no Spark.
 - [ ] No bundle, não usar o modo `development` (ele põe um prefixo nos nomes): os recursos devem começar com `rais_concurso`.
 - [ ] `databricks bundle validate`, `deploy` e `run`, com `--profile free`.
 
-**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos da amostra; a soma de `vinculos` com `esfera = 'todas'` = linhas da silver; os grupos `militar` e `servidor` aparecem separados; a contagem por grupo e esfera é igual à do DuckDB no PC sobre a mesma amostra.
+**Deu certo quando:** o pipeline termina sem erro; linhas da bronze = linhas enviadas; bronze − silver = inativos da amostra; a soma de `vinculos` com `esfera = 'todas'` e `escolaridade = 'todas'` = linhas da silver; os grupos `militar` e `servidor` aparecem separados; `conferir.py` mostra que, em cada recorte da gold, as contagens são iguais e as três medianas exatas coincidem (até 2 casas) entre o DuckDB no PC e o Databricks, sobre a mesma amostra. Nada de `percentile_approx` ou `approx_quantile`.
 
 ## Tarefa 8: dashboard com a amostra
 **Você vai aprender:** como um dashboard AI/BI lê a camada gold.
@@ -195,16 +195,16 @@ Antes de escrever o código, carregar as skills databricks-dabs e databricks-pip
 **Arquivos:** criar `src/dashboard/rais_concurso.lvdash.json` e `resources/rais_concurso_dashboard.yml`. Usar a skill databricks-aibi-dashboards.
 
 - [ ] Testar cada consulta no warehouse antes de montar o painel.
-- [ ] Topo: mediana de salário, servidor × celetista privado, por escolaridade. Abaixo: por esfera; salário por hora; tempo de emprego. Contagem de vínculos visível em todos. Aviso de limitações.
+- [ ] Topo: a diferença geral (`escolaridade = 'todas'`) entre as medianas de salário de servidor e celetista privado e, ao lado, a diferença com a mesma escolaridade. Abaixo: por esfera; salário por hora; tempo de emprego. Contagem de vínculos visível em todos. Recorte com `com_salario < 100` marcado como "poucos dados"; uma diferença herda a marca se um dos dois lados a tiver. Aviso de limitações.
 
-**Deu certo quando:** o dashboard publicado abre e os números batem com uma consulta direta na gold.
+**Deu certo quando:** o dashboard publicado abre, os números batem com uma consulta direta na gold e todo recorte com menos de 100 vínculos com salário aparece marcado.
 
 ## Tarefa 9: arquivo completo no Databricks
 **Você vai aprender:** como trocar a amostra pelo dado real sem mudar o código, e acompanhar a cota.
 
 - [ ] Enviar o Parquet completo para `completo/ano=2025/`, mudar o parâmetro de origem e rodar o pipeline uma vez.
 
-**Deu certo quando:** linhas ativas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5); os percentuais sem salário e a contagem por grupo e esfera batem com o PC (tarefa 6).
+**Deu certo quando:** linhas ativas na silver = 4.871.282 (ou a diferença já explicada na tarefa 5); os percentuais sem salário batem com a tarefa 6; `conferir.py` mostra contagens iguais e medianas exatas de salário, salário por hora e tempo coincidentes (até 2 casas) entre o PC e o Databricks.
 
 ## Tarefa 10: respostas e README
 **Você vai aprender:** a apresentar um resultado com os limites dele.
@@ -218,6 +218,6 @@ Antes de escrever o código, carregar as skills databricks-dabs e databricks-pip
 - Microdados 2025: ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/
 - Dicionário (pasta `vínculos`): ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/Layouts/
 - Nota técnica, tabelas e sumário: https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/acoes-e-programas/programas-projetos-acoes-obras-e-atividades/estatisticas-trabalho/rais/rais-2025/rais-2025
-- Natureza jurídica: tabela CONCLA 2021, conferida pelo usuário em 2026-12-24.
+- Natureza jurídica: conferida no PDF oficial da CONCLA 2021, com ajuda do Claude, em 2026-12-24: https://concla.ibge.gov.br/images/concla/documentacao/CONCLA-TNJ2021-EstruturaDetalhada.pdf
 
 **Não confirmado:** se 2025 é chamado oficialmente de "definitivo"; os nomes reais das colunas (tarefa 2).
