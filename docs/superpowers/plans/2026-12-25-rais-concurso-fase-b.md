@@ -216,3 +216,7 @@ Linhas iguais (recorte, UF, faixa de população, idade e salário) viram uma li
 | b1_estados | 1.098 s | 439 s |
 | b2_profissoes | 1.870 s | 464 s |
 | b4_cidades | 179 s | 116 s |
+
+## Degrau 3: Brasil inteiro (feito em 2026-12-25)
+
+Uma execução, sem repetição automática: 16 minutos. `conferir_uf.py databricks`, `conferir.py brasil`, `conferir_dashboard.py` e `conferir_b.py` sem nenhuma divergência; 59.970.945 vínculos analisados, iguais à Tabela 5. Nenhum aviso de cota.
