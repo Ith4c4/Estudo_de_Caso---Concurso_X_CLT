@@ -4,7 +4,9 @@
 o estadual 72% a mais e o municipal, 2% a menos.
 E 66% desses novos servidores são municipais.
 
-![Painel do projeto](docs/imagens/dashboard.png)
+![Primeira página do painel](docs/imagens/dashboard.png)
+
+*Primeira das quatro páginas do painel: **A resposta**, **Nível médio** (mesma comparação para quem tem ensino médio), **Por que muda** (o que encolhe a vantagem e o tempo no emprego) e **Como ler** (definições, contagens e limitações).*
 
 Estudo com os microdados públicos da RAIS 2025 (Ministério do Trabalho e Emprego), no estado do Rio de Janeiro. Compara servidores efetivos com trabalhadores CLT de empresas privadas. Projeto de aprendizado em Databricks.
 
@@ -77,7 +79,7 @@ As regras de classificação estão em um só arquivo, [regras.py](src/pipeline/
 
 1. **Total oficial:** 6.897.057 linhas do RJ, menos 1.962.053 inativas em 31/12, menos 63.722 abandonadas, dá **4.871.282**, igual à Tabela 2 oficial da RAIS 2025.
 2. **PC x Databricks:** o mesmo arquivo passa pelas mesmas regras nos dois lugares. Contagens, somas, vazios, regras de qualidade e as 683 linhas da gold são comparados um a um ([conferir.py](src/ingestao/conferir.py)), sem divergência.
-3. **Dashboard:** salários, diferenças, tempos, contagens e percentuais sem salário, inclusive os escritos à mão nos textos, são comparados com a gold calculada no PC. Ficam fora as idades medianas (vêm da análise no PC) e o salário mínimo (vem do decreto) ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
+3. **Dashboard:** nas quatro páginas, salários, diferenças, destaques, tempos, contagens e percentuais sem salário, inclusive os escritos à mão nos textos, são comparados com a gold calculada no PC. Ficam fora as idades medianas (vêm da análise no PC) e o salário mínimo (vem do decreto) ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
 4. **Testes:** 113 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
 
 ## Limitações
@@ -212,8 +214,8 @@ As expectations do Databricks contam as reprovações sobre todas as linhas que 
 
 | Fase | Entrega |
 |---|---|
-| A (esta) | RJ, um ano, pipeline completo e dashboard |
-| B | Brasil, vários anos |
+| A (concluída, `v1.0`) | RJ, RAIS 2025, pipeline completo e dashboard |
+| B (em desenho) | Brasil, RAIS 2025, com perguntas novas |
 | C | Comparação agregada com a PNAD Contínua (inclui informais) |
 
 Termos usados no projeto: [glossário](CONTEXT.md).
