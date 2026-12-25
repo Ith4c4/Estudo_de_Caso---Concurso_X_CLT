@@ -143,7 +143,8 @@ SELECT profissao, escolaridade, c.esfera_b2 AS esfera, medida, c.vinculos_servid
     c.salario_servidor, c.salario_privado, c.diferenca, c.salario_privado_ajustado, c.diferenca_ajustada,
     c.cobertura, c.resultado_direto, c.resultado_ajustado,
     CASE WHEN {_MUDA_SEM_DF} THEN 'depende' ELSE c.resultado END AS resultado,
-    CASE WHEN {_MUDA_SEM_DF} THEN 'muda sem o DF' ELSE c.motivo END AS motivo,
+    CASE WHEN {_MUDA_SEM_DF} AND (s.resultado IS NULL OR s.motivo = 'poucos salários') THEN 'poucos salários sem o DF'
+        WHEN {_MUDA_SEM_DF} THEN 'muda sem o DF' ELSE c.motivo END AS motivo,
     c.marcado_salario, s.diferenca AS diferenca_sem_df, s.diferenca_ajustada AS diferenca_ajustada_sem_df,
     s.resultado AS resultado_sem_df
 FROM (SELECT * FROM todas WHERE abrangencia = 'com_df' AND NOT poucos_dados) AS c
@@ -226,3 +227,26 @@ SELECT faixa, escolaridade, tempo_casa, vinculos_servidor, vinculos_privado, sal
     resultado, motivo, marcado_salario, poucos_dados,
     parte_efetivos, parte_comissionados, parte_temporarios, parte_clt
 FROM comparacao JOIN partes USING (faixa)"""
+
+
+# B3 no plano federal, alcance nacional: cada grupo contra o privado, com e sem o DF
+_TAXA = """SELECT tempo_casa, escolaridade, grupo, esfera, variante,
+        100.0 * sum(CASE WHEN grupo_motivo IN ('sem_justa_causa', 'justa_causa') THEN saidas ELSE 0 END)
+        / max(comecaram) AS taxa
+    FROM {b3} WHERE contrato = 'principal' AND variante IN ('principal', 'sem_df')
+        AND (esfera = 'federal' OR grupo = 'celetista_privado')
+    GROUP BY tempo_casa, escolaridade, grupo, esfera, variante"""
+B3_FEDERAL = f"""WITH t AS ({_TAXA}),
+lados AS (
+    SELECT g.tempo_casa, g.escolaridade, g.grupo,
+        max(CASE WHEN g.variante = 'principal' THEN g.taxa END) AS com_df,
+        max(CASE WHEN g.variante = 'principal' THEN p.taxa END) AS privado_com_df,
+        max(CASE WHEN g.variante = 'sem_df' THEN g.taxa END) AS sem_df,
+        max(CASE WHEN g.variante = 'sem_df' THEN p.taxa END) AS privado_sem_df
+    FROM t AS g JOIN t AS p USING (tempo_casa, escolaridade, variante)
+    WHERE g.esfera = 'federal' AND p.grupo = 'celetista_privado'
+    GROUP BY g.tempo_casa, g.escolaridade, g.grupo)
+SELECT *, CASE WHEN sem_df IS NULL OR sign(com_df - privado_com_df) <> sign(sem_df - privado_sem_df)
+        THEN 'depende da comparação'
+        WHEN com_df > privado_com_df THEN 'mais que o privado' ELSE 'menos que o privado' END AS resultado
+FROM lados"""

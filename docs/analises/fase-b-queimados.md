@@ -20,4 +20,4 @@ Parece um **recadastramento dos vínculos** (encerrados e reabertos), e não dem
 ## Quanto pesa nos resultados (calculado)
 - **B3:** servidores municipais mandados embora no ano, no Brasil: 1,1 por 100 com todos; 1,0 sem os sete picos (Queimados é o maior).
 - **B1, Rio, superior, até 36 meses:** sem os readmitidos de maio, a diferença direta vai de -1,8% para -4,1% e a ajustada de +12,2% para +9,5%. O resultado continua "depende da comparação".
-- **Outros picos:** nos outros seis municípios, as admissões de servidor no mês do pico (0 a 17) ficam muito abaixo das dispensas. O padrão de saída e readmissão em massa só aparece em Queimados.
+- **Outros picos:** em cinco dos outros seis municípios, as admissões de servidor no mês do pico e no seguinte ficam muito abaixo das dispensas. Em **Fonte Boa (AM)** houve 163 dispensas em janeiro e 179 admissões em fevereiro, mas só 55 têm um par com as mesmas características: **inconclusivo**. O recorte `sem_picos` já tira as dispensas dos sete.

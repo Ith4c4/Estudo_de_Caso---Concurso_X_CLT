@@ -243,3 +243,23 @@ def test_b4_deixa_o_df_de_fora():
     con = estrela(silver)
     assert [l["faixa"] for l in linhas(con, perguntas.B4_CIDADES.format(fato="fato")) if l["tempo_casa"] == "todos"] == [
         "até 20 mil"]
+
+
+def test_b2_diz_quando_o_federal_fica_com_poucos_salarios_sem_o_df():
+    silver = (enfermeiros(100, esfera="federal", municipio="530010", salario=3000.0)
+              + enfermeiros(100, False, municipio="530010")
+              + enfermeiros(50, esfera="federal", salario=3000.0) + enfermeiros(100, False))
+    [r] = b2(silver, esfera="federal")
+    assert (r["resultado"], r["motivo"]) == ("depende", "poucos salários sem o DF")
+
+
+def test_b3_federal_que_muda_de_lado_sem_o_df_depende():
+    comissionado = {"grupo": "comissionado", "natureza": "1015", "tipo_vinculo": "35"}
+    bronze = ([PRIVADO] * 8 + [PRIVADO | DEMITIDO] * 2                                   # privado: 2 em 10
+              + [comissionado | DEMITIDO | {"municipio": "530010"}] * 5                  # DF puxa para cima
+              + [comissionado | {"municipio": "530010"}] * 5 + [comissionado] * 10)
+    con = desligamentos(*bronze)
+    con.execute("CREATE TABLE b3 AS " + perguntas.B3_DESLIGAMENTOS.format(deslig="deslig"))
+    [r] = [l for l in linhas(con, perguntas.B3_FEDERAL.format(b3="b3"))
+           if (l["grupo"], l["tempo_casa"], l["escolaridade"]) == ("comissionado", "todos", "todas")]
+    assert (r["com_df"], r["privado_com_df"], r["sem_df"], r["resultado"]) == (25.0, 20.0, 0.0, "depende da comparação")

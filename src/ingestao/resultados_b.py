@@ -3,6 +3,8 @@ import sys
 
 import duckdb
 
+import silver_local  # noqa: F401 (põe src/pipeline no caminho)
+import perguntas
 from filtrar import RAIZ
 from medir_brasil import UFS, br
 
@@ -62,6 +64,9 @@ def main() -> None:
            bool_and(vale_nos_recem_chegados) FROM b3_desligamentos WHERE esfera <> 'nao_classificado'
            AND (contrato = 'principal' OR (variante = 'principal' AND escolaridade = 'todas'))
            GROUP BY variante, contrato, tempo_casa, escolaridade, grupo, esfera ORDER BY 1 DESC, 2 DESC, 3, 4, 5, 6""")
+    tabela("B3. Federal com e sem o DF (mandados embora por 100)",
+           ["Tempo", "Escolaridade", "Grupo", "Com DF", "Privado com DF", "Sem DF", "Privado sem DF", "Resultado"],
+           perguntas.B3_FEDERAL.format(b3="b3_desligamentos") + " ORDER BY grupo, tempo_casa, escolaridade")
     tabela("B3. Motivos (principal, todos)", ["Grupo", "Motivo", "Por 100"],
            """SELECT grupo, grupo_motivo, 100.0 * sum(saidas) / max(comecaram) FROM b3_desligamentos
            WHERE contrato = 'principal' AND variante = 'principal' AND escolaridade = 'todas' AND tempo_casa = 'todos'

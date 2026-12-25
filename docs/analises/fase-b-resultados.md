@@ -159,7 +159,7 @@ RAIS 2025. Gerado por `resultados_b.py`. Salário é a mediana em R$; diferença
 | Enfermeiro | Superior completo | municipal | mensal | 16.616 | 150.915 | 6.181,2 | 5.070,3 | 21,9 | 4.824,6 | 28,1 | ganha | - | 22,2 | 28,1 |
 | Enfermeiro | Superior completo | todas | mensal | 20.672 | 150.915 | 6.133,1 | 5.070,3 | 21,0 | 4.858,6 | 26,2 | ganha | - | 20,0 | 25,2 |
 | Engenheiro civil | Superior completo | estadual | mensal | 558 | 26.464 | 10.971,9 | 10.033,7 | 9,3 | 9.525,0 | 15,2 | ganha | - | 10,7 | 15,2 |
-| Engenheiro civil | Superior completo | federal | mensal | 179 | 26.464 | 20.932,0 | 10.033,7 | 108,6 | 10.351,8 | 102,2 | depende | muda sem o DF | 94,2 | 120,7 |
+| Engenheiro civil | Superior completo | federal | mensal | 179 | 26.464 | 20.932,0 | 10.033,7 | 108,6 | 10.351,8 | 102,2 | depende | poucos salários sem o DF | 94,2 | 120,7 |
 | Engenheiro civil | Superior completo | municipal | mensal | 2.511 | 26.464 | 7.771,6 | 10.033,7 | -22,5 | 7.450,5 | 4,3 | depende | conta direta e ajustada discordam | -21,6 | 4,3 |
 | Engenheiro civil | Superior completo | todas | mensal | 3.253 | 26.464 | 8.430,4 | 10.033,7 | -16,0 | 8.060,7 | 4,6 | depende | conta direta e ajustada discordam | -16,5 | 4,3 |
 | Motorista | Médio completo | federal | mensal | 195 | 817.176 | 7.300,8 | 2.958,7 | 146,8 | 2.580,7 | 182,9 | salario_faltando | - | 151,6 | 173,1 |
@@ -223,7 +223,7 @@ RAIS 2025. Gerado por `resultados_b.py`. Salário é a mediana em R$; diferença
 | Enfermeiro | Superior completo | municipal | hora | 16.616 | 150.915 | 36,7 | 30,2 | 21,3 | 28,5 | 28,8 | ganha | - | 21,7 | 28,8 |
 | Enfermeiro | Superior completo | todas | hora | 20.672 | 150.915 | 36,9 | 30,2 | 22,1 | 28,7 | 28,8 | ganha | - | 21,0 | 27,5 |
 | Engenheiro civil | Superior completo | estadual | hora | 558 | 26.464 | 63,3 | 55,8 | 13,4 | 53,6 | 18,0 | ganha | - | 14,6 | 18,0 |
-| Engenheiro civil | Superior completo | federal | hora | 179 | 26.464 | 120,8 | 55,8 | 116,4 | 57,9 | 108,4 | depende | muda sem o DF | 100,9 | 131,4 |
+| Engenheiro civil | Superior completo | federal | hora | 179 | 26.464 | 120,8 | 55,8 | 116,4 | 57,9 | 108,4 | depende | poucos salários sem o DF | 100,9 | 131,4 |
 | Engenheiro civil | Superior completo | municipal | hora | 2.511 | 26.464 | 47,4 | 55,8 | -15,1 | 46,4 | 2,0 | depende | conta direta e ajustada discordam | -14,2 | 2,0 |
 | Engenheiro civil | Superior completo | todas | hora | 3.253 | 26.464 | 51,0 | 55,8 | -8,5 | 48,2 | 5,8 | depende | conta direta e ajustada discordam | -9,2 | 5,2 |
 | Motorista | Médio completo | federal | hora | 195 | 817.176 | 42,1 | 15,1 | 179,1 | 13,4 | 215,5 | salario_faltando | - | 184,6 | 202,8 |
@@ -706,6 +706,35 @@ RAIS 2025. Gerado por `resultados_b.py`. Salário é a mediana em R$; diferença
 | com_abandonados | principal | todos | todas | temporario_publico | federal | 43.541 | 0,1 | - |
 | com_abandonados | principal | todos | todas | temporario_publico | municipal | 1.201.191 | 10,3 | - |
 | com_abandonados | principal | todos | todas | temporario_publico | todas | 2.346.116 | 6,3 | - |
+
+## B3. Federal com e sem o DF (mandados embora por 100)
+
+| Tempo | Escolaridade | Grupo | Com DF | Privado com DF | Sem DF | Privado sem DF | Resultado |
+|---|---|---|---|---|---|---|---|
+| ate_36_meses | Médio completo | celetista_publico | 3,1 | 24,3 | 3,7 | 24,3 | menos que o privado |
+| ate_36_meses | Superior completo | celetista_publico | 4,3 | 16,6 | 4,5 | 16,5 | menos que o privado |
+| ate_36_meses | todas | celetista_publico | 3,5 | 23,0 | 3,8 | 23,0 | menos que o privado |
+| todos | Médio completo | celetista_publico | 3,5 | 20,2 | 4,4 | 20,3 | menos que o privado |
+| todos | Superior completo | celetista_publico | 3,4 | 13,7 | 3,6 | 13,7 | menos que o privado |
+| todos | todas | celetista_publico | 3,4 | 18,5 | 3,9 | 18,5 | menos que o privado |
+| ate_36_meses | Médio completo | comissionado | 19,1 | 24,3 | 0,0 | 24,3 | menos que o privado |
+| ate_36_meses | Superior completo | comissionado | 24,6 | 16,6 | 16,9 | 16,5 | mais que o privado |
+| ate_36_meses | todas | comissionado | 24,3 | 23,0 | 16,5 | 23,0 | depende da comparação |
+| todos | Médio completo | comissionado | 14,1 | 20,2 | 0,0 | 20,3 | menos que o privado |
+| todos | Superior completo | comissionado | 20,0 | 13,7 | 12,5 | 13,7 | depende da comparação |
+| todos | todas | comissionado | 19,7 | 18,5 | 12,6 | 18,5 | depende da comparação |
+| ate_36_meses | Médio completo | servidor | 1,5 | 24,3 | 1,0 | 24,3 | menos que o privado |
+| ate_36_meses | Superior completo | servidor | 1,0 | 16,6 | 0,8 | 16,5 | menos que o privado |
+| ate_36_meses | todas | servidor | 1,0 | 23,0 | 0,9 | 23,0 | menos que o privado |
+| todos | Médio completo | servidor | 0,4 | 20,2 | 0,3 | 20,3 | menos que o privado |
+| todos | Superior completo | servidor | 0,5 | 13,7 | 0,4 | 13,7 | menos que o privado |
+| todos | todas | servidor | 0,5 | 18,5 | 0,4 | 18,5 | menos que o privado |
+| ate_36_meses | Médio completo | temporario_publico | 0,1 | 24,3 | 0,1 | 24,3 | menos que o privado |
+| ate_36_meses | Superior completo | temporario_publico | 0,0 | 16,6 | 0,0 | 16,5 | menos que o privado |
+| ate_36_meses | todas | temporario_publico | 0,1 | 23,0 | 0,1 | 23,0 | menos que o privado |
+| todos | Médio completo | temporario_publico | 0,1 | 20,2 | 0,1 | 20,3 | menos que o privado |
+| todos | Superior completo | temporario_publico | 0,0 | 13,7 | 0,1 | 13,7 | menos que o privado |
+| todos | todas | temporario_publico | 0,1 | 18,5 | 0,1 | 18,5 | menos que o privado |
 
 ## B3. Motivos (principal, todos)
 
