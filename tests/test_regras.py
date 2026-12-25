@@ -158,10 +158,14 @@ def test_gold_totais_e_medianas():
     cursor = con.execute(regras.GOLD.format(origem="silver"))
     nomes = [d[0] for d in cursor.description]
     linhas = [dict(zip(nomes, valores)) for valores in cursor.fetchall()]
-    gold = {(l.get("escolaridade"), l.get("esfera")): l for l in linhas}
+    gold = {(l["escolaridade"], l["esfera"]): l for l in linhas if l["tempo_casa"] == "todos"}
+    novatos = {(l["escolaridade"], l["esfera"]): l for l in linhas if l["tempo_casa"] == "ate_36_meses"}
 
-    # 3 combinações detalhadas, 2 por escolaridade, 2 por esfera e 1 total do grupo
-    assert len(linhas) == 8
+    # todos: 3 combinações detalhadas, 2 por escolaridade, 2 por esfera e 1 total do grupo
+    # ate_36_meses (os dois de 12 e 24 meses): 1 de cada
+    assert (len(gold), len(novatos), len(linhas)) == (8, 4, 12)
+    assert len({(l["tempo_casa"], l["escolaridade"], l["esfera"]) for l in linhas}) == len(linhas)  # sem duplicados
+    assert (novatos[("todas", "todas")]["vinculos"], novatos[("todas", "todas")]["salario"]) == (2, 2000)
     total = gold[("todas", "todas")]
     assert (total["vinculos"], total["com_salario"]) == (4, 3)
     assert total["pct_sem_salario"] == 25.0
@@ -199,7 +203,7 @@ def test_valor_vazio_na_silver_nao_se_confunde_com_todas():
         (2025, 'servidor', 'Doutorado', 'estadual', 3000.0, 30.0, 24.0)
     ) AS t(ano, grupo, escolaridade, esfera, salario, salario_hora, tempo_meses)""")
     linhas = con.execute(f"""SELECT escolaridade, vinculos FROM ({regras.GOLD.format(origem="silver")})
-        WHERE esfera = 'todas' ORDER BY escolaridade NULLS FIRST""").fetchall()
+        WHERE esfera = 'todas' AND tempo_casa = 'todos' ORDER BY escolaridade NULLS FIRST""").fetchall()
     assert linhas == [(None, 1), ("Doutorado", 1), ("todas", 2)]
 
 
@@ -209,3 +213,30 @@ def test_valor_vazio_na_silver_nao_se_confunde_com_todas():
 ])
 def test_comentario_da_gold_avisa_quando_nao_e_o_arquivo_completo(origem, e_amostra):
     assert ("AMOSTRA" in regras.comentario_gold(origem)) is e_amostra
+
+
+def gold_de(linhas_sql):
+    con = duckdb.connect()
+    con.execute(f"""CREATE TABLE silver AS SELECT * FROM (VALUES {linhas_sql})
+        AS t(ano, grupo, escolaridade, esfera, salario, salario_hora, tempo_meses)""")
+    return con.execute(regras.GOLD.format(origem="silver")).to_arrow_table().to_pylist()
+
+
+def test_ate_36_meses_inclui_o_limite_e_fica_contido_em_todos():
+    linhas = gold_de(", ".join(f"(2025, 'servidor', 'Doutorado', 'estadual', 1000.0, 10.0, {t})"
+                               for t in ["36.0", "36.1", "NULL"]))
+    totais = {l["tempo_casa"]: l["vinculos"] for l in linhas if l["escolaridade"] == l["esfera"] == "todas"}
+    assert totais == {"todos": 3, "ate_36_meses": 1}
+
+
+def test_aviso_de_salario_por_hora_so_em_mestrado_e_doutorado():
+    linhas = gold_de(", ".join(f"(2025, 'servidor', '{e}', 'estadual', 1000.0, 10.0, 12.0)"
+                               for e in ["Mestrado", "Doutorado", "Médio completo"]))
+    com_aviso = {l["escolaridade"] for l in linhas if l["aviso_salario_hora"]}
+    assert com_aviso == {"Mestrado", "Doutorado"}
+
+
+@pytest.mark.parametrize("origem", ["/Volumes/c/s/v/amostra", "/Volumes/c/s/v/completo"])
+def test_comentario_da_gold_proibe_somar_os_tempos_de_casa(origem):
+    comentario = regras.comentario_gold(origem)
+    assert "tempo_casa" in comentario and "nunca somar" in comentario and "por hora" in comentario

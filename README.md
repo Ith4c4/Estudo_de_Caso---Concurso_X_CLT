@@ -131,6 +131,10 @@ As expectations do Databricks contam as reprovações sobre todas as linhas que 
 - Cada linha é um vínculo, não uma pessoa.
 - Entram os vínculos ativos em 31/12 e não abandonados: o tempo de emprego é o tempo até essa data, não a duração total.
 - A comparação mostra a diferença entre grupos, não o efeito de passar em concurso.
+- Tempo no emprego atual não é primeiro emprego: "até 36 meses" inclui quem já trabalhava antes, inclusive quem veio de outro cargo público.
+- Estabilidade, aposentadoria e FGTS não entram na comparação: ela é só de salário e tempo de emprego.
+- Os servidores federais com até 36 meses não são especialmente jovens: idade mediana de 44 anos no superior completo e 46 no médio completo (no privado, 36 no superior). O motivo não foi investigado.
+- O salário por hora de mestrado e doutorado é pouco confiável: há muitos professores com poucas horas contratadas (ver [a análise](docs/analises/idade-tempo-e-pos.md)).
 - Só cobre o emprego formal.
 - Militares, policiais e bombeiros militares ficam em grupo próprio: a nota técnica oficial informa que só 15% dos militares ativos têm remuneração declarada na RAIS 2025. No RJ, entre os vínculos analisados, 55,5% dos militares confirmados têm salário (ver a conferência).
 - São militares os vínculos com ocupação militar na CBO e categoria 307 ou 314. Outros 24.579 vínculos do RJ têm a ocupação sem a categoria: ficam no grupo "militar não confirmado", contados e fora das comparações. Podem ser um segundo vínculo, mas isso é hipótese.

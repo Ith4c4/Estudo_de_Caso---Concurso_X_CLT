@@ -83,9 +83,14 @@ REGRAS_AVISO = {
     "escolaridade_conhecida": "escolaridade <> 'ignorada'",
 }
 
+AVISO_SALARIO_HORA = ("Salário por hora pouco confiável em mestrado e doutorado: "
+                      "há muitos professores com poucas horas contratadas.")
+
+# tempo_casa: 'ate_36_meses' está contido em 'todos'; cada nível somado fica dentro de um só
 # origem: tabela já com grupo, esfera, escolaridade traduzida e medidas numéricas
 GOLD = """SELECT
     ano,
+    tempo_casa,
     grupo,
     CASE WHEN GROUPING(escolaridade) = 1 THEN 'todas' ELSE escolaridade END AS escolaridade,
     CASE WHEN GROUPING(esfera) = 1 THEN 'todas' ELSE esfera END AS esfera,
@@ -94,19 +99,27 @@ GOLD = """SELECT
     round(CAST(count(*) - count(salario) AS DOUBLE) * 100 / count(*), 1) AS pct_sem_salario,
     median(salario) AS salario,
     median(salario_hora) AS salario_hora,
-    median(tempo_meses) AS tempo_meses
-FROM {origem}
+    median(tempo_meses) AS tempo_meses,
+    CASE WHEN escolaridade IN ('Mestrado', 'Doutorado') THEN '""" + AVISO_SALARIO_HORA + """' END AS aviso_salario_hora
+FROM (
+    SELECT 'todos' AS tempo_casa, * FROM {origem}
+    UNION ALL
+    SELECT 'ate_36_meses' AS tempo_casa, * FROM {origem} WHERE tempo_meses <= 36
+) AS base
 GROUP BY GROUPING SETS (
-    (ano, grupo, escolaridade, esfera),
-    (ano, grupo, escolaridade),
-    (ano, grupo, esfera),
-    (ano, grupo)
+    (ano, tempo_casa, grupo, escolaridade, esfera),
+    (ano, tempo_casa, grupo, escolaridade),
+    (ano, tempo_casa, grupo, esfera),
+    (ano, tempo_casa, grupo)
 )"""
 
 
 def comentario_gold(origem: str) -> str:
     """Comentário da gold: só o arquivo completo dispensa o aviso de amostra."""
-    base = "RAIS 2025, RJ. Uma linha por ano, grupo, escolaridade e esfera; 'todas' é o nível somado."
+    base = ("RAIS 2025, RJ. Uma linha por ano, tempo_casa, grupo, escolaridade e esfera; 'todas' é o nível somado. "
+            "tempo_casa é o tempo no emprego atual em 31/12: 'todos' ou 'ate_36_meses'. "
+            "'ate_36_meses' está contido em 'todos': nunca somar os dois, filtrar sempre um. "
+            + AVISO_SALARIO_HORA)
     if origem.rstrip("/").endswith("/completo"):
         return base + " Calculada sobre o arquivo completo."
     return "ATENÇÃO: números da AMOSTRA, não são resultado. " + base

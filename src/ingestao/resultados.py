@@ -34,9 +34,9 @@ def ler_gold() -> dict:
     """(grupo, escolaridade, esfera) -> medidas já numéricas."""
     medidas = ["vinculos", "com_salario", "pct_sem_salario", "salario", "salario_hora", "tempo_meses"]
     colunas = ["grupo", "escolaridade", "esfera"] + medidas
-    apelidos = ", ".join(f"c{i}" for i in range(len(colunas)))
+    apelidos = ", ".join(f"c{i:02d}" for i in range(len(colunas)))
     linhas = no_databricks(f"SELECT * FROM (SELECT {', '.join(colunas)} FROM {GOLD} "
-                           f"WHERE grupo IN ('{SERVIDOR}', '{PRIVADO}')) AS t({apelidos})")
+                           f"WHERE tempo_casa = 'todos' AND grupo IN ('{SERVIDOR}', '{PRIVADO}')) AS t({apelidos})")
     return {tuple(l[:3]): {m: None if v in ("", None) else float(v) for m, v in zip(medidas, l[3:])}
             for l in linhas}
 

@@ -18,8 +18,8 @@ from filtrar import RAIZ
 CLI = os.environ.get("DATABRICKS_CLI") or shutil.which("databricks")
 TABELA = "rais_concurso.silver.vinculos"
 GOLD = "rais_concurso.gold.indicadores"
-CHAVES_GOLD = ["ano", "grupo", "escolaridade", "esfera"]
-MEDIDAS_GOLD = ["vinculos", "com_salario", "pct_sem_salario", "salario", "salario_hora", "tempo_meses"]
+CHAVES_GOLD = ["ano", "tempo_casa", "grupo", "escolaridade", "esfera"]
+MEDIDAS_GOLD = ["vinculos", "com_salario", "pct_sem_salario", "salario", "salario_hora", "tempo_meses", "aviso_salario_hora"]
 MEDIDAS = ["salario", "salario_hora", "tempo_meses"]
 POR_GRUPO = ("SELECT grupo, esfera, count(*), "
              + ", ".join(f"sum({c})" for c in MEDIDAS) + ", "
@@ -50,17 +50,21 @@ def igual(pc, nuvem) -> bool:
     nuvem = None if nuvem == "" else nuvem  # é como o CLI escreve um nulo
     if pc is None or nuvem is None:
         return pc is None and nuvem is None
+    if isinstance(pc, str):
+        return pc == nuvem
     return math.isclose(float(pc), float(nuvem), rel_tol=1e-9)
 
 
 def conferir_gold(con) -> list[str]:
     """Recorte por recorte, mais as garantias de chave única e de 'todas' só no nível somado."""
-    apelidos = [f"c{i}" for i in range(len(CHAVES_GOLD + MEDIDAS_GOLD))]
+    # c00, c01...: o CLI devolve as colunas em ordem alfabética
+    apelidos = [f"c{i:02d}" for i in range(len(CHAVES_GOLD + MEDIDAS_GOLD))]
     colunas = ", ".join(CHAVES_GOLD + MEDIDAS_GOLD)
-    nuvem = {tuple(l[:4]): l[4:] for l in no_databricks(
+    n = len(CHAVES_GOLD)
+    nuvem = {tuple(l[:n]): l[n:] for l in no_databricks(
         f"SELECT * FROM (SELECT {colunas} FROM {GOLD}) AS t({', '.join(apelidos)})")}
     linhas = con.execute(f"SELECT {colunas} FROM ({regras.GOLD.format(origem='silver')})").fetchall()
-    pc = {tuple(map(str, l[:4])): l[4:] for l in linhas}
+    pc = {tuple(map(str, l[:n])): l[n:] for l in linhas}
     divergencias = []
     for chave in sorted(pc.keys() | nuvem.keys()):
         a, b = pc.get(chave), nuvem.get(chave)
@@ -68,16 +72,19 @@ def conferir_gold(con) -> list[str]:
         if ruins:
             divergencias.append(f"gold {chave}: {ruins} PC={a} Databricks={b}")
 
-    duplicados, vazios, total = no_databricks(f"""SELECT
+    somado = f"SELECT sum(vinculos) FROM {GOLD} WHERE escolaridade = 'todas' AND esfera = 'todas'"
+    duplicados, vazios, total, novatos = no_databricks(f"""SELECT
         (SELECT count(*) FROM (SELECT 1 FROM {GOLD} GROUP BY {", ".join(CHAVES_GOLD)} HAVING count(*) > 1)) AS a,
         (SELECT count(*) FROM {TABELA} WHERE grupo IS NULL OR escolaridade IS NULL OR esfera IS NULL
              OR escolaridade = 'todas' OR esfera = 'todas') AS b,
-        (SELECT sum(vinculos) FROM {GOLD} WHERE escolaridade = 'todas' AND esfera = 'todas') AS c""")[0]
-    na_silver = con.execute("SELECT count(*) FROM silver").fetchone()[0]
+        ({somado} AND tempo_casa = 'todos') AS c,
+        ({somado} AND tempo_casa = 'ate_36_meses') AS d""")[0]
+    na_silver, ate_36 = con.execute("SELECT count(*), count(*) FILTER (WHERE tempo_meses <= 36) FROM silver").fetchone()
     print(f"\ngold: {len(nuvem)} recortes (PC: {len(pc)}, linhas na consulta do PC: {len(linhas)})")
     print(f"recortes duplicados {duplicados} | vazios ou 'todas' na silver {vazios} | "
-          f"soma dos totais por grupo {total} (silver do PC: {na_silver})")
-    if int(duplicados) or int(vazios) or int(total) != na_silver or len(pc) != len(linhas):
+          f"soma dos totais por grupo {total} (silver do PC: {na_silver}) | "
+          f"até 36 meses {novatos} (PC: {ate_36})")
+    if int(duplicados) or int(vazios) or int(total) != na_silver or int(novatos) != ate_36 or len(pc) != len(linhas):
         divergencias.append("gold: garantia de chave, de 'todas' ou de total falhou")
     return divergencias
 
