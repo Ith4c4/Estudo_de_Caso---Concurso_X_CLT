@@ -36,12 +36,12 @@ Levar o estudo do RJ para o Brasil inteiro, **só 2025**, e responder a quatro p
 - Superior ou médio completo, conforme a profissão; **até 36 meses**; **separado por esfera**. O total das esferas pode existir na tabela, mas não vira manchete.
 - Recorte com menos de 100 vínculos com salário, em qualquer dos dois lados, não aparece.
 - Salário mensal e por hora.
-- Lista fechada. Códigos da planilha "ocupação" do dicionário da RAIS (**a confirmar**: a escolaridade de cada uma e os códigos deixados de fora):
+- Lista fechada. Códigos da planilha "ocupação" do dicionário da RAIS (confirmado: a escolaridade de cada uma e os códigos deixados de fora):
 
 | Profissão | Escolaridade | CBO | Fica de fora |
 |---|---|---|---|
 | Professor da educação básica | superior | 2311, 2312, 2313, 2321, 2392, 331105, 331205 | 331110 (auxiliar de desenvolvimento infantil) |
-| Professor universitário | superior, mestrado e doutorado, **cada um em separado** (a confirmar) | 2341 a 2349 | |
+| Professor universitário | superior, mestrado e doutorado, **cada um em separado** | 2341 a 2349 | |
 | Enfermeiro | superior | 2235 | |
 | Técnico de enfermagem | médio | 322205, 322210, 322215, 322220, 322245 | auxiliares e instrumentador |
 | Médico | superior | 2231, 2251, 2252, 2253 | |
@@ -71,18 +71,18 @@ Levar o estudo do RJ para o Brasil inteiro, **só 2025**, e responder a quatro p
 | Pediu para sair (20 é rescisão indireta) | 20, 21 |
 | Acordo | 90 |
 | Fim de contrato | 12 |
-| Empresa encerrou (fora da manchete, **a confirmar**) | 24 |
+| Empresa encerrou (fora da manchete) | 24 |
 | Morte do empregador | 65 |
 | Não é perda de emprego | 22, 30 a 36, 40 |
 | Aposentadoria, reforma ou morte do trabalhador | 50, 60, 62 a 64, 70 a 76, 78 a 82 |
 
 - Código fora da tabela para a carga.
 - **Abandonados** (mês de admissão 0, ativos e sem sinal de vida) ficam fora da conta principal. O documento mostra o resultado com eles dentro.
-- **Queimados (RJ):** 1.181 servidores com código 11 em maio. Investigar e mostrar o resultado com e sem esses casos. A mesma busca roda no Brasil: município e mês em que o código 11 atinge mais de 100 servidores e mais de 5% dos servidores dali (**a confirmar** o corte). Nada é removido sem aparecer.
+- **Queimados (RJ):** 1.181 servidores com código 11 em maio. Investigar e mostrar o resultado com e sem esses casos. A mesma busca roda no Brasil: município e mês em que o código 11 atinge mais de 100 servidores e mais de 5% dos servidores dali. Nada é removido sem aparecer.
 - Comparar também dentro da mesma escolaridade.
 - **Contrato:** no privado, o principal é o CLT por prazo indeterminado (tipos 10, 15, 20, 25); com os por prazo determinado fica como alternativa. Servidores (30 e 31) entram inteiros.
 - **Tempo de casa:** recortes "todos" e "até 36 meses", medidos em 1º de janeiro de 2025: tempo de emprego menos os meses trabalhados em 2025 (o mês do desligamento, ou 12 para quem ficou). Resultado negativo vira 0.
-- **Como a RAIS mede o tempo de quem saiu:** até o desligamento, não até 31/12. Verificado nos dados do RJ: entre admitidos em 2025 que saíram, o tempo é igual a (mês de saída - mês de admissão) com no máximo 1 mês de diferença; entre os que ficaram, a (12 - mês de admissão), idem. O dicionário só diz "tempo de emprego do trabalhador"; o manual não define. A data de saída inclui o aviso prévio projetado.
+- **Como a RAIS mede o tempo de quem saiu:** até o desligamento, não até 31/12. Verificado nos dados do RJ: entre admitidos em 2025 que saíram, o tempo é igual a (mês de saída - mês de admissão) com no máximo 1 mês de diferença; entre os que ficaram, a (12 - mês de admissão), idem. O dicionário só diz "tempo de emprego do trabalhador"; o manual não define. A data de saída é o fim do aviso prévio, mesmo indenizado (Manual da RAIS 2020).
 - **A manchete só sai se valer também entre os recém-chegados:** a ordem entre privado e cada esfera de servidor tem de ser a mesma em "todos" e em "até 36 meses".
 
 ### B4. Tamanho da cidade
@@ -95,7 +95,7 @@ Levar o estudo do RJ para o Brasil inteiro, **só 2025**, e responder a quatro p
 Servidor e privado se espalham de forma diferente pelo país. Além da diferença direta, calcular a **ajustada**:
 - o privado é repesado para ter a mesma distribuição de UF e faixa de população do servidor (na B4, dentro de cada faixa, só a UF);
 - o resultado é a mediana ponderada do privado;
-- célula sem privado sai do peso, e a parte do servidor coberta é mostrada. Cobertura abaixo de 90% marca o recorte (**a confirmar**);
+- célula sem privado sai do peso, e a parte do servidor coberta é mostrada. Cobertura abaixo de 90% marca o recorte;
 - se o sinal da diferença mudar, o recorte é marcado e **não vira título**.
 
 Limite: o município é o do estabelecimento. Órgãos estaduais e federais tendem a registrar os vínculos na sede, o que distorce a faixa de cidade deles.
@@ -186,7 +186,7 @@ Se a cota não permitir o degrau 3, a alternativa é calcular por região. Decid
 | Os números do RJ mudaram | parar |
 | Contagem de uma UF ou do `NI` diferente da oficial | parar e explicar |
 | Mais de 20% sem salário entre os servidores municipais em mais de 5 estados | parar: a B1 pode não se sustentar |
-| Mais de 30% dos servidores municipais em ocupação genérica (411005; "assistente administrativo" não conta, **a confirmar** a lista) | parar: rever a B2 |
+| Mais de 30% dos servidores municipais em ocupação genérica (411005; "assistente administrativo" não conta) | parar: rever a B2 |
 | Código de desligamento fora da tabela | parar |
 | Falha ou cota estourada no Databricks | parar, sem repetir |
 
