@@ -39,7 +39,7 @@ Levar o estudo do RJ para o Brasil inteiro, **só 2025**, e responder a quatro p
 | Profissão | Escolaridade | CBO | Fica de fora |
 |---|---|---|---|
 | Professor da educação básica | superior | 2311, 2312, 2313, 2321, 2392, 331105, 331205 | 331110 (auxiliar de desenvolvimento infantil) |
-| Professor universitário | superior | 2341 a 2349 | |
+| Professor universitário | superior, mestrado e doutorado, **cada um em separado** (a confirmar) | 2341 a 2349 | |
 | Enfermeiro | superior | 2235 | |
 | Técnico de enfermagem | médio | 322205, 322210, 322215, 322220, 322245 | auxiliares e instrumentador |
 | Médico | superior | 2231, 2251, 2252, 2253 | |

@@ -68,13 +68,14 @@
 | 22 PI | 637.549 | 32 ES | 1.127.414 | 53 DF | 1.851.678 |
 
 - `NI` = 3.065; soma geral = 59.970.945. Sai com erro se algo diferir.
+- Dois modos: sobre os Parquet do PC e sobre a silver do Databricks (usado na tarefa 18).
 
 ⛔ **PARADA 1:** qualquer UF ou o `NI` diferente. Parar e explicar.
 
 ### 6. População dos municípios
 **Arquivos:** `src/ingestao/populacao.py`, `tests/test_populacao.py`.
 - Baixar `estimativa_dou_2025.ods` (arquivo de 01/09/2025) e ler com `zipfile`, sem dependência nova.
-- Produz `dados/parquet/dimensoes/dim_municipio.parquet`: `municipio` (6 primeiros dígitos), `uf`, `regiao`, `nome`, `populacao`, `faixa`.
+- Produz `dados/parquet/dimensoes/dim_municipio.parquet` (no volume, vai para uma pasta própria `dimensoes/`, **fora** de `rais.origem`, que a bronze lê inteira): `municipio` (6 primeiros dígitos), `uf`, `regiao`, `nome`, `populacao`, `faixa`.
 - Testes: limites das faixas (20.000 e 20.001; 100.000; 500.000); número com nota de rodapé; código de 7 dígitos virando 6.
 - **Conferir:** todo município da RAIS, menos 99, existe no IBGE, e os 6 dígitos não repetem. Listar o que sobrar.
 
@@ -86,24 +87,26 @@
 
 ### 8. Regras novas
 **Arquivos:** `src/pipeline/regras.py`, `tests/test_regras_b.py`.
-- Produz: `MOTIVO_GRUPO` (CASE com os grupos do desenho; código fora da tabela vira `desconhecido`), `COMECOU_ANO` (mês de admissão 0), `PRAZO_INDETERMINADO` (tipo 10, 15, 20, 25), `PROFISSAO` e `ESCOLARIDADE_DA_PROFISSAO` (tabela do desenho), `FAIXA_POPULACAO`.
+- Produz: `MOTIVO_GRUPO` (CASE com os grupos do desenho; código fora da tabela vira `desconhecido`), `COMECOU_ANO` (mês de admissão 0), `PRAZO_INDETERMINADO` (CLT: tipos 10, 15, 20, 25; estatutários 30 e 31 **entram**, senão a comparação fica sem servidor; fora dela só o CLT por prazo determinado, 60 a 75), `PROFISSAO` e `ESCOLARIDADE_DA_PROFISSAO` (tabela do desenho), `FAIXA_POPULACAO`.
 - Testes: cada código de 00 a 90 cai no seu grupo, com `11` em "mandado embora" e `21` em "pediu"; `65` sozinho; `322230` fora de técnico de enfermagem; `411005` fora de assistente.
 - `comentario_gold` passa a reconhecer a pasta `/brasil` como completa (teste junto).
 
 ### 9. Estrela
 **Arquivos:** `src/pipeline/perguntas.py` (só SQL), `tests/test_perguntas.py`.
-- Produz: `FATO_VINCULOS` (silver + profissão e faixa), `FATO_DESLIGAMENTOS` (contagem por UF, município, grupo, esfera, escolaridade, contrato, motivo e abandonado, **sobre a bronze classificada**, antes do filtro de ativos), `DIM_OCUPACAO`, `DIM_ESCOLARIDADE`, `DIM_GRUPO`.
+- Produz: `FATO_VINCULOS` (silver + profissão e faixa), `FATO_DESLIGAMENTOS` (só quem atende `COMECOU_ANO`; contagem por UF, município, grupo, esfera, escolaridade, contrato, motivo, `mes_desligamento` e abandonado, **sobre a bronze classificada**, antes do filtro de ativos), `DIM_OCUPACAO`, `DIM_ESCOLARIDADE`, `DIM_GRUPO`.
 - Testes: demitido (inativo) aparece nos desligamentos e não nos vínculos; chave sem dimensão vira "não informado".
 
 ### 10. B1, municipal por estado
 **Arquivos:** `perguntas.py` (`B1_ESTADOS`), `tests/test_perguntas.py`.
-- Saída: `uf, escolaridade, tempo_casa, salario_servidor, salario_privado, diferenca, resultado, salario_com_clt, diferenca_com_clt, peso_clt, marcado_clt, marcado_salario`.
+- Saída: `uf, escolaridade, tempo_casa, salario_servidor, salario_privado, diferenca, resultado, salario_com_clt, diferenca_com_clt, peso_clt, marcado_clt, marcado_salario, vinculos_servidor, vinculos_privado, poucos_dados` (menos de 100 salários).
 - Testes: empate em -5% e +5%; DF ausente; `marcado_salario` acima de 20%; `marcado_clt` acima de 30% com a diferença alternativa diferente da principal.
 
 ### 11. B2, profissões, com o privado ajustado
 **Arquivos:** `perguntas.py` (`B2_PROFISSOES`), `tests/test_perguntas.py`.
-- Saída: `profissao, esfera, medida (mensal|hora), salario_servidor, salario_privado, diferenca, salario_privado_ajustado, diferenca_ajustada, cobertura, sinal_mudou, vinculos_servidor, vinculos_privado`.
-- Ajustada: cada vínculo privado pesa (parte do servidor na célula UF x faixa) / (privados na célula); mediana ponderada = menor salário em que o peso acumulado chega à metade.
+- Saída: `profissao, esfera, medida (mensal|hora), salario_servidor, salario_privado, diferenca, salario_privado_ajustado, diferenca_ajustada, cobertura, sinal_mudou, vinculos_servidor, vinculos_privado, marcado_salario` (mais de 20% sem salário).
+- Ajustada: contam só os vínculos **com valor naquela medida** (mensal e hora em separado), nos dois lados. Cada privado pesa (parte do servidor na célula UF x faixa) / (privados na célula).
+- Mediana ponderada: média entre o menor salário com peso acumulado >= 0,5 - 1e-9 e o menor com peso acumulado > 0,5 + 1e-9. Assim, com pesos iguais, dá o mesmo que `median()`, e DuckDB e Spark escolhem as mesmas linhas.
+- Teste: distribuições idênticas, ajustada igual à direta.
 - Testes: um caso inventado em que o sinal **vira** ao ajustar; célula sem privado baixa a `cobertura`; 99 vínculos não aparece e 100 aparece; total das esferas com `esfera = 'todas'`.
 
 ### 12. B3, quem é mandado embora
@@ -117,7 +120,7 @@
 
 ### 13. B4, tamanho da cidade
 **Arquivos:** `perguntas.py` (`B4_CIDADES`), `tests/test_perguntas.py`.
-- Saída: `faixa, escolaridade, salario_servidor, salario_privado, diferenca, diferenca_ajustada, cobertura, sinal_mudou, parte_efetivos, parte_comissionados, parte_temporarios, parte_clt`.
+- Saída: `faixa, escolaridade, salario_servidor, salario_privado, diferenca, diferenca_ajustada, cobertura, sinal_mudou, parte_efetivos, parte_comissionados, parte_temporarios, parte_clt, vinculos_servidor, vinculos_privado, poucos_dados, marcado_salario`.
 - Ajustada só por UF dentro da faixa.
 
 ### 14. Rodar tudo no PC e ler os resultados
@@ -131,7 +134,8 @@
 ## Parte 2: no Databricks, em degraus
 
 ### 15. Pipeline e conferência
-**Arquivos:** `src/pipeline/estrela.py`, `src/pipeline/respostas.py`, `resources/rais_concurso_pipeline.yml` (`rais.origem` → `.../brasil`), `src/ingestao/conferir_b.py`, `tests/test_conferir.py`, `README.md` (comandos de envio).
+**Arquivos:** `src/ingestao/conferir.py`, `src/ingestao/silver_local.py`, `src/pipeline/estrela.py`, `src/pipeline/respostas.py`, `resources/rais_concurso_pipeline.yml` (`rais.origem` → `.../brasil`), `src/ingestao/conferir_b.py`, `tests/test_conferir.py`, `README.md` (comandos de envio).
+- `conferir.py` passa a ler exatamente os arquivos de UF carregados no degrau, e compara o total da gold com a silver **filtrada na UF 33**. Sem isso ele falha no degrau 2.
 - `conferir_b.py` compara `fato_*` (contagens por UF) e `b1` a `b4` linha a linha com o PC.
 - **Conferir:** `pytest` e `bundle validate --strict`. Antes do degrau 1, ler os limites atuais do Free Edition e anotar.
 
