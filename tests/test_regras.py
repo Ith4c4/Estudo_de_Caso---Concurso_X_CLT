@@ -171,3 +171,22 @@ def test_gold_totais_e_medianas():
     medio = gold[("Médio completo", "todas")]
     assert (medio["vinculos"], medio["com_salario"], medio["salario"]) == (3, 2, 2000)
     assert gold[("todas", "municipal")]["vinculos"] == 2
+
+
+@pytest.mark.parametrize("vazio", [None, ""])
+def test_ativo_vazio_sai_e_conta_so_como_inativo(vazio):
+    r = aplicar(ativo_3112=vazio, vinculo_abandonado=vazio)
+    assert (r["ativo"], r["nao_abandonado"]) == (False, True)
+
+
+@pytest.mark.parametrize("vazio", [None, ""])
+def test_abandono_vazio_em_ativo_sai_e_conta_como_abandonado(vazio):
+    r = aplicar(ativo_3112="1", vinculo_abandonado=vazio)
+    assert (r["ativo"], r["nao_abandonado"]) == (True, False)
+
+
+def test_nao_se_aplica_nao_reprova_a_regra_de_esfera():
+    regra = regras.REGRAS_AVISO["esfera_classificada"]
+    avaliar = lambda esfera: duckdb.execute(f"SELECT {regra} FROM (SELECT ? AS esfera)", [esfera]).fetchone()[0]
+    assert avaliar("nao_se_aplica") is True
+    assert avaliar("nao_classificado") is False

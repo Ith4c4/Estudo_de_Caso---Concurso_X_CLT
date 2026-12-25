@@ -57,8 +57,31 @@ ESCOLARIDADE = """CASE escolaridade
 END"""
 
 # Vínculos analisados: cada regra conta um motivo de saída, sem sobreposição
-ATIVO = "ativo_3112 = '1'"
-NAO_ABANDONADO = "ativo_3112 <> '1' OR vinculo_abandonado = '0'"
+# coalesce: a regra responde sempre verdadeiro ou falso, mesmo com o campo nulo
+ATIVO = "coalesce(ativo_3112, '') = '1'"
+NAO_ABANDONADO = "coalesce(ativo_3112, '') <> '1' OR coalesce(vinculo_abandonado, '') = '0'"
+
+# Colunas da silver, sobre a bronze já com a coluna grupo
+SILVER_COLUNAS = [
+    "ano", "municipio", "tipo_vinculo", "natureza", "cbo", "categoria",
+    "try_cast(idade AS INT) AS idade",
+    "ativo_3112", "vinculo_abandonado", "grupo",
+    f"{ESFERA} AS esfera",
+    f"{ESCOLARIDADE} AS escolaridade",
+    f"{SALARIO} AS salario",
+    f"{SALARIO_HORA} AS salario_hora",
+    "try_cast(horas AS DOUBLE) AS horas",
+    f"{TEMPO_MESES} AS tempo_meses",
+]
+
+# Regras de qualidade sobre as colunas da silver: as de descarte tiram a linha, as de aviso só contam
+REGRAS_DESCARTE = {"ativo_em_31_12": ATIVO, "nao_abandonado": NAO_ABANDONADO}
+REGRAS_AVISO = {
+    "salario_preenchido": "salario IS NOT NULL",
+    "grupo_conhecido": "grupo <> 'outros'",
+    "esfera_classificada": "esfera <> 'nao_classificado'",
+    "escolaridade_conhecida": "escolaridade <> 'ignorada'",
+}
 
 # origem: tabela já com grupo, esfera, escolaridade traduzida e medidas numéricas
 GOLD = """SELECT

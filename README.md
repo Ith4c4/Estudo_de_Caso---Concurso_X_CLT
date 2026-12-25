@@ -101,6 +101,15 @@ databricks bundle deploy -t free
 databricks bundle run rais_concurso_pipeline -t free
 ```
 
+Para comparar o Databricks com o PC (contagens, somas, vazios e regras de qualidade, sobre a mesma amostra):
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+.\.venv\Scripts\python.exe src\ingestao\conferir.py
+```
+
+As expectations do Databricks contam as reprovações sobre todas as linhas que chegam à silver, inclusive as que outra regra descarta.
+
 ## Limitações
 - A RAIS não diz quem passou em concurso. O vínculo estatutário é usado como aproximação.
 - Cada linha é um vínculo, não uma pessoa.

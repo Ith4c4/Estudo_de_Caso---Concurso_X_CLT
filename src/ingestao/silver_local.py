@@ -15,13 +15,7 @@ def criar_visoes(con, parquet: str) -> None:
     """)
     con.execute(f"""
         CREATE OR REPLACE VIEW silver AS
-        SELECT ano, municipio, tipo_vinculo, natureza, cbo, categoria, idade, grupo,
-               {regras.ESFERA} AS esfera,
-               {regras.ESCOLARIDADE} AS escolaridade,
-               {regras.SALARIO} AS salario,
-               {regras.SALARIO_HORA} AS salario_hora,
-               try_cast(horas AS DOUBLE) AS horas,
-               {regras.TEMPO_MESES} AS tempo_meses
+        SELECT {", ".join(regras.SILVER_COLUNAS)}
         FROM classificada
         WHERE ({regras.ATIVO}) AND ({regras.NAO_ABANDONADO})
     """)
