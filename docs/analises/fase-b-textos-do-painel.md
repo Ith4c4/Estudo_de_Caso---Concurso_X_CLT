@@ -1,6 +1,6 @@
 # Textos das páginas do painel (rascunho para aprovação, Parada 8)
 
-RAIS 2025. "Servidor novo" é o vínculo de servidor estatutário ativo em 31/12/2025 com até 3 anos de casa. É um retrato dessa data, não o número de contratações de um ano. Salário é a mediana mensal. Percentual é quanto o servidor ganha a mais que o empregado CLT privado da mesma escolaridade.
+RAIS 2025. "Servidor novo" é o vínculo de servidor estatutário ativo em 31/12/2025 com até 3 anos de casa (na aba Quem é mandado embora, quem começou 2025 nessa condição). É um retrato dessa data, não o número de contratações de um ano. O privado é o empregado CLT da mesma escolaridade, também com até 3 anos de casa. Salário é a mediana da remuneração média mensal do ano. Percentual é quanto o servidor ganha a mais que o privado.
 
 Abas, na ordem: Brasil · Rio: a exceção · Estados · Profissões · Por hora · Quem é mandado embora · Cidades · Prefeitura · Como ler.
 
@@ -30,7 +30,7 @@ Dois gráficos de colunas, um por escolaridade. O valor em reais e o percentual 
 
 ## 2. Rio: a exceção
 
-**Título:** No Rio, o servidor municipal novo com faculdade ganha menos que o privado
+**Título:** No Rio, o servidor municipal novo com faculdade ganha quase o mesmo que o privado
 
 **Número principal:** -2% (R$ 3.588 contra R$ 3.652)
 
@@ -48,7 +48,9 @@ Mapa, com os números grandes fazendo o papel de legenda: **23** ganha · **0** 
 
 **Linha abaixo:** No ensino médio: 22 ganha, 2 empata (Tocantins e Alagoas), 1 depende (Amapá, poucos salários) e 1 falta salário (Maranhão).
 
-**Nota:** O Distrito Federal não tem município. Comparando também a idade, o Amazonas cai para o empate (+2%).
+**Nota:** O Distrito Federal não tem município. Comparando também a idade, o Amazonas cai para +2%, na faixa do empate.
+
+**Nota:** Em São Paulo, 28% dos servidores municipais são CLT da prefeitura. Contando também esses, a diferença com faculdade cai de +13% para +7% e o estado continua ganhando.
 
 ## 4. Profissões
 
@@ -56,7 +58,7 @@ Mapa, com os números grandes fazendo o papel de legenda: **23** ganha · **0** 
 
 Barras horizontais, ordenadas pela diferença, somando as três esferas. O professor universitário aparece em três linhas (graduação, mestrado e doutorado), sem destaque.
 
-**Linha abaixo:** A exceção é o engenheiro civil: o resultado depende de como se compara.
+**Linha abaixo:** A exceção é o engenheiro civil: o resultado depende de como se compara. Por hora contratada, médico, dentista e professor universitário (graduação e mestrado) deixam de ganhar.
 
 **Nota:** Salário do mês, sem considerar as horas contratadas. A aba seguinte considera.
 
@@ -64,7 +66,7 @@ Barras horizontais, ordenadas pela diferença, somando as três esferas. O profe
 
 **Título:** Por hora contratada, o médico servidor ganha menos que o privado
 
-Barras horizontais, como na aba anterior: 11 profissões ganham, 1 perde (médico) e 3 dependem (engenheiro civil, dentista e professor universitário).
+Barras horizontais, como na aba anterior: 11 profissões ganham, 1 perde (médico) e 3 dependem (engenheiro civil, dentista e professor universitário com graduação ou mestrado; com doutorado, ganha).
 
 **Linha abaixo:** O médico do setor privado tem mediana de 22 horas por semana; o servidor, de 40.
 
@@ -99,7 +101,7 @@ Colunas, privado e municipal, nas quatro faixas de população.
 
 **Título:** Em cidade de até 20 mil habitantes, a prefeitura é mais de um terço do emprego formal
 
-Colunas com a parte da prefeitura no emprego formal (efetivos, comissionados, temporários e CLT): até 20 mil **36%** · 20 a 100 mil 22% · 100 a 500 mil 11% · acima de 500 mil 5%.
+Colunas com a parte da prefeitura no emprego formal (efetivos, comissionados, temporários e CLT): até 20 mil **37%** · 20 a 100 mil 22% · 100 a 500 mil 11% · acima de 500 mil 5%.
 
 **Linha abaixo:** Na cidade de até 20 mil, 19 de cada 100 empregos formais são de servidor efetivo.
 
@@ -110,9 +112,10 @@ Colunas com a parte da prefeitura no emprego formal (efetivos, comissionados, te
 - **Mediana:** metade ganha menos, metade ganha mais.
 - **Vínculo, não pessoa:** quem tem dois empregos conta duas vezes.
 - **Servidor:** estatutário. Comissionado, temporário, militar e CLT de órgão público ficam separados.
-- **Servidor novo:** até 3 anos de casa em 31/12/2025.
+- **Servidor novo:** até 3 anos de casa em 31/12/2025. O privado da comparação também tem até 3 anos de casa. Na aba Quem é mandado embora, a base é quem começou 2025 empregado com até 3 anos de casa.
 - **Comparando cidades e idades parecidas:** o privado é recalculado como se tivesse a mesma distribuição de estado, tamanho de cidade e idade dos servidores.
-- **Ganha, empata, perde:** empate é de -5% a +5%. Se a conta direta e a comparável discordam, fica "depende".
+- **Ganha, empata, perde:** empate é de -5% a +5%. Vale quando duas contas concordam: a direta e a que compara só o lugar (estado e tamanho de cidade). A conta com idade é um teste à parte e não muda o resultado.
+- **Depende:** as duas contas discordam, há poucos salários, ou o resultado muda sem o Distrito Federal.
 - **Falta salário:** quando falta em mais de 20% dos vínculos, não há resultado.
-- **Limites:** salário contratado do mês, sem benefícios, estabilidade ou aposentadoria; emprego informal e conta própria não entram.
+- **Limites:** a remuneração não inclui benefícios que não passam pela folha, e não mede, estabilidade nem aposentadoria; emprego informal e conta própria não entram.
 - **Fonte:** microdados da RAIS 2025 (Ministério do Trabalho e Emprego) e população estimada de 2025 (IBGE); link do repositório.
