@@ -164,3 +164,59 @@ def test_b2_federal_que_muda_sem_o_df_depende():
     [r] = b2(silver, esfera="federal")
     assert (r["resultado_sem_df"], r["resultado"], r["motivo"]) == ("empata", "depende", "muda sem o DF")
     assert r["diferenca_sem_df"] == 0.0 and r["diferenca"] > 5
+
+
+PRIVADO = {"grupo": "celetista_privado", "natureza": "2062", "tipo_vinculo": "10"}
+DEMITIDO = {"ativo_3112": "0", "motivo": "11", "mes_desligamento": "05"}
+
+
+def b3(bronze, **filtro):
+    con = desligamentos(*bronze)
+    alvo = {"tempo_casa": "todos", "grupo": "servidor", "esfera": "municipal", "escolaridade": "todas",
+            "contrato": "principal", "variante": "principal"} | filtro
+    r = [l for l in linhas(con, perguntas.B3_DESLIGAMENTOS.format(deslig="deslig"))
+         if all(l[k] == v for k, v in alvo.items())]
+    return {l["grupo_motivo"]: (l["saidas"], l["comecaram"]) for l in r}, r
+
+
+def test_b3_os_motivos_somam_quem_comecou_o_ano():
+    motivos, _ = b3([{}] * 7 + [DEMITIDO] * 2 + [DEMITIDO | {"motivo": "21"}])
+    assert motivos == {"nao_saiu": (7, 10), "sem_justa_causa": (2, 10), "pediu": (1, 10)}
+
+
+def test_b3_abandonado_so_na_variante_com_abandonados():
+    bronze = [{}] * 3 + [{"vinculo_abandonado": "1"}]
+    assert b3(bronze)[0] == {"nao_saiu": (3, 3)}
+    assert b3(bronze, variante="com_abandonados")[0] == {"nao_saiu": (4, 4)}
+
+
+def test_b3_privado_por_prazo_determinado_fora_do_principal():
+    bronze = [PRIVADO] * 3 + [PRIVADO | {"tipo_vinculo": "60"}]
+    alvo = {"grupo": "celetista_privado", "esfera": "nao_se_aplica"}
+    assert b3(bronze, **alvo)[0] == {"nao_saiu": (3, 3)}
+    assert b3(bronze, contrato="com_determinado", **alvo)[0] == {"nao_saiu": (4, 4)}
+
+
+@pytest.mark.parametrize("demitidos, sobram", [(101, 99), (100, 200)])
+def test_b3_pico_precisa_de_mais_de_100_e_mais_de_5_por_cento(demitidos, sobram):
+    bronze = [DEMITIDO] * demitidos + [{}] * (200 - demitidos)
+    motivos, _ = b3(bronze, variante="sem_picos")
+    assert motivos["nao_saiu"][1] == sobram
+
+
+def test_b3_ordem_que_inverte_entre_recem_chegados():
+    antigo, novo = {"tempo_meses": "100.0"}, {"tempo_meses": "20.0"}
+    bronze = ([PRIVADO | antigo] * 10 + [PRIVADO | antigo | DEMITIDO] * 10      # privado: 10 de 30 = 33%
+              + [PRIVADO | novo] * 10
+              + [antigo] * 20                                                  # servidor antigo não sai
+              + [novo] * 2 + [novo | DEMITIDO] * 8)                            # servidor novo: 8 de 10
+    _, r = b3(bronze)
+    assert [l["vale_nos_recem_chegados"] for l in r] == [False] * len(r)
+    _, r = b3([PRIVADO | DEMITIDO, PRIVADO, {}, {}])
+    assert [l["vale_nos_recem_chegados"] for l in r] == [True]
+
+
+def test_b3_sem_df():
+    bronze = [{"municipio": "530010", "natureza": "1015"}, {"natureza": "1015"}]
+    assert b3(bronze, esfera="federal")[0] == {"nao_saiu": (2, 2)}
+    assert b3(bronze, esfera="federal", variante="sem_df")[0] == {"nao_saiu": (1, 1)}

@@ -148,3 +148,59 @@ SELECT profissao, escolaridade, c.esfera_b2 AS esfera, medida, c.vinculos_servid
     s.resultado AS resultado_sem_df
 FROM (SELECT * FROM todas WHERE abrangencia = 'com_df' AND NOT poucos_dados) AS c
 LEFT JOIN (SELECT * FROM todas WHERE abrangencia = 'sem_df') AS s USING (profissao, escolaridade, esfera_b2, medida)"""
+
+
+# B3. "pico": município e mês com mais de 100 servidores no código 11 e mais de 5% dos servidores dali
+PICOS = """WITH servidores AS (
+    SELECT municipio, sum(vinculos) AS n FROM {deslig} WHERE grupo = 'servidor' AND NOT abandonado GROUP BY municipio),
+meses AS (
+    SELECT municipio, mes_desligamento, sum(vinculos) AS dispensas FROM {deslig}
+    WHERE grupo = 'servidor' AND motivo_grupo = 'sem_justa_causa' GROUP BY municipio, mes_desligamento)
+SELECT municipio, mes_desligamento, dispensas, n AS servidores
+FROM meses JOIN servidores USING (municipio) WHERE dispensas > 100 AND dispensas > 0.05 * n"""
+
+_REC = "tempo_casa, grupo, esfera, escolaridade, contrato, variante"
+B3_DESLIGAMENTOS = f"""WITH picos AS ({PICOS}),
+linhas AS (
+    SELECT uf, grupo, esfera, escolaridade, indeterminado, faixa_tempo_1jan, motivo_grupo, abandonado,
+        p.municipio IS NOT NULL AS no_pico, sum(vinculos) AS vinculos
+    FROM {{deslig}} AS d LEFT JOIN picos AS p ON d.municipio = p.municipio AND d.mes_desligamento = p.mes_desligamento
+        AND d.grupo = 'servidor' AND d.motivo_grupo = 'sem_justa_causa'
+    WHERE grupo IN ('celetista_privado', 'celetista_publico', 'comissionado', 'temporario_publico', 'servidor')
+    GROUP BY uf, grupo, esfera, escolaridade, indeterminado, faixa_tempo_1jan, motivo_grupo, abandonado,
+        p.municipio IS NOT NULL),
+cruzado AS (
+    SELECT t.tempo_casa, grupo, CASE WHEN e.nivel = 'todas' THEN 'todas' ELSE esfera END AS esfera,
+        CASE WHEN s.nivel = 'todas' THEN 'todas' ELSE escolaridade END AS escolaridade,
+        c.contrato, v.variante, motivo_grupo AS grupo_motivo, vinculos
+    FROM linhas
+    CROSS JOIN {_TEMPOS}
+    CROSS JOIN (VALUES ('propria'), ('todas')) AS e(nivel)
+    CROSS JOIN (VALUES ('propria'), ('todas')) AS s(nivel)
+    CROSS JOIN (VALUES ('principal'), ('com_determinado')) AS c(contrato)
+    CROSS JOIN (VALUES ('principal'), ('com_abandonados'), ('sem_picos'), ('sem_df')) AS v(variante)
+    WHERE (t.tempo_casa = 'todos' OR faixa_tempo_1jan = 'ate_36')
+        AND (e.nivel = 'propria' OR grupo <> 'celetista_privado')
+        AND (s.nivel = 'todas' OR {_ESCOLARIDADES})
+        AND (c.contrato = 'com_determinado' OR indeterminado)
+        AND (v.variante = 'com_abandonados' OR NOT abandonado)
+        AND (v.variante <> 'sem_picos' OR NOT no_pico)
+        AND (v.variante <> 'sem_df' OR uf <> '53')),
+somado AS (SELECT {_REC}, grupo_motivo, sum(vinculos) AS saidas FROM cruzado GROUP BY {_REC}, grupo_motivo),
+taxa AS (
+    SELECT {_REC}, sum(saidas) AS comecaram,
+        CAST(sum(CASE WHEN grupo_motivo IN ('sem_justa_causa', 'justa_causa') THEN saidas ELSE 0 END) AS DOUBLE)
+        / sum(saidas) AS dispensados
+    FROM somado GROUP BY {_REC}),
+ordem AS (
+    SELECT s.esfera, s.escolaridade, s.contrato, s.variante, s.tempo_casa,
+        sign(p.dispensados - s.dispensados) AS sinal
+    FROM taxa AS s JOIN taxa AS p USING (tempo_casa, escolaridade, contrato, variante)
+    WHERE s.grupo = 'servidor' AND p.grupo = 'celetista_privado'),
+vale AS (
+    SELECT 'servidor' AS grupo, esfera, escolaridade, contrato, variante,
+        count(*) = 2 AND min(sinal) = max(sinal) AS vale_nos_recem_chegados
+    FROM ordem GROUP BY esfera, escolaridade, contrato, variante)
+SELECT {_REC}, grupo_motivo, saidas, comecaram, vale_nos_recem_chegados
+FROM somado JOIN taxa USING ({_REC})
+LEFT JOIN vale USING (grupo, esfera, escolaridade, contrato, variante)"""
