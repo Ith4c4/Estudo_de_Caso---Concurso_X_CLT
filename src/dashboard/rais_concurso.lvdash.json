@@ -126,49 +126,6 @@
       ]
     },
     {
-      "name": "estados",
-      "displayName": "Resultado por estado",
-      "queryLines": [
-        "WITH nomes(uf, estado) AS (VALUES\n",
-        "  ('11', 'Rondônia'),\n",
-        "  ('12', 'Acre'),\n",
-        "  ('13', 'Amazonas'),\n",
-        "  ('14', 'Roraima'),\n",
-        "  ('15', 'Pará'),\n",
-        "  ('16', 'Amapá'),\n",
-        "  ('17', 'Tocantins'),\n",
-        "  ('21', 'Maranhão'),\n",
-        "  ('22', 'Piauí'),\n",
-        "  ('23', 'Ceará'),\n",
-        "  ('24', 'Rio Grande do Norte'),\n",
-        "  ('25', 'Paraíba'),\n",
-        "  ('26', 'Pernambuco'),\n",
-        "  ('27', 'Alagoas'),\n",
-        "  ('28', 'Sergipe'),\n",
-        "  ('29', 'Bahia'),\n",
-        "  ('31', 'Minas Gerais'),\n",
-        "  ('32', 'Espírito Santo'),\n",
-        "  ('33', 'Rio de Janeiro'),\n",
-        "  ('35', 'São Paulo'),\n",
-        "  ('41', 'Paraná'),\n",
-        "  ('42', 'Santa Catarina'),\n",
-        "  ('43', 'Rio Grande do Sul'),\n",
-        "  ('50', 'Mato Grosso do Sul'),\n",
-        "  ('51', 'Mato Grosso'),\n",
-        "  ('52', 'Goiás')\n",
-        "), b AS (\n",
-        "  SELECT n.estado, b.*\n",
-        "  FROM b1_estados b JOIN nomes n ON n.uf = b.uf\n",
-        "  WHERE b.tempo_casa = 'ate_36_meses'\n",
-        ")\n",
-        "SELECT estado,\n",
-        "  CASE resultado WHEN 'ganha' THEN 'Ganha' WHEN 'perde' THEN 'Perde' WHEN 'depende' THEN 'Depende'\n",
-        "       WHEN 'salario_faltando' THEN 'Falta salário' ELSE 'Empata' END AS situacao\n",
-        "FROM b\n",
-        "WHERE escolaridade = 'Superior completo'\n"
-      ]
-    },
-    {
       "name": "estados_resumo",
       "displayName": "Quantos estados em cada resultado",
       "queryLines": [
@@ -222,6 +179,133 @@
         "  FROM b\n",
         ")\n",
         "SELECT * FROM r\n"
+      ]
+    },
+    {
+      "name": "estados",
+      "displayName": "Resultado por estado",
+      "queryLines": [
+        "WITH q(uf, sigla, linha, coluna) AS (VALUES\n",
+        "  ('11', 'RO', 2, 1),\n",
+        "  ('12', 'AC', 2, 0),\n",
+        "  ('13', 'AM', 1, 1),\n",
+        "  ('14', 'RR', 0, 1),\n",
+        "  ('15', 'PA', 1, 2),\n",
+        "  ('16', 'AP', 0, 2),\n",
+        "  ('17', 'TO', 2, 2),\n",
+        "  ('21', 'MA', 1, 3),\n",
+        "  ('22', 'PI', 2, 3),\n",
+        "  ('23', 'CE', 1, 4),\n",
+        "  ('24', 'RN', 1, 5),\n",
+        "  ('25', 'PB', 2, 5),\n",
+        "  ('26', 'PE', 2, 4),\n",
+        "  ('27', 'AL', 3, 5),\n",
+        "  ('28', 'SE', 3, 4),\n",
+        "  ('29', 'BA', 3, 3),\n",
+        "  ('31', 'MG', 4, 3),\n",
+        "  ('32', 'ES', 4, 4),\n",
+        "  ('33', 'RJ', 5, 3),\n",
+        "  ('35', 'SP', 4, 2),\n",
+        "  ('41', 'PR', 5, 2),\n",
+        "  ('42', 'SC', 6, 2),\n",
+        "  ('43', 'RS', 6, 1),\n",
+        "  ('50', 'MS', 4, 1),\n",
+        "  ('51', 'MT', 3, 1),\n",
+        "  ('52', 'GO', 3, 2)\n",
+        ")\n",
+        "SELECT q.sigla, q.linha, q.coluna,\n",
+        "  CASE b.resultado WHEN 'ganha' THEN 'Ganha' WHEN 'perde' THEN 'Perde' WHEN 'depende' THEN 'Depende'\n",
+        "       WHEN 'salario_faltando' THEN 'Falta salário' ELSE 'Empata' END AS situacao,\n",
+        "  CASE WHEN b.resultado = 'salario_faltando' THEN '–' ELSE concat(IF(round(b.diferenca) > 0, '+', ''), CAST(CAST(round(b.diferenca) AS INT) AS STRING), '%') END AS texto\n",
+        "FROM b1_estados b JOIN q ON q.uf = b.uf\n",
+        "WHERE b.tempo_casa = 'ate_36_meses' AND b.escolaridade = 'Superior completo'\n"
+      ]
+    },
+    {
+      "name": "profissoes",
+      "displayName": "Profissões",
+      "queryLines": [
+        "SELECT medida,\n",
+        "  concat(profissao, IF(profissao = 'Professor universitário',\n",
+        "    concat(' (', CASE escolaridade WHEN 'Superior completo' THEN 'graduação' ELSE lower(escolaridade) END, ')'), '')) AS nome,\n",
+        "  diferenca AS valor, concat(IF(round(diferenca) > 0, '+', ''), CAST(CAST(round(diferenca) AS INT) AS STRING), '%') AS texto, resultado AS marca,\n",
+        "  row_number() OVER (PARTITION BY medida ORDER BY diferenca DESC) AS ordem\n",
+        "FROM b2_profissoes\n",
+        "WHERE esfera = 'todas'\n"
+      ]
+    },
+    {
+      "name": "profissoes_resumo",
+      "displayName": "Quantas profissões",
+      "queryLines": [
+        "WITH p AS (\n",
+        "  SELECT profissao, min(IF(resultado = 'ganha', 1, 0)) AS ganha\n",
+        "  FROM b2_profissoes WHERE esfera = 'todas' AND medida = 'mensal'\n",
+        "  GROUP BY profissao\n",
+        "), h AS (\n",
+        "  SELECT horas_servidor, horas_privado FROM b2_profissoes\n",
+        "  WHERE esfera = 'todas' AND medida = 'mensal' AND profissao = 'Médico'\n",
+        ")\n",
+        "SELECT sum(p.ganha) AS ganham, count(*) AS total,\n",
+        "  CAST(CAST(round(max(h.horas_privado)) AS INT) AS STRING) AS horas_privado,\n",
+        "  CAST(CAST(round(max(h.horas_servidor)) AS INT) AS STRING) AS horas_servidor\n",
+        "FROM p CROSS JOIN h\n"
+      ]
+    },
+    {
+      "name": "demissoes",
+      "displayName": "Demissões",
+      "queryLines": [
+        "WITH t AS (\n",
+        "  SELECT grupo,\n",
+        "    100.0 * sum(IF(grupo_motivo IN ('sem_justa_causa', 'justa_causa'), saidas, 0)) / max(comecaram) AS valor\n",
+        "  FROM b3_desligamentos\n",
+        "  WHERE tempo_casa = 'ate_36_meses' AND escolaridade = 'todas' AND contrato = 'principal' AND variante = 'principal'\n",
+        "    AND esfera IN ('todas', 'nao_se_aplica')\n",
+        "  GROUP BY grupo\n",
+        "), r AS (\n",
+        "  SELECT CASE grupo WHEN 'servidor' THEN 'Servidor efetivo' WHEN 'celetista_publico' THEN 'CLT em órgão público'\n",
+        "           WHEN 'temporario_publico' THEN 'Temporário' WHEN 'celetista_privado' THEN 'CLT privado'\n",
+        "           WHEN 'comissionado' THEN 'Comissionado' END AS nome, grupo, valor\n",
+        "  FROM t\n",
+        ")\n",
+        "SELECT nome, valor, replace(format_number(valor, 1), '.', ',') AS texto, grupo AS marca, row_number() OVER (ORDER BY valor) AS ordem,\n",
+        "  CAST(CAST(ceil(max(IF(grupo = 'servidor', valor, NULL)) OVER ()) AS INT) AS STRING) AS menos_de,\n",
+        "  CAST(CAST(round(max(IF(grupo = 'celetista_privado', valor, NULL)) OVER ()) AS INT) AS STRING) AS privado\n",
+        "FROM r WHERE nome IS NOT NULL\n"
+      ]
+    },
+    {
+      "name": "cidades",
+      "displayName": "Salário por tamanho de cidade",
+      "queryLines": [
+        "WITH f(faixa, n) AS (VALUES ('até 20 mil', 1), ('20 a 100 mil', 2), ('100 a 500 mil', 3), ('acima de 500 mil', 4)\n",
+        "), b AS (\n",
+        "  SELECT b.*, f.n FROM b4_cidades b JOIN f ON f.faixa = b.faixa\n",
+        "  WHERE b.tempo_casa = 'ate_36_meses'\n",
+        ")\n",
+        "SELECT escolaridade, concat(faixa, ' · privado') AS nome, salario_privado AS valor,\n",
+        "  concat('R$ ', replace(format_number(salario_privado, 0), ',', '.')) AS texto, 'Privado' AS marca, n * 2 - 1 AS ordem\n",
+        "FROM b\n",
+        "UNION ALL\n",
+        "SELECT escolaridade, concat(faixa, ' · municipal'), salario_servidor,\n",
+        "  concat('R$ ', replace(format_number(salario_servidor, 0), ',', '.'), ' (', concat(IF(round(diferenca) > 0, '+', ''), CAST(CAST(round(diferenca) AS INT) AS STRING), '%'), ')'), 'Municipal', n * 2\n",
+        "FROM b\n"
+      ]
+    },
+    {
+      "name": "prefeitura",
+      "displayName": "Peso da prefeitura",
+      "queryLines": [
+        "WITH f(faixa, n) AS (VALUES ('até 20 mil', 1), ('20 a 100 mil', 2), ('100 a 500 mil', 3), ('acima de 500 mil', 4)\n",
+        ")\n",
+        "SELECT DISTINCT b.faixa AS nome,\n",
+        "  parte_efetivos + parte_comissionados + parte_temporarios + parte_clt AS valor,\n",
+        "  concat(CAST(CAST(round(parte_efetivos + parte_comissionados + parte_temporarios + parte_clt) AS INT) AS STRING), '%') AS texto,\n",
+        "  'Municipal' AS marca, f.n AS ordem,\n",
+        "  CAST(CAST(round(parte_efetivos) AS INT) AS STRING) AS efetivos\n",
+        "FROM b4_cidades b JOIN f ON f.faixa = b.faixa\n",
+        "WHERE b.tempo_casa = 'ate_36_meses'\n"
       ]
     }
   ],
@@ -459,7 +543,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"x\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": null, \"scale\": {\"paddingInner\": 0.45, \"paddingOuter\": 0.25}}, \"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}, \"title\": {\"text\": \"Quem tem ensino médio\", \"fontSize\": 26, \"color\": \"#E8ECF0\", \"anchor\": \"middle\"}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\", \"scale\": {\"domain\": [-6200, 19500], \"nice\": false, \"zero\": false}, \"axis\": null}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"bottom\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dy\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\"}, \"text\": {\"field\": \"valor_texto\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\"}, \"encoding\": {\"y\": {\"datum\": -1300}, \"text\": {\"field\": \"quem\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 26, \"fontWeight\": \"bold\"}, \"encoding\": {\"y\": {\"datum\": -3300}, \"text\": {\"field\": \"dif_texto\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\"}, \"encoding\": {\"y\": {\"datum\": -5200}, \"text\": {\"field\": \"novos_texto\"}, \"color\": {\"value\": \"#E8ECF0\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"x\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": null, \"scale\": {\"paddingInner\": 0.45, \"paddingOuter\": 0.25}}, \"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}, \"title\": {\"text\": \"Quem tem ensino médio\", \"fontSize\": 26, \"color\": \"#E8ECF0\", \"anchor\": \"middle\"}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\", \"scale\": {\"domain\": [-6200, 10900], \"nice\": false, \"zero\": false}, \"axis\": null}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"bottom\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dy\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"y\": {\"field\": \"salario\", \"type\": \"quantitative\"}, \"text\": {\"field\": \"valor_texto\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\"}, \"encoding\": {\"y\": {\"datum\": -1300}, \"text\": {\"field\": \"quem\"}, \"color\": {\"value\": \"#E8ECF0\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 26, \"fontWeight\": \"bold\"}, \"encoding\": {\"y\": {\"datum\": -3300}, \"text\": {\"field\": \"dif_texto\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\"}, \"encoding\": {\"y\": {\"datum\": -5200}, \"text\": {\"field\": \"novos_texto\"}, \"color\": {\"value\": \"#E8ECF0\"}}}]}"
               },
               "encodings": {
                 "fields": [
@@ -490,7 +574,7 @@
             "x": 0,
             "y": 17,
             "width": 12,
-            "height": 10
+            "height": 8
           }
         },
         {
@@ -538,7 +622,7 @@
           },
           "position": {
             "x": 0,
-            "y": 27,
+            "y": 25,
             "width": 12,
             "height": 2
           }
@@ -646,7 +730,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 64, \"fontWeight\": \"bold\", \"color\": \"#AFA9EC\"}, \"encoding\": {\"text\": {\"field\": \"ganha\", \"type\": \"quantitative\"}, \"x\": {\"value\": {\"expr\": \"width * 0.125\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.3\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"ganha\"}, \"x\": {\"value\": {\"expr\": \"width * 0.125\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.68\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 64, \"fontWeight\": \"bold\", \"color\": \"#D55E00\"}, \"encoding\": {\"text\": {\"field\": \"perde\", \"type\": \"quantitative\"}, \"x\": {\"value\": {\"expr\": \"width * 0.375\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.3\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"perde\"}, \"x\": {\"value\": {\"expr\": \"width * 0.375\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.68\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 64, \"fontWeight\": \"bold\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"depende\", \"type\": \"quantitative\"}, \"x\": {\"value\": {\"expr\": \"width * 0.625\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.3\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"depende da comparação\"}, \"x\": {\"value\": {\"expr\": \"width * 0.625\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.68\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 16, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"depende_nomes\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width * 0.625\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.88\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 64, \"fontWeight\": \"bold\", \"color\": \"#66717D\"}, \"encoding\": {\"text\": {\"field\": \"falta\", \"type\": \"quantitative\"}, \"x\": {\"value\": {\"expr\": \"width * 0.875\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.3\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"falta salário\"}, \"x\": {\"value\": {\"expr\": \"width * 0.875\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.68\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 16, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"falta_nomes\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width * 0.875\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.88\"}}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 64, \"fontWeight\": \"bold\", \"color\": \"#AFA9EC\"}, \"encoding\": {\"text\": {\"field\": \"ganha\", \"type\": \"quantitative\"}, \"x\": {\"value\": {\"expr\": \"width * 0.125\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.3\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"ganha\"}, \"x\": {\"value\": {\"expr\": \"width * 0.125\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.68\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 64, \"fontWeight\": \"bold\", \"color\": \"#D55E00\"}, \"encoding\": {\"text\": {\"field\": \"perde\", \"type\": \"quantitative\"}, \"x\": {\"value\": {\"expr\": \"width * 0.375\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.3\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"perde\"}, \"x\": {\"value\": {\"expr\": \"width * 0.375\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.68\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 64, \"fontWeight\": \"bold\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"depende\", \"type\": \"quantitative\"}, \"x\": {\"value\": {\"expr\": \"width * 0.625\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.3\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"depende da comparação\"}, \"x\": {\"value\": {\"expr\": \"width * 0.625\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.68\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 16, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"depende_nomes\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width * 0.625\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.88\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 64, \"fontWeight\": \"bold\", \"color\": \"#AEB7C2\"}, \"encoding\": {\"text\": {\"field\": \"falta\", \"type\": \"quantitative\"}, \"x\": {\"value\": {\"expr\": \"width * 0.875\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.3\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"falta salário\"}, \"x\": {\"value\": {\"expr\": \"width * 0.875\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.68\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 16, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"falta_nomes\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width * 0.875\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.88\"}}}}]}"
               },
               "encodings": {
                 "fields": [
@@ -693,12 +777,24 @@
                   "datasetName": "estados",
                   "fields": [
                     {
-                      "name": "estado",
-                      "expression": "`estado`"
+                      "name": "sigla",
+                      "expression": "`sigla`"
+                    },
+                    {
+                      "name": "linha",
+                      "expression": "`linha`"
+                    },
+                    {
+                      "name": "coluna",
+                      "expression": "`coluna`"
                     },
                     {
                       "name": "situacao",
                       "expression": "`situacao`"
+                    },
+                    {
+                      "name": "texto",
+                      "expression": "`texto`"
                     }
                   ],
                   "disaggregated": true
@@ -707,59 +803,41 @@
             ],
             "spec": {
               "version": 1,
-              "widgetType": "choropleth-map",
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"x\": {\"field\": \"coluna\", \"type\": \"ordinal\", \"axis\": null, \"scale\": {\"domain\": [0, 1, 2, 3, 4, 5], \"paddingInner\": 0.1, \"paddingOuter\": 0}}, \"y\": {\"field\": \"linha\", \"type\": \"ordinal\", \"axis\": null, \"scale\": {\"domain\": [0, 1, 2, 3, 4, 5, 6], \"paddingInner\": 0.1, \"paddingOuter\": 0}}}, \"layer\": [{\"mark\": {\"type\": \"rect\", \"cornerRadius\": 8, \"strokeWidth\": 2}, \"encoding\": {\"fill\": {\"field\": \"situacao\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Ganha\", \"Depende\", \"Falta salário\", \"Perde\"], \"range\": [\"#AFA9EC\", \"transparent\", \"#444C55\", \"#D55E00\"]}}, \"stroke\": {\"field\": \"situacao\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Ganha\", \"Depende\", \"Falta salário\", \"Perde\"], \"range\": [\"#AFA9EC\", \"#E8ECF0\", \"#444C55\", \"#D55E00\"]}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"dy\": -18}, \"encoding\": {\"text\": {\"field\": \"sigla\", \"type\": \"nominal\"}, \"color\": {\"field\": \"situacao\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Ganha\", \"Depende\", \"Falta salário\", \"Perde\"], \"range\": [\"#26215C\", \"#E8ECF0\", \"#E8ECF0\", \"#FFFFFF\"]}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"dy\": 14}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}, \"color\": {\"field\": \"situacao\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Ganha\", \"Depende\", \"Falta salário\", \"Perde\"], \"range\": [\"#26215C\", \"#E8ECF0\", \"#E8ECF0\", \"#FFFFFF\"]}}}}]}"
+              },
               "encodings": {
-                "region": {
-                  "regionType": "mapbox-v4-admin",
-                  "admin0": {
-                    "type": "value",
-                    "value": "Brazil",
-                    "geographicRole": "admin0-name"
+                "fields": [
+                  {
+                    "fieldName": "sigla"
                   },
-                  "admin1": {
-                    "fieldName": "estado",
-                    "type": "field",
-                    "geographicRole": "admin1-name"
-                  }
-                },
-                "color": {
-                  "fieldName": "situacao",
-                  "legend": {
-                    "hide": true
+                  {
+                    "fieldName": "linha"
                   },
-                  "scale": {
-                    "type": "categorical",
-                    "mappings": [
-                      {
-                        "value": "Ganha",
-                        "color": "#AFA9EC"
-                      },
-                      {
-                        "value": "Perde",
-                        "color": "#D55E00"
-                      },
-                      {
-                        "value": "Depende",
-                        "color": "#E8ECF0"
-                      },
-                      {
-                        "value": "Falta salário",
-                        "color": "#66717D"
-                      }
-                    ]
+                  {
+                    "fieldName": "coluna"
+                  },
+                  {
+                    "fieldName": "situacao"
+                  },
+                  {
+                    "fieldName": "texto"
                   }
-                }
+                ]
               },
               "frame": {
-                "showTitle": false
+                "showTitle": false,
+                "showDescription": false
               }
             }
           },
           "position": {
-            "x": 0,
+            "x": 2,
             "y": 7,
-            "width": 12,
-            "height": 11
+            "width": 8,
+            "height": 17
           }
         },
         {
@@ -793,7 +871,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"linha_medio\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.2\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 16, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"nota_am\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.55\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 16, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"nota_sp\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.82\"}}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\", \"lineHeight\": 28}, \"encoding\": {\"text\": {\"field\": \"linhas\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.14\"}}}, \"transform\": [{\"calculate\": \"split(replace(datum.linha_medio, '), 1 depende', '),|1 depende'), '|')\", \"as\": \"linhas\"}]}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 16, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"nota_am\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.52\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 16, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\", \"lineHeight\": 24}, \"encoding\": {\"text\": {\"field\": \"linhas\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.72\"}}}, \"transform\": [{\"calculate\": \"split(replace(datum.nota_sp, '. Contando', '.|Contando'), '|')\", \"as\": \"linhas\"}]}]}"
               },
               "encodings": {
                 "fields": [
@@ -816,9 +894,9 @@
           },
           "position": {
             "x": 0,
-            "y": 18,
+            "y": 24,
             "width": 12,
-            "height": 4
+            "height": 5
           }
         }
       ],
@@ -1131,10 +1209,999 @@
       ]
     },
     {
+      "name": "profissoes",
+      "displayName": "Profissões",
+      "layout": [
+        {
+          "widget": {
+            "name": "profissoes-topo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "profissoes_resumo",
+                  "fields": [
+                    {
+                      "name": "ganham",
+                      "expression": "`ganham`"
+                    },
+                    {
+                      "name": "total",
+                      "expression": "`total`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"Por mês, o servidor ganha mais que o privado\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.22\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"field\": \"linhas\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.54\"}}}, \"transform\": [{\"calculate\": \"'em ' + datum.ganham + ' de ' + datum.total + ' profissões'\", \"as\": \"linhas\"}]}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Brasil, 2025. Até 3 anos de casa, somando municipal, estadual e federal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.86\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "ganham"
+                  },
+                  {
+                    "fieldName": "total"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "profissoes-barras",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "profissoes",
+                  "fields": [
+                    {
+                      "name": "nome",
+                      "expression": "`nome`"
+                    },
+                    {
+                      "name": "valor",
+                      "expression": "`valor`"
+                    },
+                    {
+                      "name": "texto",
+                      "expression": "`texto`"
+                    },
+                    {
+                      "name": "marca",
+                      "expression": "`marca`"
+                    },
+                    {
+                      "name": "ordem",
+                      "expression": "`ordem`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`medida` = 'mensal'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"y\": {\"field\": \"nome\", \"type\": \"nominal\", \"sort\": {\"field\": \"ordem\", \"op\": \"min\"}, \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 440, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.3}}, \"x\": {\"field\": \"valor\", \"type\": \"quantitative\", \"scale\": {\"domain\": [-45, 265]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"fill\": {\"field\": \"marca\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"ganha\", \"depende\", \"perde\"], \"range\": [\"#AFA9EC\", \"transparent\", \"#D55E00\"]}}, \"stroke\": {\"field\": \"marca\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"ganha\", \"depende\", \"perde\"], \"range\": [\"#AFA9EC\", \"#E8ECF0\", \"#D55E00\"]}}, \"strokeWidth\": {\"value\": 2}}}, {\"transform\": [{\"filter\": \"datum.valor >= 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": 8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}, {\"transform\": [{\"filter\": \"datum.valor < 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"right\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "nome"
+                  },
+                  {
+                    "fieldName": "valor"
+                  },
+                  {
+                    "fieldName": "texto"
+                  },
+                  {
+                    "fieldName": "marca"
+                  },
+                  {
+                    "fieldName": "ordem"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 12,
+            "height": 19
+          }
+        },
+        {
+          "widget": {
+            "name": "profissoes-notas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "profissoes_resumo",
+                  "fields": [
+                    {
+                      "name": "total",
+                      "expression": "`total`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"A exceção é o engenheiro civil: o resultado depende de como se compara (barra só com contorno).\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.18\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Por hora contratada, médico, dentista e professor universitário (graduação e mestrado)\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.52\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"deixam de ganhar.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.76\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "total"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 22,
+            "width": 12,
+            "height": 4
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "hora",
+      "displayName": "Por hora",
+      "layout": [
+        {
+          "widget": {
+            "name": "hora-topo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "profissoes_resumo",
+                  "fields": [
+                    {
+                      "name": "total",
+                      "expression": "`total`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"Por hora contratada, o médico servidor\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.2\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"ganha menos que o privado\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.5\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Barra cheia: ganha. Só contorno: depende de como se compara. Laranja: perde.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.82\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "total"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "hora-barras",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "profissoes",
+                  "fields": [
+                    {
+                      "name": "nome",
+                      "expression": "`nome`"
+                    },
+                    {
+                      "name": "valor",
+                      "expression": "`valor`"
+                    },
+                    {
+                      "name": "texto",
+                      "expression": "`texto`"
+                    },
+                    {
+                      "name": "marca",
+                      "expression": "`marca`"
+                    },
+                    {
+                      "name": "ordem",
+                      "expression": "`ordem`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`medida` = 'hora'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"y\": {\"field\": \"nome\", \"type\": \"nominal\", \"sort\": {\"field\": \"ordem\", \"op\": \"min\"}, \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 440, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.3}}, \"x\": {\"field\": \"valor\", \"type\": \"quantitative\", \"scale\": {\"domain\": [-60, 215]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"fill\": {\"field\": \"marca\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"ganha\", \"depende\", \"perde\"], \"range\": [\"#AFA9EC\", \"transparent\", \"#D55E00\"]}}, \"stroke\": {\"field\": \"marca\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"ganha\", \"depende\", \"perde\"], \"range\": [\"#AFA9EC\", \"#E8ECF0\", \"#D55E00\"]}}, \"strokeWidth\": {\"value\": 2}}}, {\"transform\": [{\"filter\": \"datum.valor >= 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": 8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}, {\"transform\": [{\"filter\": \"datum.valor < 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"right\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "nome"
+                  },
+                  {
+                    "fieldName": "valor"
+                  },
+                  {
+                    "fieldName": "texto"
+                  },
+                  {
+                    "fieldName": "marca"
+                  },
+                  {
+                    "fieldName": "ordem"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 12,
+            "height": 19
+          }
+        },
+        {
+          "widget": {
+            "name": "hora-notas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "profissoes_resumo",
+                  "fields": [
+                    {
+                      "name": "horas_privado",
+                      "expression": "`horas_privado`"
+                    },
+                    {
+                      "name": "horas_servidor",
+                      "expression": "`horas_servidor`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 22, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"linhas\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.08\"}}}, \"transform\": [{\"calculate\": \"'O médico do setor privado tem mediana de ' + datum.horas_privado + ' horas por semana; o servidor, de ' + datum.horas_servidor + '.'\", \"as\": \"linhas\"}]}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Muitos médicos do setor privado trabalham como PJ ou autônomos e não aparecem na RAIS.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.32\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"A comparação é só com o médico de carteira assinada.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.45\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Somando as três esferas, o médico é a única profissão que perde nas duas contas.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.68\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"No federal, o resultado muda sem o Distrito Federal.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.81\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Brasil, 2025. Até 3 anos de casa, somando municipal, estadual e federal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.94\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "horas_privado"
+                  },
+                  {
+                    "fieldName": "horas_servidor"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 22,
+            "width": 12,
+            "height": 7
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "demissoes",
+      "displayName": "Demissões",
+      "layout": [
+        {
+          "widget": {
+            "name": "demissoes-topo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "demissoes",
+                  "fields": [
+                    {
+                      "name": "menos_de",
+                      "expression": "`menos_de`"
+                    },
+                    {
+                      "name": "privado",
+                      "expression": "`privado`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`marca` = 'servidor'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"field\": \"linhas\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.22\"}}}, \"transform\": [{\"calculate\": \"'De cada 100 servidores novos, menos de ' + datum.menos_de\", \"as\": \"linhas\"}]}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"field\": \"linhas\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.54\"}}}, \"transform\": [{\"calculate\": \"'foram mandados embora; no privado, ' + datum.privado\", \"as\": \"linhas\"}]}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Brasil. Entre quem começou 2025 empregado, com até 3 anos de casa\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.86\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "menos_de"
+                  },
+                  {
+                    "fieldName": "privado"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "demissoes-barras",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "demissoes",
+                  "fields": [
+                    {
+                      "name": "nome",
+                      "expression": "`nome`"
+                    },
+                    {
+                      "name": "valor",
+                      "expression": "`valor`"
+                    },
+                    {
+                      "name": "texto",
+                      "expression": "`texto`"
+                    },
+                    {
+                      "name": "marca",
+                      "expression": "`marca`"
+                    },
+                    {
+                      "name": "ordem",
+                      "expression": "`ordem`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"y\": {\"field\": \"nome\", \"type\": \"nominal\", \"sort\": {\"field\": \"ordem\", \"op\": \"min\"}, \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 440, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.3}}, \"x\": {\"field\": \"valor\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 36]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"field\": \"marca\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"servidor\", \"celetista_publico\", \"temporario_publico\", \"celetista_privado\", \"comissionado\"], \"range\": [\"#AFA9EC\", \"#5B6774\", \"#5B6774\", \"#878787\", \"#5B6774\"]}}}}, {\"transform\": [{\"filter\": \"datum.valor >= 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": 8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}, {\"transform\": [{\"filter\": \"datum.valor < 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"right\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "nome"
+                  },
+                  {
+                    "fieldName": "valor"
+                  },
+                  {
+                    "fieldName": "texto"
+                  },
+                  {
+                    "fieldName": "marca"
+                  },
+                  {
+                    "fieldName": "ordem"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "demissoes-notas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "demissoes",
+                  "fields": [
+                    {
+                      "name": "menos_de",
+                      "expression": "`menos_de`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`marca` = 'servidor'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Conta quem foi mandado embora, com ou sem justa causa.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.25\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Pedido de demissão, acordo, fim de contrato e empresa encerrada ficam de fora.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.6\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "menos_de"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 12,
+            "height": 3
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "cidades",
+      "displayName": "Cidades",
+      "layout": [
+        {
+          "widget": {
+            "name": "cidades-topo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "cidades",
+                  "fields": [
+                    {
+                      "name": "marca",
+                      "expression": "`marca`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`nome` = 'até 20 mil · privado' AND `escolaridade` = 'Superior completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"Em cidades de todos os tamanhos,\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.22\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"a prefeitura paga mais que o privado\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.54\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Brasil, 2025. Habitantes da cidade. Até 3 anos de casa\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.86\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "marca"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "cidades-superior",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "cidades",
+                  "fields": [
+                    {
+                      "name": "nome",
+                      "expression": "`nome`"
+                    },
+                    {
+                      "name": "valor",
+                      "expression": "`valor`"
+                    },
+                    {
+                      "name": "texto",
+                      "expression": "`texto`"
+                    },
+                    {
+                      "name": "marca",
+                      "expression": "`marca`"
+                    },
+                    {
+                      "name": "ordem",
+                      "expression": "`ordem`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`escolaridade` = 'Superior completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"y\": {\"field\": \"nome\", \"type\": \"nominal\", \"sort\": {\"field\": \"ordem\", \"op\": \"min\"}, \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 440, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.3}}, \"x\": {\"field\": \"valor\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 7400]}, \"axis\": null}}, \"title\": {\"text\": \"Quem tem faculdade\", \"fontSize\": 26, \"color\": \"#E8ECF0\", \"anchor\": \"middle\", \"offset\": 16}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"field\": \"marca\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\"], \"range\": [\"#878787\", \"#EF9F27\"]}}}}, {\"transform\": [{\"filter\": \"datum.valor >= 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": 8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}, {\"transform\": [{\"filter\": \"datum.valor < 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"right\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "nome"
+                  },
+                  {
+                    "fieldName": "valor"
+                  },
+                  {
+                    "fieldName": "texto"
+                  },
+                  {
+                    "fieldName": "marca"
+                  },
+                  {
+                    "fieldName": "ordem"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 12,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "cidades-medio",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "cidades",
+                  "fields": [
+                    {
+                      "name": "nome",
+                      "expression": "`nome`"
+                    },
+                    {
+                      "name": "valor",
+                      "expression": "`valor`"
+                    },
+                    {
+                      "name": "texto",
+                      "expression": "`texto`"
+                    },
+                    {
+                      "name": "marca",
+                      "expression": "`marca`"
+                    },
+                    {
+                      "name": "ordem",
+                      "expression": "`ordem`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`escolaridade` = 'Médio completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"y\": {\"field\": \"nome\", \"type\": \"nominal\", \"sort\": {\"field\": \"ordem\", \"op\": \"min\"}, \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 440, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.3}}, \"x\": {\"field\": \"valor\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 7400]}, \"axis\": null}}, \"title\": {\"text\": \"Quem tem ensino médio\", \"fontSize\": 26, \"color\": \"#E8ECF0\", \"anchor\": \"middle\", \"offset\": 16}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"field\": \"marca\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\"], \"range\": [\"#878787\", \"#EF9F27\"]}}}}, {\"transform\": [{\"filter\": \"datum.valor >= 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": 8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}, {\"transform\": [{\"filter\": \"datum.valor < 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"right\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "nome"
+                  },
+                  {
+                    "fieldName": "valor"
+                  },
+                  {
+                    "fieldName": "texto"
+                  },
+                  {
+                    "fieldName": "marca"
+                  },
+                  {
+                    "fieldName": "ordem"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 12,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "cidades-nota",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "cidades",
+                  "fields": [
+                    {
+                      "name": "marca",
+                      "expression": "`marca`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`nome` = 'até 20 mil · privado' AND `escolaridade` = 'Superior completo'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 22, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"A vantagem não é maior na cidade pequena.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.5\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "marca"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 23,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "prefeitura-topo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "prefeitura",
+                  "fields": [
+                    {
+                      "name": "nome",
+                      "expression": "`nome`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`nome` = 'até 20 mil'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"Em cidade de até 20 mil habitantes, a prefeitura é\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.3\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"mais de um terço do emprego formal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.72\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "nome"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 25,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "prefeitura-barras",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "prefeitura",
+                  "fields": [
+                    {
+                      "name": "nome",
+                      "expression": "`nome`"
+                    },
+                    {
+                      "name": "valor",
+                      "expression": "`valor`"
+                    },
+                    {
+                      "name": "texto",
+                      "expression": "`texto`"
+                    },
+                    {
+                      "name": "marca",
+                      "expression": "`marca`"
+                    },
+                    {
+                      "name": "ordem",
+                      "expression": "`ordem`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"encoding\": {\"y\": {\"field\": \"nome\", \"type\": \"nominal\", \"sort\": {\"field\": \"ordem\", \"op\": \"min\"}, \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 440, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.3}}, \"x\": {\"field\": \"valor\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 44]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"field\": \"marca\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\"], \"range\": [\"#878787\", \"#EF9F27\"]}}}}, {\"transform\": [{\"filter\": \"datum.valor >= 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": 8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}, {\"transform\": [{\"filter\": \"datum.valor < 0\"}], \"mark\": {\"type\": \"text\", \"align\": \"right\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"bold\", \"dx\": -8, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"texto\", \"type\": \"nominal\"}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "nome"
+                  },
+                  {
+                    "fieldName": "valor"
+                  },
+                  {
+                    "fieldName": "texto"
+                  },
+                  {
+                    "fieldName": "marca"
+                  },
+                  {
+                    "fieldName": "ordem"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 28,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "prefeitura-nota",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "prefeitura",
+                  "fields": [
+                    {
+                      "name": "efetivos",
+                      "expression": "`efetivos`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`nome` = 'até 20 mil'"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"linhas\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.25\"}}}, \"transform\": [{\"calculate\": \"'Na cidade de até 20 mil, ' + datum.efetivos + ' de cada 100 empregos formais são de servidor efetivo.'\", \"as\": \"linhas\"}]}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Efetivos, comissionados, temporários e CLT da prefeitura. Sem o Distrito Federal.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.65\"}}}}]}"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "efetivos"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": false,
+                "showDescription": false
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 34,
+            "width": 12,
+            "height": 3
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
       "name": "como-ler",
       "displayName": "Como ler",
-      "pageType": "PAGE_TYPE_CANVAS",
-      "layoutVersion": "GRID_V1",
       "layout": [
         {
           "widget": {
@@ -1145,9 +2212,21 @@
                 "\n",
                 "**Mediana:** o salário do meio. Metade ganha menos, metade ganha mais.\n",
                 "\n",
-                "**Vínculo:** um emprego registrado. Quem tem dois empregos conta duas vezes.\n",
+                "**Vínculo:** um emprego registrado, não uma pessoa. Quem tem dois empregos conta duas vezes.\n",
                 "\n",
-                "**Até 3 anos:** até 36 meses no emprego atual, em 31/12/2025.\n",
+                "**Servidor:** estatutário. Comissionado, temporário, militar, cedido e CLT de órgão público ficam separados.\n",
+                "\n",
+                "**Até 3 anos:** até 36 meses no emprego atual, em 31/12/2025. O privado da comparação também. Em Demissões, a base é quem começou 2025 empregado.\n",
+                "\n",
+                "**Salário:** remuneração média mensal do ano.\n",
+                "\n",
+                "**Comparando cidades e idades parecidas:** o privado é recalculado como se tivesse a mesma distribuição de estado, tamanho de cidade e idade dos servidores.\n",
+                "\n",
+                "**Ganha, empata, perde:** empate é de -5% a +5%. Vale quando duas contas concordam: a direta e a que compara só o lugar. A idade é um teste à parte.\n",
+                "\n",
+                "**Depende:** as duas contas discordam, há poucos salários, ou o resultado muda sem o Distrito Federal.\n",
+                "\n",
+                "**Falta salário:** falta em mais de 20% dos vínculos; não há resultado.\n",
                 "\n",
                 "**Salário mínimo em 2025:** R$ 1.518.\n"
               ]
@@ -1157,7 +2236,37 @@
             "x": 0,
             "y": 0,
             "width": 6,
-            "height": 7
+            "height": 26
+          }
+        },
+        {
+          "widget": {
+            "name": "limitacoes",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## O que estes números não dizem\n",
+                "\n",
+                "• Profissionais que trabalham como PJ ou autônomos, e o emprego informal, não aparecem na RAIS. A comparação é só com carteira assinada.\n",
+                "\n",
+                "• A RAIS não diz quem passou em concurso; usamos o vínculo estatutário.\n",
+                "\n",
+                "• Empregados de estatais e outros celetistas públicos também podem ter feito concurso, mas não entram em servidor.\n",
+                "\n",
+                "• Isto mostra diferença entre grupos, não o efeito de passar em concurso.\n",
+                "\n",
+                "• Tempo no emprego atual não é primeiro emprego.\n",
+                "\n",
+                "• Estabilidade, aposentadoria e FGTS não entram, nem os benefícios.\n",
+                "\n",
+                "• Nas páginas do Rio: os federais recém-chegados têm idade mediana de 44 anos no superior e 46 no médio; há salários não informados, cerca de 10% entre servidores e 8% no privado.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 20
           }
         },
         {
@@ -1199,7 +2308,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"Vínculos em cada grupo\", \"fontSize\": 24, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 16}, \"transform\": [{\"fold\": [\"todos\", \"superior\", \"superior_novos\", \"medio_novos\"], \"as\": [\"coluna\", \"quanto\"]}], \"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"x\": {\"field\": \"coluna\", \"type\": \"nominal\", \"sort\": [\"todos\", \"superior\", \"superior_novos\", \"medio_novos\"], \"axis\": {\"orient\": \"top\", \"title\": null, \"domain\": false, \"ticks\": false, \"labelAngle\": 0, \"labelFontSize\": 16, \"labelColor\": \"#E8ECF0\", \"labelPadding\": 12, \"labelExpr\": \"datum.label == 'todos' ? ['Todos'] : datum.label == 'superior' ? ['Superior'] : datum.label == 'superior_novos' ? ['Superior,', 'até 3 anos'] : ['Médio,', 'até 3 anos']\"}}, \"y\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 18, \"labelColor\": \"#E8ECF0\", \"labelPadding\": 12}}, \"text\": {\"field\": \"quanto\"}}}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"Vínculos em cada grupo no Rio de Janeiro\", \"fontSize\": 24, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 16}, \"transform\": [{\"fold\": [\"todos\", \"superior\", \"superior_novos\", \"medio_novos\"], \"as\": [\"coluna\", \"quanto\"]}], \"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"x\": {\"field\": \"coluna\", \"type\": \"nominal\", \"sort\": [\"todos\", \"superior\", \"superior_novos\", \"medio_novos\"], \"axis\": {\"orient\": \"top\", \"title\": null, \"domain\": false, \"ticks\": false, \"labelAngle\": 0, \"labelFontSize\": 16, \"labelColor\": \"#E8ECF0\", \"labelPadding\": 12, \"labelExpr\": \"datum.label == 'todos' ? ['Todos'] : datum.label == 'superior' ? ['Superior'] : datum.label == 'superior_novos' ? ['Superior,', 'até 3 anos'] : ['Médio,', 'até 3 anos']\"}}, \"y\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 18, \"labelColor\": \"#E8ECF0\", \"labelPadding\": 12}}, \"text\": {\"field\": \"quanto\"}}}"
               },
               "encodings": {
                 "fields": [
@@ -1226,44 +2335,10 @@
             }
           },
           "position": {
-            "x": 0,
-            "y": 7,
+            "x": 6,
+            "y": 20,
             "width": 6,
             "height": 6
-          }
-        },
-        {
-          "widget": {
-            "name": "limitacoes",
-            "multilineTextboxSpec": {
-              "lines": [
-                "## O que estes números não dizem\n",
-                "\n",
-                "• A RAIS não diz quem passou em concurso; usamos o vínculo estatutário.\n",
-                "\n",
-                "• Empregados de estatais e outros celetistas públicos também podem ter feito concurso, mas não entram em servidor.\n",
-                "\n",
-                "• Isto mostra diferença entre grupos, não o efeito de passar em concurso.\n",
-                "\n",
-                "• Tempo no emprego atual não é primeiro emprego.\n",
-                "\n",
-                "• Estabilidade, aposentadoria e FGTS não entram.\n",
-                "\n",
-                "• Os federais recém-chegados têm idade mediana de 44 anos no superior e 46 no médio; não investigamos o motivo.\n",
-                "\n",
-                "• Cada número conta vínculos, não pessoas. Só Rio de Janeiro, 2025, emprego formal.\n",
-                "\n",
-                "• Cedidos, militares, comissionados e temporários ficam fora de \"servidor\".\n",
-                "\n",
-                "• Há salários não informados, cerca de 10% entre servidores e 8% no privado.\n"
-              ]
-            }
-          },
-          "position": {
-            "x": 6,
-            "y": 0,
-            "width": 6,
-            "height": 14
           }
         },
         {
@@ -1271,19 +2346,21 @@
             "name": "rodape",
             "multilineTextboxSpec": {
               "lines": [
-                "Fonte: RAIS 2025, Ministério do Trabalho e Emprego. Recorte: estado do Rio de Janeiro. Salário mínimo: Decreto nº 12.342/2024. Código: ",
+                "Fonte: RAIS 2025, Ministério do Trabalho e Emprego, e população estimada de 2025 (IBGE). Salário mínimo: Decreto nº 12.342/2024. Código: ",
                 "[https://github.com/Ith4c4/rais-concurso](https://github.com/Ith4c4/rais-concurso)"
               ]
             }
           },
           "position": {
             "x": 0,
-            "y": 14,
+            "y": 26,
             "width": 12,
             "height": 2
           }
         }
-      ]
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
     }
   ],
   "uiSettings": {

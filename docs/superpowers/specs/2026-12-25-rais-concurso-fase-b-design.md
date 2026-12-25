@@ -137,7 +137,8 @@ O mesmo dashboard, com o padrão aprovado na fase A. O rascunho de cada página 
 | Cidades (B4) | as quatro faixas de população, servidor municipal x privado; embaixo, na mesma página, a parte da prefeitura no emprego |
 | Como ler | uma só, para as fases A e B |
 
-- **Mapa:** os 27 nomes de estado estão na [tabela do Databricks](https://assets.docs.databricks.com/_extras/documents/state-province-names.csv), na coluna `name`, com acento. O DF não tem município e fica sem cor na B1. A testar: se o mapa nativo deixa esconder a legenda; se não, 26 barras.
+- **Mapa (atualizado):** o mapa nativo abriu no mundo inteiro, sem estados coloridos, e capturava a rolagem. Trocado por quadradinhos em Vega-Lite, um por estado, em posições fixas.
+- **Mapa (ideia original, não usada):** os 27 nomes de estado estão na [tabela do Databricks](https://assets.docs.databricks.com/_extras/documents/state-province-names.csv), na coluna `name`, com acento. O DF não tem município e fica sem cor na B1. A testar: se o mapa nativo deixa esconder a legenda; se não, 26 barras.
 - **Genie:** desligado no começo. As tabelas têm totais e recortes que se sobrepõem, e uma pergunta livre pode somar o que não se soma. Experimento opcional no fim, só sobre as tabelas b1 a b4, com 10 perguntas de resposta conhecida.
 - Os gráficos continuam no bundle. A tela pode servir de rascunho, mas o que vale é o que está no repositório.
 

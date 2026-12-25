@@ -2,6 +2,8 @@
 import json
 import re
 
+import duckdb
+
 from filtrar import RAIZ
 
 PAINEL = json.loads((RAIZ / "src/dashboard/rais_concurso.lvdash.json").read_text(encoding="utf-8"))
@@ -28,7 +30,8 @@ def filtro(nome):
 
 
 def test_abas_na_ordem_aprovada():
-    assert list(PAGINAS) == ["Brasil", "Estados", "Rio: a exceção", "Rio: por que muda", "Como ler"]
+    assert list(PAGINAS) == ["Brasil", "Estados", "Rio: a exceção", "Rio: por que muda", "Profissões", "Por hora",
+                             "Demissões", "Cidades", "Como ler"]
 
 
 def test_fontes_do_tema_como_no_rascunho():
@@ -47,7 +50,7 @@ def test_tema_escuro_igual_nos_dois_modos():
 def test_toda_consulta_filtra_o_tempo_de_casa():
     for dataset in PAINEL["datasets"]:
         sql = "".join(dataset["queryLines"])
-        assert "tempo_casa" in sql or "b0_brasil" in sql, dataset["name"]  # a b0 já é só até 36 meses
+        assert "tempo_casa" in sql or "b0_brasil" in sql or "b2_profissoes" in sql, dataset["name"]  # b0 e b2 já são só até 36 meses
 
 
 def test_graficos_so_em_vega_com_campos_declarados():
@@ -178,23 +181,89 @@ def test_brasil_faculdade_primeiro_e_medio_embaixo():
         assert dict(zip(cor["domain"], cor["range"])) == CORES
         textos = [c["encoding"]["text"]["field"] for c in VEGA[nome]["layer"] if c["mark"]["type"] == "text"]
         assert textos == ["valor_texto", "quem", "dif_texto", "novos_texto"]
-    assert VEGA["brasil-superior"]["layer"][0]["encoding"]["y"]["scale"] == \
-        VEGA["brasil-medio"]["layer"][0]["encoding"]["y"]["scale"]  # a mesma régua
+    # a mesma régua: cada real vale os mesmos pixels nos dois gráficos, e o de médio é mais baixo
+    def pixels_por_real(nome, sobra):
+        baixo, alto = VEGA[nome]["layer"][0]["encoding"]["y"]["scale"]["domain"]
+        return (pagina[nome]["position"]["height"] * 40 - sobra) / (alto - baixo)
+
+    assert abs(pixels_por_real("brasil-medio", 60) / pixels_por_real("brasil-superior", 10) - 1) < 0.05
+    assert medio["height"] < superior["height"]
     assert not re.search(r"13 de cada|404\.850|351|16\.815", json.dumps(VEGA, ensure_ascii=False))
 
 
-def test_estados_quatro_numeros_e_mapa_sem_so_verde_e_vermelho():
-    numeros = [c["encoding"]["text"]["field"] for c in VEGA["estados-numeros"]["layer"]
-               if c["mark"]["fontSize"] >= 60]
-    assert numeros == ["ganha", "perde", "depende", "falta"]
-    mapa = WIDGETS["estados-mapa"]["spec"]
-    assert mapa["widgetType"] == "choropleth-map"
-    assert mapa["encodings"]["region"]["admin0"]["value"] == "Brazil"
-    cor = mapa["encodings"]["color"]
-    assert cor["legend"] == {"hide": True}  # os números grandes fazem o papel da legenda
-    cores = {m["value"]: m["color"] for m in cor["scale"]["mappings"]}
-    assert cores == {"Ganha": "#AFA9EC", "Perde": "#D55E00", "Depende": "#E8ECF0", "Falta salário": "#66717D"}
-    assert [c["mark"]["color"] for c in VEGA["estados-numeros"]["layer"] if c["mark"]["fontSize"] >= 60] == list(cores.values())
+# posições (linha, coluna) pedidas
+QUADRADINHOS = {
+    "RR": (0, 1), "AP": (0, 2), "AM": (1, 1), "PA": (1, 2), "MA": (1, 3), "CE": (1, 4), "RN": (1, 5),
+    "AC": (2, 0), "RO": (2, 1), "TO": (2, 2), "PI": (2, 3), "PE": (2, 4), "PB": (2, 5),
+    "MT": (3, 1), "GO": (3, 2), "BA": (3, 3), "SE": (3, 4), "AL": (3, 5),
+    "MS": (4, 1), "SP": (4, 2), "MG": (4, 3), "ES": (4, 4), "PR": (5, 2), "RJ": (5, 3), "RS": (6, 1), "SC": (6, 2)}
+
+
+def sql_de(nome):
+    return "".join(next(d for d in PAINEL["datasets"] if d["name"] == nome)["queryLines"])
+
+
+def test_mapa_de_quadradinhos_26_estados_em_posicoes_unicas():
+    con = duckdb.connect()
+    con.execute("CREATE TABLE b1_estados (uf VARCHAR, escolaridade VARCHAR, tempo_casa VARCHAR, resultado VARCHAR, diferenca DOUBLE)")
+    codigos = "11 12 13 14 15 16 17 21 22 23 24 25 26 27 28 29 31 32 33 35 41 42 43 50 51 52".split()
+    situacoes = ["ganha", "depende", "salario_faltando", "perde"]
+    for i, uf in enumerate(codigos):
+        con.execute("INSERT INTO b1_estados VALUES (?, 'Superior completo', 'ate_36_meses', ?, ?)",
+                    [uf, situacoes[i % 4], i - 5.0])
+    cursor = con.execute(sql_de("estados"))
+    linhas = [dict(zip([d[0] for d in cursor.description], l)) for l in cursor.fetchall()]
+    assert {l["sigla"]: (l["linha"], l["coluna"]) for l in linhas} == QUADRADINHOS
+    assert len({(l["linha"], l["coluna"]) for l in linhas}) == len(linhas) == 26
+    sem = [l for l in linhas if l["situacao"] == "Falta salário"]
+    assert sem and all(l["texto"] == "–" for l in sem)
+    assert all(l["texto"].endswith("%") for l in linhas if l["situacao"] != "Falta salário")
+
+
+def test_estados_quatro_numeros_e_quadradinhos():
+    numeros = [c for c in VEGA["estados-numeros"]["layer"] if c["mark"]["fontSize"] >= 60]
+    assert [c["encoding"]["text"]["field"] for c in numeros] == ["ganha", "perde", "depende", "falta"]
+    assert [c["mark"]["color"] for c in numeros] == ["#AFA9EC", "#D55E00", "#E8ECF0", "#AEB7C2"]
     assert "0 empata" not in textos_vega("estados-numeros")
-    assert max(c for c in (i["position"]["y"] + i["position"]["height"]
-                           for n, i in PAGINAS["Estados"].items() if n != "estados-notas")) * 40 <= 720
+    assert "choropleth" not in json.dumps(PAINEL)
+    mapa = PAGINAS["Estados"]["estados-mapa"]["position"]
+    assert mapa["width"] < 12 and mapa["x"] == (12 - mapa["width"]) / 2 and mapa["height"] * 40 / 7 >= 80
+    retangulo, sigla, numero = VEGA["estados-mapa"]["layer"]
+    fundo = retangulo["encoding"]["fill"]["scale"]
+    assert dict(zip(fundo["domain"], fundo["range"])) == {
+        "Ganha": "#AFA9EC", "Depende": "transparent", "Falta salário": "#444C55", "Perde": "#D55E00"}
+    letra = sigla["encoding"]["color"]["scale"]
+    assert dict(zip(letra["domain"], letra["range"]))["Ganha"] == "#26215C"
+    assert (sigla["encoding"]["text"]["field"], numero["encoding"]["text"]["field"]) == ("sigla", "texto")
+    assert numero["mark"]["fontWeight"] == "bold" and numero["mark"]["fontSize"] > sigla["mark"]["fontSize"] >= 18
+
+
+def test_barras_das_paginas_novas_com_letra_grande_e_altura_por_barra():
+    for nome, barras in [("profissoes-barras", 17), ("hora-barras", 17), ("demissoes-barras", 5),
+                         ("cidades-superior", 8), ("cidades-medio", 8), ("prefeitura-barras", 4)]:
+        spec = VEGA[nome]
+        assert spec["encoding"]["y"]["axis"]["labelFontSize"] >= 20 and spec["encoding"]["y"]["axis"]["labelLimit"] >= 320, nome
+        assert spec["encoding"]["x"]["axis"] is None
+        assert all(c["mark"]["fontSize"] >= 20 for c in spec["layer"] if c["mark"]["type"] == "text"), nome
+        pagina = next(p for p in PAGINAS.values() if nome in p)
+        assert pagina[nome]["position"]["height"] >= barras, nome  # ao menos 40 px por barra
+    assert filtro("profissoes-barras") == "`medida` = 'mensal'" and filtro("hora-barras") == "`medida` = 'hora'"
+
+
+def test_textos_aprovados_das_paginas_novas():
+    for nome, trechos in {
+        "profissoes-topo": ["Por mês, o servidor ganha mais que o privado", "profissões"],
+        "profissoes-notas": ["A exceção é o engenheiro civil", "deixam de ganhar"],
+        "hora-topo": ["Por hora contratada, o médico servidor", "ganha menos que o privado"],
+        "hora-notas": ["Muitos médicos do setor privado trabalham como PJ ou autônomos e não aparecem na RAIS.",
+                       "A comparação é só com o médico de carteira assinada."],
+        "demissoes-topo": ["De cada 100 servidores novos", "foram mandados embora"],
+        "demissoes-notas": ["com ou sem justa causa"],
+        "cidades-topo": ["Em cidades de todos os tamanhos,", "a prefeitura paga mais que o privado"],
+        "cidades-nota": ["A vantagem não é maior na cidade pequena."],
+        "prefeitura-topo": ["mais de um terço do emprego formal"],
+    }.items():
+        for trecho in trechos:
+            assert trecho in textos_vega(nome), (nome, trecho)
+    for trecho in ["PJ ou autônomos", "Depende", "de -5% a +5%", "população estimada de 2025 (IBGE)"]:
+        assert trecho in TEXTO, trecho

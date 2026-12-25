@@ -7,7 +7,7 @@ E 66% desses novos servidores são municipais.
 
 ![Primeira página do painel](docs/imagens/dashboard.png)
 
-*A imagem é de antes da fase B. O painel agora abre em **Brasil**, seguido de **Estados**, **Rio: a exceção**, **Rio: por que muda** e **Como ler**; as demais páginas da fase B estão em montagem.*
+*A imagem é de antes da fase B. O painel agora abre em **Brasil**, seguido de **Estados**, **Rio: a exceção**, **Rio: por que muda**, **Profissões**, **Por hora**, **Demissões**, **Cidades** e **Como ler**.*
 
 Estudo com os microdados públicos da RAIS 2025 (Ministério do Trabalho e Emprego), no estado do Rio de Janeiro. Compara servidores efetivos com trabalhadores CLT de empresas privadas. Projeto de aprendizado em Databricks.
 
@@ -80,8 +80,8 @@ As regras de classificação estão em um só arquivo, [regras.py](src/pipeline/
 
 1. **Total oficial:** 6.897.057 linhas do RJ, menos 1.962.053 inativas em 31/12, menos 63.722 abandonadas, dá **4.871.282**, igual à Tabela 2 oficial da RAIS 2025.
 2. **PC x Databricks:** o mesmo arquivo passa pelas mesmas regras nos dois lugares. Contagens, somas, vazios, regras de qualidade e as 683 linhas da gold são comparados um a um ([conferir.py](src/ingestao/conferir.py)), sem divergência.
-3. **Dashboard:** nas páginas, salários, diferenças, destaques, tempos, contagens e percentuais sem salário, inclusive os escritos à mão nos textos, são comparados com o calculado no PC (as páginas Brasil e Estados, com o `calcular_b.py`). Ficam fora as idades medianas (vêm da análise no PC) e o salário mínimo (vem do decreto) ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
-4. **Testes:** 269 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
+3. **Dashboard:** nas páginas, salários, diferenças, destaques, tempos, contagens e percentuais sem salário, inclusive os escritos à mão nos textos, são comparados com o calculado no PC (as páginas da fase B, com o `calcular_b.py`). Ficam fora as idades medianas (vêm da análise no PC) e o salário mínimo (vem do decreto) ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
+4. **Testes:** 272 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
 
 ## Limitações
 
