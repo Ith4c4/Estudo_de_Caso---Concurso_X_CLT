@@ -1,154 +1,192 @@
 # Passar em concurso é ficar bem de vida?
 
-Estudo com os microdados públicos da RAIS comparando salário e tempo no emprego atual de servidores efetivos e de trabalhadores de carteira assinada com a mesma escolaridade. Projeto de aprendizado em Databricks.
+**Depende de qual concurso.** Com superior completo e até 3 anos no emprego, o servidor federal ganha 261% a mais que o empregado privado,
+o estadual 72% a mais e o municipal, 2% a menos.
+E 66% desses novos servidores são municipais.
 
-**Status:** fase A planejada ([plano](docs/superpowers/plans/2026-12-24-rais-concurso-fase-a.md)). O filtro do RJ 2025 bate com o total oficial de vínculos ativos (4.871.282); os militares são confirmados por duas fontes ([conferência](docs/analises/conferencia-fase-a.md)). O [salário faltando](docs/analises/salario-faltando.md) foi medido. O pipeline bronze → silver → gold roda no Databricks com o arquivo completo do RJ, conferido com o PC. Os [primeiros números](docs/analises/primeira-resposta.md) saíram, com [recortes por idade, tempo de emprego e pós-graduação](docs/analises/idade-tempo-e-pos.md). O dashboard `rais_concurso_dashboard` está publicado no workspace, com os números conferidos com a gold. Falta escrever as respostas.
+![Painel do projeto](docs/imagens/dashboard.png)
 
-## Perguntas
-1. O salário mediano do servidor é maior que o do celetista privado com a mesma escolaridade?
-2. Quanto isso muda entre município, estado e União?
-3. Quem é servidor está há mais tempo no emprego atual?
+Estudo com os microdados públicos da RAIS 2025 (Ministério do Trabalho e Emprego), no estado do Rio de Janeiro. Compara servidores efetivos com trabalhadores CLT de empresas privadas. Projeto de aprendizado em Databricks.
 
-## Fases
-| Fase | Entrega |
-|---|---|
-| A | RJ, um ano, pipeline completo e dashboard |
-| B | Brasil, vários anos |
-| C | Comparação agregada com a PNAD Contínua (inclui informais) |
+**Como ler os números:** "salário" é a mediana mensal (metade ganha menos, metade ganha mais). Cada linha da RAIS é um **vínculo** de emprego, não uma pessoa.
 
-## Arquitetura
-RAIS (FTP do PDET) → script local (filtra colunas, gera Parquet) → volume no Unity Catalog → bronze → silver → gold → dashboard AI/BI
+## As três respostas
+
+### 1. O servidor ganha mais que o CLT privado com a mesma escolaridade?
+**Sim, em todos os níveis de escolaridade**, comparando pelo salário mensal.
+
+| Escolaridade | Servidor | CLT privado | Diferença | Vínculos (servidor / privado) |
+|---|---|---|---|---|
+| Todas, misturadas | R$ 5.938 | R$ 2.283 | +160% | 545.128 / 3.547.678 |
+| Médio completo | R$ 4.335 | R$ 2.092 | +107% | 124.629 / 1.992.626 |
+| Superior completo | R$ 6.564 | R$ 4.208 | +56% | 338.965 / 724.857 |
+
+Duas ressalvas: a vantagem encolhe quando se compara gente parecida (+160% vira +56% no superior); e, **por hora** contratada, mestres ganham 24% menos no serviço público e doutores, 1% menos. Essa inversão vem de muitos professores privados com poucas horas contratadas ([análise](docs/analises/idade-tempo-e-pos.md)).
+
+### 2. Quanto muda entre município, estado e União?
+**Muito.** Com superior completo, contra o CLT privado:
+
+| Esfera | Todos os servidores | Vínculos | Só até 36 meses no emprego | Vínculos |
+|---|---|---|---|---|
+| Municipal | +31% | 174.898 | -2% | 26.614 |
+| Estadual | +52% | 110.152 | +72% | 7.488 |
+| Federal | +276% | 53.915 | +261% | 6.226 |
+| *CLT privado (referência)* | R$ 4.208 | 724.857 | R$ 3.652 | 411.124 |
+
+### 3. O servidor está há mais tempo no emprego?
+**Sim.** A mediana é de 15,6 anos entre servidores (545.128 vínculos) e de 2 anos entre CLT privados (3.547.678). Por esfera: 14,0 anos no município, 18,6 no estado e 16,3 na União.
+
+Tabelas completas: [primeiros números](docs/analises/primeira-resposta.md).
+
+## O caminho dos dados
+
+```
+RAIS (FTP do governo)          arquivo .7z com MG, ES e RJ
+        │
+        ▼
+PC: filtrar.py                 fica só o RJ e as colunas usadas, em Parquet (100 MB)
+        │  upload
+        ▼
+Volume no Unity Catalog        guarda o arquivo no Databricks
+        │
+        ▼
+bronze.vinculos                cópia fiel, sem mexer       6.897.057 linhas
+        │
+        ▼
+silver.vinculos                classifica (grupo, esfera,  4.871.282 linhas
+        │                      escolaridade) e tira quem
+        │                      não entra, contando quantos
+        ▼
+gold.indicadores               contagens e medianas        683 linhas
+        │                      prontas por recorte
+        ▼
+Dashboard AI/BI                só lê a gold
+```
+
+As regras de classificação estão em um só arquivo, [regras.py](src/pipeline/regras.py), usado igual no PC (DuckDB) e no Databricks (Spark).
+
+## Decisões que mudaram o resultado
+
+- **Militares (219.925):** só conta como militar quem tem ocupação militar **e** categoria militar. Outros 24.579 têm a ocupação sem a categoria (10% de diferença entre as duas fontes). Ficaram em grupo próprio, fora das comparações. Se fossem tratados como servidores, a mediana do servidor cairia de R$ 5.926 para R$ 5.825, e os sem salário subiriam de 10,1% para 12,5% ([conferência](docs/analises/conferencia-fase-a.md); valores de antes de separar os cedidos).
+- **Servidores cedidos (5.748):** quem está cedido a outro órgão tem menos de 10 horas de contrato e pode estar contado também no órgão de origem (hipótese). Saíram da comparação; o efeito na mediana é pequeno, de R$ 5.926 para R$ 5.938.
+- **Estatais e outros CLT do setor público (145.053):** não são "privado". Ganham em mediana R$ 6.501; se fossem somados ao privado, a mediana dele subiria de R$ 2.283 para R$ 2.333 (no superior completo, de R$ 4.208 para R$ 4.473). Podem ter feito concurso, mas também não entram em "servidor": ficam à parte.
+- **Vínculos abandonados (63.722):** constam como ativos, mas sem desligamento, sem salário no ano e com a empresa não ativa na Receita. Saem pela regra oficial da RAIS; sem isso a contagem não bate com o total publicado.
+- **Até 36 meses no emprego:** é o recorte mais próximo de "acabou de passar". Muda a resposta: no município, com superior completo, a vantagem de +31% vira -2%.
+
+## Como conferi
+
+1. **Total oficial:** 6.897.057 linhas do RJ, menos 1.962.053 inativas em 31/12, menos 63.722 abandonadas, dá **4.871.282**, igual à Tabela 2 oficial da RAIS 2025.
+2. **PC x Databricks:** o mesmo arquivo passa pelas mesmas regras nos dois lugares. Contagens, somas, vazios, regras de qualidade e as 683 linhas da gold são comparados um a um ([conferir.py](src/ingestao/conferir.py)), sem divergência.
+3. **Dashboard:** cada número, inclusive os escritos à mão nos textos, é comparado com a gold calculada no PC ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
+4. **Testes:** 110 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`).
+
+## Limitações
+
+- A RAIS não diz quem passou em concurso. O vínculo estatutário efetivo é usado como aproximação.
+- A comparação mostra diferença entre grupos, não o efeito de passar em concurso.
+- Tempo no emprego atual não é primeiro emprego: "até 36 meses" inclui quem já trabalhava antes, inclusive em outro cargo público.
+- Estabilidade, aposentadoria e FGTS não entram: a comparação é só de salário e tempo de emprego.
+- Os servidores federais com até 36 meses não são especialmente jovens: idade mediana de 44 anos no superior completo e 46 no médio completo (no privado, 36 no superior). O motivo não foi investigado.
+- Salário é a remuneração média do ano, em valor nominal, como a RAIS informa.
+- 9,7% dos servidores e 8,1% dos CLT privados estão sem remuneração informada. Ficam fora das medianas de salário e entram no tempo de emprego ([análise](docs/analises/salario-faltando.md)).
+- Só 55,5% dos militares confirmados do RJ têm salário na base; mais um motivo para não compará-los.
+- Os contratos intermitentes (60.273) seguem no CLT privado; 57,9% deles estão sem salário.
+- O salário por hora de mestrado e doutorado é pouco confiável: há muitos professores com poucas horas contratadas.
+- Um estado, um ano, só emprego formal.
 
 ## Como rodar
-Será preenchido quando a fase A estiver funcionando.
 
-Os comandos do Databricks CLI usam o perfil `free` (`--profile free`).
+Comandos em PowerShell. Precisa de Git, [Python 3.14](https://www.python.org/downloads/), [7-Zip](https://www.7-zip.org/) e cerca de 1,5 GB livre. Os dados não vêm no repositório.
 
-### Preparar o PC
-Precisa de Python 3.14 e do 7-Zip. Na pasta do projeto, em PowerShell:
+### Parte 1: no seu PC
+
+Preparar o ambiente e rodar os testes:
 
 ```powershell
+git clone https://github.com/Ith4c4/rais-concurso.git
+cd rais-concurso
 py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Baixe de `ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/` para `dados/brutos/2025/`: `RAIS_VINC_PUB_MG_ES_RJ.7z` (767 MB) e `RAIS_VINC_PUB_NI.7z` (209 KB). Para conferir a integridade:
-
-```powershell
-& "C:\Program Files\7-Zip\7z.exe" t dados\brutos\2025\RAIS_VINC_PUB_MG_ES_RJ.7z
-```
-
-O arquivo de 2025 é separado por vírgula, em Latin-1, com ponto decimal. Os nomes reais das colunas estão em `src/ingestao/colunas.py`.
-
-### Rodar os testes
-As regras de classificação (`src/pipeline/regras.py`) são testadas no seu PC, com linhas inventadas:
-
-```powershell
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-### Filtrar o RJ
-Lê o `.7z` sem descompactar em disco e grava o Parquet em `dados/parquet/`:
+Baixar os dados oficiais (767 MB) e o dicionário:
 
 ```powershell
-.\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --uf 33 --limite 1000   # teste: parquet\teste
-.\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --uf 33                 # tudo: parquet\completo
+$ftp = "ftp://ftp.mtps.gov.br/pdet/microdados/RAIS"
+curl.exe --create-dirs -o dados\brutos\2025\RAIS_VINC_PUB_MG_ES_RJ.7z "$ftp/2025/RAIS_VINC_PUB_MG_ES_RJ.7z"
+curl.exe --create-dirs -o dados\dicionario\layout.xlsx "$ftp/Layouts/v%EDnculos/RAIS_vinculos_layout2023a2025.xlsx"
+& "C:\Program Files\7-Zip\7z.exe" t dados\brutos\2025\RAIS_VINC_PUB_MG_ES_RJ.7z   # confere o download
 ```
 
-### Conferir o RJ
-Depois de filtrar tudo, compara a contagem com o total oficial e cruza as duas formas de identificar militares:
+Filtrar o RJ e conferir. Se o 7-Zip estiver em outra pasta, informe o caminho do `7z.exe` em `$env:SEVENZIP`.
 
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
-.\.venv\Scripts\python.exe src\ingestao\conferencia.py
+.\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --uf 33   # gera dados\parquet\completo
+.\.venv\Scripts\python.exe src\ingestao\conferencia.py                  # total oficial e militares
+.\.venv\Scripts\python.exe src\ingestao\sem_salario.py                  # quem está sem salário
+.\.venv\Scripts\python.exe src\ingestao\analises_extras.py              # idade, tempo de emprego, mestres e doutores
 ```
 
-Para ver quem está sem salário e o efeito nas medianas:
+`conferencia.py` e `analises_extras.py` regravam os documentos em `docs\analises`. Se `git diff` não mostrar mudança, você chegou ao mesmo resultado.
+
+### Parte 2: no Databricks
+
+Precisa de uma conta (a Free Edition basta) e do [Databricks CLI](https://docs.databricks.com/dev-tools/cli/install). Os comandos usam um perfil chamado `free`.
+
+**Antes, troque pelos seus dados:** o endereço do workspace em [databricks.yml](databricks.yml) e o `warehouse_id` em [rais_concurso_dashboard.yml](resources/rais_concurso_dashboard.yml) (`databricks warehouses list --profile free`).
 
 ```powershell
-.\.venv\Scripts\python.exe src\ingestao\sem_salario.py
-```
+databricks auth login --host https://SEU-WORKSPACE.cloud.databricks.com --profile free
 
-Para idade, tempo de emprego e pós-graduação, salve o dicionário oficial de vínculos (pasta `Layouts` do FTP da RAIS) em `dados\dicionario\layout.xlsx` e rode:
-
-```powershell
-.\.venv\Scripts\python.exe src\ingestao\analises_extras.py   # gera docs\analises\idade-tempo-e-pos.md
-```
-
-### 1. Criar o catálogo e os schemas
-Na pasta do projeto, em PowerShell. O CLI envia um comando SQL por vez, por isso o laço:
-
-```powershell
-$sql = (Get-Content src\setup\01_catalogo.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
-foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
-    databricks experimental aitools tools query $comando.Trim() --profile free
-    if ($LASTEXITCODE -ne 0) { break }
+# catálogo, schemas e volume (o CLI envia um comando SQL por vez)
+foreach ($arquivo in "src\setup\01_catalogo.sql", "src\setup\02_volume.sql") {
+    $sql = (Get-Content $arquivo -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
+    foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
+        databricks experimental aitools tools query $comando.Trim() --profile free
+    }
 }
-```
 
-### 2. Enviar a amostra para o volume
-Gera uma amostra pequena (até 200 vínculos analisados, 20 inativos e 20 abandonados por grupo e esfera), cria o volume e envia. Em PowerShell:
-
-```powershell
-.\.venv\Scripts\python.exe src\ingestao\amostra.py
-$sql = (Get-Content src\setup\02_volume.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
-databricks experimental aitools tools query $sql.Trim().TrimEnd(';') --profile free
-$pasta = "dbfs:/Volumes/rais_concurso/bronze/rais_concurso_arquivos/amostra/ano=2025"
-databricks fs mkdir $pasta --profile free
-databricks fs cp dados\parquet\amostra\ano=2025\vinculos.parquet "$pasta/vinculos.parquet" --overwrite --profile free
-```
-
-### 3. Enviar o arquivo completo
-O pipeline lê a pasta `completo` (parâmetro `rais.origem`, em `resources/rais_concurso_pipeline.yml`; troque por `amostra` para testar com pouco).
-
-```powershell
+# enviar o arquivo filtrado
 $pasta = "dbfs:/Volumes/rais_concurso/bronze/rais_concurso_arquivos/completo/ano=2025"
 databricks fs mkdir $pasta --profile free
 databricks fs cp dados\parquet\completo\ano=2025\vinculos.parquet "$pasta/vinculos.parquet" --overwrite --profile free
-```
 
-### 4. Publicar e rodar o pipeline
-O bundle (`databricks.yml` e `resources/`) descreve o pipeline; o código das tabelas está em `src/pipeline/`.
-
-```powershell
+# publicar o pipeline e o dashboard, e rodar o pipeline
 databricks bundle validate --strict -t free
 databricks bundle deploy -t free
 databricks bundle run rais_concurso_pipeline -t free
 ```
 
-Para comparar o Databricks com o PC (contagens, somas, vazios, regras de qualidade e a gold, sobre o mesmo arquivo (`completo` ou `amostra`)):
+Conferir o resultado contra o PC:
 
 ```powershell
-$env:PYTHONIOENCODING = "utf-8"
 .\.venv\Scripts\python.exe src\ingestao\conferir.py completo
-.\.venv\Scripts\python.exe src\ingestao\resultados.py   # gera docs\analises\primeira-resposta.md
-```
-
-### 5. Dashboard
-O `databricks bundle deploy -t free` acima também publica o painel (`src/dashboard/rais_concurso.lvdash.json`), sem credenciais embutidas: quem abre precisa ter permissão nos dados. Os textos, os rótulos das barras e a ordem delas estão escritos no arquivo; para conferir com a gold:
-
-```powershell
-$env:PYTHONIOENCODING = "utf-8"
 .\.venv\Scripts\python.exe src\ingestao\conferir_dashboard.py
+.\.venv\Scripts\python.exe src\ingestao\resultados.py   # regrava docs\analises\primeira-resposta.md
 ```
+
+O painel é publicado sem credenciais embutidas: quem abre precisa de permissão nos dados. Para testar o pipeline com pouco dado, `src\ingestao\amostra.py` gera uma amostra; envie-a para a pasta `amostra` do volume e aponte `rais.origem` para ela em [rais_concurso_pipeline.yml](resources/rais_concurso_pipeline.yml).
 
 As expectations do Databricks contam as reprovações sobre todas as linhas que chegam à silver, inclusive as que outra regra descarta.
 
-## Limitações
-- A RAIS não diz quem passou em concurso. O vínculo estatutário é usado como aproximação.
-- Cada linha é um vínculo, não uma pessoa.
-- Entram os vínculos ativos em 31/12 e não abandonados: o tempo de emprego é o tempo até essa data, não a duração total.
-- A comparação mostra a diferença entre grupos, não o efeito de passar em concurso.
-- Tempo no emprego atual não é primeiro emprego: "até 36 meses" inclui quem já trabalhava antes, inclusive quem veio de outro cargo público.
-- Estabilidade, aposentadoria e FGTS não entram na comparação: ela é só de salário e tempo de emprego.
-- Os servidores federais com até 36 meses não são especialmente jovens: idade mediana de 44 anos no superior completo e 46 no médio completo (no privado, 36 no superior). O motivo não foi investigado.
-- O salário por hora de mestrado e doutorado é pouco confiável: há muitos professores com poucas horas contratadas (ver [a análise](docs/analises/idade-tempo-e-pos.md)).
-- Só cobre o emprego formal.
-- Militares, policiais e bombeiros militares ficam em grupo próprio: a nota técnica oficial informa que só 15% dos militares ativos têm remuneração declarada na RAIS 2025. No RJ, entre os vínculos analisados, 55,5% dos militares confirmados têm salário (ver a conferência).
-- São militares os vínculos com ocupação militar na CBO e categoria 307 ou 314. Outros 24.579 vínculos do RJ têm a ocupação sem a categoria: ficam no grupo "militar não confirmado", contados e fora das comparações. Podem ser um segundo vínculo, mas isso é hipótese.
-- No RJ, 10,1% dos servidores efetivos e 8,1% dos celetistas privados estão sem remuneração em 2025, mais entre os mais velhos. Ficam fora das medianas de salário e entram no tempo de emprego.
-- Os 5.748 efetivos cedidos (categoria 410) ficam no grupo "servidor cedido", contados e fora das comparações: têm menos de 10 horas de contrato e podem estar contados também no órgão de origem (hipótese).
-- Os contratos intermitentes (60.273 vínculos no RJ) seguem no celetista privado; 57,9% deles estão sem salário.
-- Estatais não são tratadas como setor privado e não têm esfera definida pela natureza jurídica.
+## O que eu aprendi
 
-Os dados não são versionados neste repositório.
+- Arquitetura em camadas (bronze, silver, gold):
+- Unity Catalog e volumes:
+- Lakeflow Declarative Pipelines e expectations:
+- Bundles e dashboard AI/BI:
+- Conferir um resultado antes de acreditar nele:
+- O que os dados me fizeram mudar de ideia:
+- O que eu faria diferente:
+
+## Próximas fases
+
+| Fase | Entrega |
+|---|---|
+| A (esta) | RJ, um ano, pipeline completo e dashboard |
+| B | Brasil, vários anos |
+| C | Comparação agregada com a PNAD Contínua (inclui informais) |
+
+Termos usados no projeto: [glossário](CONTEXT.md).
