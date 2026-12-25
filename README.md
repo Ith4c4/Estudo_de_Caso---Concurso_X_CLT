@@ -80,7 +80,7 @@ As regras de classificação estão em um só arquivo, [regras.py](src/pipeline/
 1. **Total oficial:** 6.897.057 linhas do RJ, menos 1.962.053 inativas em 31/12, menos 63.722 abandonadas, dá **4.871.282**, igual à Tabela 2 oficial da RAIS 2025.
 2. **PC x Databricks:** o mesmo arquivo passa pelas mesmas regras nos dois lugares. Contagens, somas, vazios, regras de qualidade e as 683 linhas da gold são comparados um a um ([conferir.py](src/ingestao/conferir.py)), sem divergência.
 3. **Dashboard:** nas quatro páginas, salários, diferenças, destaques, tempos, contagens e percentuais sem salário, inclusive os escritos à mão nos textos, são comparados com a gold calculada no PC. Ficam fora as idades medianas (vêm da análise no PC) e o salário mínimo (vem do decreto) ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
-4. **Testes:** 125 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
+4. **Testes:** 135 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
 
 ## Limitações
 
@@ -218,6 +218,6 @@ As expectations do Databricks contam as reprovações sobre todas as linhas que 
 | B (em andamento) | Brasil, RAIS 2025, com perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
 | C | Comparação agregada com a PNAD Contínua (inclui informais) |
 
-Para o Brasil, o filtro grava um Parquet por UF: `python src/ingestao/filtrar.py --ano 2025 --regiao SUL`, com o arquivo da região (FTP do governo) em `dados/brutos/2025/`. O Brasil são sete arquivos (3,8 GB compactados, 1,5 GB em Parquet). `python src/ingestao/conferir_uf.py` compara os vínculos analisados de cada UF com a Tabela 5 do sumário executivo: as 27 UFs e os 3.065 sem município batem, total de 59.970.945.
+Para o Brasil, o filtro grava um Parquet por UF: `python src/ingestao/filtrar.py --ano 2025 --regiao SUL`, com o arquivo da região (FTP do governo) em `dados/brutos/2025/`. O Brasil são sete arquivos (3,8 GB compactados, 1,5 GB em Parquet). `python src/ingestao/conferir_uf.py` compara os vínculos analisados de cada UF com a Tabela 5 do sumário executivo: as 27 UFs e os 3.065 sem município batem, total de 59.970.945. `python src/ingestao/populacao.py` cria a tabela de municípios com a [população estimada de 2025 do IBGE](https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/estimativa_dou_2025.ods) (arquivo de 01/09/2025, salvo em `dados/brutos/ibge/`): 5.571 municípios, todos os da RAIS com par.
 
 Termos usados no projeto: [glossário](CONTEXT.md).
