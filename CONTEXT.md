@@ -17,6 +17,15 @@
 - **Vínculo abandonado:** pela nota técnica da RAIS 2025 (seção 16), o que atende a todos estes critérios: sem desligamento formal no eSocial; sem remuneração informada no ano-base inteiro; e CNPJ do estabelecimento em situação "diferente de ativa" na Receita Federal. Fica fora do estoque oficial.
 - **Bronze / silver / gold:** dado bruto / limpo e padronizado / agregado para análise.
 
+## Fase B (Brasil)
+- **Servidor novo:** vínculo de servidor ativo em 31/12/2025 com até 36 meses no emprego ("até 3 anos de casa"). O privado da comparação tem o mesmo recorte.
+- **Conta direta:** mediana do servidor contra a do privado, como está.
+- **Conta ajustada** ("cidades parecidas"): o privado é recalculado com a mesma distribuição de estado e tamanho de cidade dos servidores. A conta com **idade** acrescenta a faixa de idade; é teste de robustez e não muda o resultado.
+- **Ganha, empata, perde:** empate é de -5% a +5%. Só vale quando a conta direta e a ajustada concordam.
+- **Falta salário:** mais de 20% dos vínculos sem remuneração; não há resultado.
+- **Mandado embora:** desligamento com ou sem justa causa, entre quem começou o ano empregado. Pedido, acordo, fim de contrato e empresa encerrada não contam.
+- **Parte da prefeitura:** quanto do emprego formal da faixa de cidade é do município (efetivos, comissionados, temporários e CLT). Sem o DF.
+
 ## Organização no Databricks
 - Um catálogo por projeto, com os schemas `bronze`, `silver` e `gold`. O deste é `rais_concurso`.
 - Pipelines, dashboards e outros recursos começam com o nome do projeto (`rais_concurso`).

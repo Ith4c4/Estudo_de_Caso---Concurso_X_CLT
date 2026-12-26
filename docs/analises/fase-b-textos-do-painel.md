@@ -127,3 +127,8 @@ Colunas com a parte da prefeitura no emprego formal (efetivos, comissionados, te
 - **Falta salário:** quando falta em mais de 20% dos vínculos, não há resultado.
 - **Limites:** não mede benefícios, estabilidade nem aposentadoria; emprego informal e conta própria não entram.
 - **Fonte:** microdados da RAIS 2025 (Ministério do Trabalho e Emprego) e população estimada de 2025 (IBGE); link do repositório.
+
+## Ajustes depois de ver as nove abas na tela (2026-12-25)
+
+- **Profissões**, segundo subtítulo: "Salário do mês. No privado, muito professor universitário tem contrato de poucas horas: veja a aba Por hora."
+- **Rio: por que muda:** subtítulos começam por "Rio de Janeiro, 2025"; percentuais com sinal de + (+160%, +56%, +22%).

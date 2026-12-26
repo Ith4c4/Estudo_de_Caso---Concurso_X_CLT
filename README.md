@@ -1,111 +1,132 @@
 # Passar em concurso é ficar bem de vida?
 
-**Depende de qual concurso.** Com superior completo e até 3 anos no emprego, o servidor federal ganha 261% a mais que o empregado privado,
-o estadual 72% a mais e o municipal, 2% a menos.
-Comparando cidades e idades parecidas, o municipal passa a +8% ([fase B](docs/analises/fase-b-resultados.md)); só com cidades de tamanho parecido, +12%. O -2% é a conta direta, que mistura cidades grandes e pequenas e idades diferentes.
-E 66% desses novos servidores são municipais.
+**No salário, sim: no Brasil, o servidor novo ganha mais que o empregado privado nas três esferas.** Mas só 13 de cada 100 estão no federal, que paga muito mais.
 
-![Primeira página do painel](docs/imagens/dashboard.png)
+Quem tem faculdade e até 3 anos de casa, em 2025:
 
-*A imagem é de antes da fase B. O painel agora abre em **Brasil**, seguido de **Estados**, **Rio: a exceção**, **Rio: por que muda**, **Profissões**, **Por hora**, **Demissões**, **Cidades** e **Como ler**.*
-
-Estudo com os microdados públicos da RAIS 2025 (Ministério do Trabalho e Emprego), no estado do Rio de Janeiro. Compara servidores efetivos com trabalhadores CLT de empresas privadas. Projeto de aprendizado em Databricks.
-
-**Como ler os números:** "salário" é a mediana mensal (metade ganha menos, metade ganha mais). Cada linha da RAIS é um **vínculo** de emprego, não uma pessoa.
-
-## As três respostas
-
-### 1. O servidor ganha mais que o CLT privado com a mesma escolaridade?
-**Sim, em todos os níveis de escolaridade**, comparando a mediana mensal de todos os vínculos. O mestrado tem exceção, explicada abaixo.
-
-| Escolaridade | Servidor | CLT privado | Diferença | Vínculos (servidor / privado) |
+| Onde trabalha | Salário | Sobre o privado | Comparando cidades e idades parecidas | Vínculos |
 |---|---|---|---|---|
-| Todas, misturadas | R$ 5.938 | R$ 2.283 | +160% | 545.128 / 3.547.678 |
-| Médio completo | R$ 4.335 | R$ 2.092 | +107% | 124.629 / 1.992.626 |
-| Superior completo | R$ 6.564 | R$ 4.208 | +56% | 338.965 / 724.857 |
+| Empresa privada | R$ 3.726 | referência | referência | 4.949.957 |
+| Município | R$ 4.422 | +19% | +31% | 404.850 |
+| Estado | R$ 7.639 | +105% | +101% | 202.131 |
+| União (federal) | R$ 16.815 | +351% | +331% | 89.730 |
 
-Duas ressalvas: a vantagem encolhe quando se compara gente parecida (+160% vira +56% no superior); e, **por hora** contratada, mestres ganham 24% menos no serviço público e doutores, 1% menos. Muitos professores privados têm poucas horas contratadas. Olhando só quem tem 30 horas ou mais, o doutorado volta a favor do servidor (+31% por hora), mas o **mestrado não**: o servidor ganha 9% menos por hora e 16% menos por mês ([análise](docs/analises/idade-tempo-e-pos.md)).
+No ensino médio, a vantagem é de +31% no município, +190% no estado e +238% na União, contra R$ 2.096 no privado (16.769.165 vínculos privados; 242.414, 38.338 e 9.252 de servidores). Sem o Distrito Federal, o federal com faculdade cai de +351% para +293%.
 
-### 2. Quanto muda entre município, estado e União?
-**Muito.** Com superior completo, contra o CLT privado:
+![Página Brasil do painel](docs/imagens/painel-brasil.png)
 
-| Esfera | Todos os servidores | Vínculos | Só até 36 meses no emprego | Vínculos |
+Estudo com os microdados públicos da RAIS 2025 (Ministério do Trabalho e Emprego), feito em Databricks como projeto de aprendizado.
+
+**Como ler os números:**
+- **Salário** é a mediana da remuneração média mensal do ano: metade ganha menos, metade ganha mais.
+- Cada linha da RAIS é um **vínculo** de emprego, não uma pessoa.
+- **Servidor** é o estatutário efetivo (aproximação para "concursado"). **Privado** é o CLT de empresa que não é pública nem estatal.
+- **Servidor novo** tem até 3 anos de casa em 31/12/2025. O privado da comparação também.
+
+## Quatro perguntas sobre o Brasil
+
+### 1. Em quantos estados o servidor municipal novo ganha mais que o privado?
+
+**Com faculdade, em 23 dos 26 estados. Não perde em nenhum.** Em 2 o resultado depende de como se compara (Rio de Janeiro e Espírito Santo) e em 1 falta salário (Amapá). No ensino médio: ganha em 22, empata em 2 (Tocantins e Alagoas), depende em 1 (Amapá) e falta salário em 1 (Maranhão). O Distrito Federal não tem município.
+
+Vínculos com faculdade: 404.850 de servidores e 4.805.715 privados. No ensino médio: 242.414 e 16.435.321.
+
+Comparando também a idade, o Amazonas com faculdade cai para +2%, na faixa do empate. Em São Paulo, 28% dos servidores municipais são CLT da prefeitura: contando esses, a diferença cai de +13% para +7% e o estado continua ganhando.
+
+![Página Estados do painel](docs/imagens/painel-estados.png)
+
+### 2. Em quais profissões?
+
+**No salário do mês, o servidor ganha em 14 de 15 profissões.** A exceção é o engenheiro civil, que depende da comparação.
+
+**Por hora contratada o quadro muda:** ganha em 11, perde em 1 (médico) e depende em 3 (engenheiro civil, dentista e professor universitário com graduação ou mestrado; com doutorado, ganha). O motivo está nas horas: o médico do privado tem mediana de 22 horas por semana, e o servidor, de 40. Muitos médicos trabalham como PJ ou autônomos e não aparecem na RAIS.
+
+Vínculos nas 15 profissões: 436.203 de servidores e 2.746.181 privados.
+
+![Página Por hora do painel](docs/imagens/painel-por-hora.png)
+
+### 3. O servidor novo é mandado embora?
+
+**Muito menos.** Entre quem começou 2025 empregado, com até 3 anos de casa, de cada 100 foram mandados embora (com ou sem justa causa):
+
+| Grupo | Mandados embora em 100 | Vínculos |
+|---|---|---|
+| Servidor | 2,5 | 970.529 |
+| CLT de órgão público | 3,4 | 378.361 |
+| Temporário | 7,2 | 1.799.865 |
+| Empresa privada | 23,0 | 26.376.305 |
+| Comissionado | 30,6 | 492.592 |
+
+Pedido de demissão, acordo, fim de contrato e empresa encerrada ficam de fora.
+
+### 4. A prefeitura vale mais a pena na cidade pequena?
+
+**Não.** A prefeitura paga mais que o privado em cidades de todos os tamanhos, mas a vantagem não é maior nas pequenas.
+
+| Habitantes | Com faculdade | Vínculos (servidor / privado) | Ensino médio | Vínculos (servidor / privado) |
 |---|---|---|---|---|
-| Municipal | +31% | 174.898 | -2% | 26.614 |
-| Estadual | +52% | 110.152 | +72% | 7.488 |
-| Federal | +276% | 53.915 | +261% | 6.226 |
-| *CLT privado (referência)* | R$ 4.208 | 724.857 | R$ 3.652 | 411.124 |
+| até 20 mil | +23% | 84.505 / 182.272 | +12% | 65.016 / 1.096.656 |
+| 20 a 100 mil | +35% | 111.509 / 673.642 | +22% | 77.725 / 3.284.671 |
+| 100 a 500 mil | +35% | 120.779 / 1.353.532 | +34% | 63.118 / 5.196.496 |
+| acima de 500 mil | +25% | 88.057 / 2.596.269 | +81% | 36.555 / 6.857.498 |
 
-### 3. O servidor está há mais tempo no emprego?
-**Sim.** A mediana é de 15,6 anos entre servidores (545.128 vínculos) e de 2 anos entre CLT privados (3.547.678). Por esfera: 14,0 anos no município, 18,6 no estado e 16,3 na União.
+O que muda na cidade pequena é o peso da prefeitura: nas de até 20 mil habitantes ela é 37% do emprego formal (19 de cada 100 são de servidor efetivo), contra 5% nas acima de 500 mil. Sem o Distrito Federal.
 
-Tabelas completas: [primeiros números](docs/analises/primeira-resposta.md).
+Tabelas completas: [resultados da fase B](docs/analises/fase-b-resultados.md).
 
-## O caminho dos dados
+## A exceção: o Rio de Janeiro
+
+**No Rio, o servidor municipal novo com faculdade ganha quase o mesmo que o privado: R$ 3.588 contra R$ 3.652 (-2%)**, com 26.614 vínculos de servidor e 411.124 privados. É o único estado em que essa conta direta dá negativo.
+
+Ela mistura cidades grandes e pequenas e idades diferentes. Comparando cidades e idades parecidas, o município passa a +8%; só com cidades de tamanho parecido, +12%. Por isso o Rio entra como "depende", não como "perde".
+
+Nas outras esferas do Rio, o estadual ganha 72% a mais (7.488 vínculos) e o federal, 261% (6.226). A primeira fase do projeto foi só sobre o Rio: [primeiros números](docs/analises/primeira-resposta.md) e [idade, tempo de emprego, mestres e doutores](docs/analises/idade-tempo-e-pos.md).
+
+## Arquitetura
 
 ```
-RAIS (FTP do governo)          arquivo .7z com MG, ES e RJ
+RAIS (FTP do governo)          7 arquivos .7z (3,8 GB)
         │
         ▼
-PC: filtrar.py                 fica só o RJ e as colunas usadas, em Parquet (120 MB)
-        │  upload
+PC: filtrar.py                 um Parquet por estado, só com as colunas usadas (1,5 GB)
+        │  upload                     + tabela de municípios com a população do IBGE
         ▼
-Volume no Unity Catalog        guarda o arquivo no Databricks
+Volume no Unity Catalog        guarda os arquivos no Databricks
         │
         ▼
-bronze.vinculos                cópia fiel, sem mexer       6.897.057 linhas
+bronze.vinculos                cópia fiel, sem mexer           91.710.262 linhas
         │
         ▼
-silver.vinculos                classifica (grupo, esfera,  4.871.282 linhas
-        │                      escolaridade) e tira quem
-        │                      não entra, contando quantos
+silver.vinculos                classifica (grupo, esfera,      59.970.945 linhas
+        │                      escolaridade) e tira quem não entra
+        │                      + modelo estrela (silver.fato_* e dim_*)
         ▼
-gold.indicadores               contagens e medianas        683 linhas
-        │                      prontas por recorte
+gold.b0 a b4, gold.indicadores respostas prontas (Brasil e Rio)
+        │
         ▼
 Dashboard AI/BI                só lê a gold
 ```
 
-As regras de classificação estão em um só arquivo, [regras.py](src/pipeline/regras.py), usado igual no PC (DuckDB) e no Databricks (Spark).
+O pipeline é um Lakeflow Spark Declarative Pipeline, publicado por Databricks Asset Bundle. As regras de classificação estão em [regras.py](src/pipeline/regras.py) e as das quatro perguntas em [perguntas.py](src/pipeline/perguntas.py), usadas iguais no PC (DuckDB) e no Databricks (Spark). O Brasil inteiro rodou uma vez na Free Edition, em 16 minutos.
 
-## Decisões que mudaram o resultado
-
-- **Militares (219.925):** só conta como militar quem tem ocupação militar **e** categoria militar. Outros 24.579 têm a ocupação sem a categoria (10% de diferença entre as duas fontes). Ficaram em grupo próprio, fora das comparações. Se fossem tratados como servidores, a mediana do servidor cairia de R$ 5.926 para R$ 5.825, e os sem salário subiriam de 10,1% para 12,5% ([conferência](docs/analises/conferencia-fase-a.md); valores de antes de separar os cedidos).
-- **Servidores cedidos (5.748):** quem está cedido a outro órgão tem menos de 10 horas de contrato e pode estar contado também no órgão de origem (hipótese). Saíram da comparação; o efeito na mediana é pequeno, de R$ 5.926 para R$ 5.938.
-- **Estatais e outros CLT do setor público (145.053):** não são "privado". Ganham em mediana R$ 6.501; se fossem somados ao privado, a mediana dele subiria de R$ 2.283 para R$ 2.333 (no superior completo, de R$ 4.208 para R$ 4.473). Podem ter feito concurso, mas também não entram em "servidor": ficam à parte.
-- **Vínculos abandonados (63.722):** constam como ativos, mas sem desligamento, sem salário no ano e com a empresa não ativa na Receita. Saem pela regra oficial da RAIS; sem isso a contagem não bate com o total publicado.
-- **Até 36 meses no emprego:** é o recorte mais próximo de "acabou de passar". Muda a resposta: no município, com superior completo, a vantagem de +31% vira -2%.
+O painel tem nove abas: **Brasil**, **Estados**, **Rio: a exceção**, **Rio: por que muda**, **Profissões**, **Por hora**, **Demissões**, **Cidades** e **Como ler**.
 
 ## Como conferi
 
-1. **Total oficial:** 6.897.057 linhas do RJ, menos 1.962.053 inativas em 31/12, menos 63.722 abandonadas, dá **4.871.282**, igual à Tabela 2 oficial da RAIS 2025.
-2. **PC x Databricks:** o mesmo arquivo passa pelas mesmas regras nos dois lugares. Contagens, somas, vazios, regras de qualidade e as 683 linhas da gold são comparados um a um ([conferir.py](src/ingestao/conferir.py)), sem divergência.
-3. **Dashboard:** nas páginas, salários, diferenças, destaques, tempos, contagens e percentuais sem salário, inclusive os escritos à mão nos textos, são comparados com o calculado no PC (as páginas da fase B, com o `calcular_b.py`). Ficam fora as idades medianas (vêm da análise no PC) e o salário mínimo (vem do decreto) ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)).
-4. **Testes:** 272 testes automatizados das regras, do filtro e do painel, com linhas inventadas (`pytest`). Um deles lê o dicionário oficial e é pulado enquanto ele não é baixado.
+1. **Total oficial:** os vínculos analisados de cada uma das 27 UFs, e os 3.065 sem município, batem com a Tabela 5 do sumário executivo da RAIS 2025: 59.970.945.
+2. **PC x Databricks:** os mesmos arquivos passam pelas mesmas regras nos dois lugares, e os resultados são comparados ([conferir.py](src/ingestao/conferir.py), [conferir_b.py](src/ingestao/conferir_b.py)).
+3. **Painel:** os números que as páginas mostram, inclusive os escritos nos textos, são comparados com o calculado no PC ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)). Ficam fora as idades medianas e o salário mínimo.
+4. **Testes automatizados** das regras, do filtro e do painel, com linhas inventadas (`pytest`).
 
-## Limitações
-
-- A RAIS não diz quem passou em concurso. O vínculo estatutário efetivo é usado como aproximação.
-- A comparação mostra diferença entre grupos, não o efeito de passar em concurso.
-- Tempo no emprego atual não é primeiro emprego: "até 36 meses" inclui quem já trabalhava antes, inclusive em outro cargo público.
-- Estabilidade, aposentadoria e FGTS não entram: a comparação é só de salário e tempo de emprego.
-- Os servidores federais com até 36 meses não são especialmente jovens: idade mediana de 44 anos no superior completo e 46 no médio completo (no privado, 36 no superior). O motivo não foi investigado.
-- Salário é a remuneração média do ano, em valor nominal, como a RAIS informa.
-- 9,7% dos servidores e 8,1% dos CLT privados estão sem remuneração informada. Ficam fora das medianas de salário e entram no tempo de emprego ([análise](docs/analises/salario-faltando.md)).
-- Só 55,5% dos militares confirmados do RJ têm salário na base; mais um motivo para não compará-los.
-- Os contratos intermitentes (60.273) seguem no CLT privado; 57,9% deles estão sem salário.
-- O salário por hora de mestrado e doutorado é pouco confiável: há muitos professores com poucas horas contratadas.
-- Um estado, um ano, só emprego formal.
+Decisões que mudaram o resultado: só conta como militar quem tem ocupação **e** categoria militar ([conferência](docs/analises/conferencia-fase-a.md)); servidores cedidos saem da comparação, pela suspeita de contagem dupla; CLT de estatais e órgãos públicos não é "privado"; vínculos abandonados saem pela regra oficial da RAIS.
 
 ## Como rodar
 
-Comandos em PowerShell. Precisa de Git, [Python 3.14](https://www.python.org/downloads/), [7-Zip](https://www.7-zip.org/) e cerca de 1,5 GB livre. Os dados não vêm no repositório.
+Comandos em PowerShell. Precisa de Git, [Python 3.14](https://www.python.org/downloads/), [7-Zip](https://www.7-zip.org/) e cerca de 8 GB livres. Os dados não vêm no repositório.
 
 Copie cada bloco inteiro, do `& {` ao `}`: se um comando falhar, a mensagem aparece e os seguintes do bloco não rodam. Só passe ao bloco seguinte se o anterior terminar sem erro.
 
-### Parte 1: no seu PC
-
-Preparar o ambiente e rodar os testes:
+### 1. Preparar o ambiente e rodar os testes
 
 ```powershell
 & {
@@ -120,7 +141,7 @@ Preparar o ambiente e rodar os testes:
 }
 ```
 
-Baixar os dados oficiais (767 MB) e o dicionário:
+### 2. Baixar os dados oficiais (3,8 GB)
 
 ```powershell
 & {
@@ -128,13 +149,20 @@ Baixar os dados oficiais (767 MB) e o dicionário:
     function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
 
     $ftp = "ftp://ftp.mtps.gov.br/pdet/microdados/RAIS"
-    curl.exe --create-dirs -o dados\brutos\2025\RAIS_VINC_PUB_MG_ES_RJ.7z "$ftp/2025/RAIS_VINC_PUB_MG_ES_RJ.7z"; Parar-SeFalhou
-    curl.exe --create-dirs -o dados\dicionario\layout.xlsx "$ftp/Layouts/v%EDnculos/RAIS_vinculos_layout2023a2025.xlsx"; Parar-SeFalhou
-    & "C:\Program Files\7-Zip\7z.exe" t dados\brutos\2025\RAIS_VINC_PUB_MG_ES_RJ.7z; Parar-SeFalhou   # confere o download
+    curl.exe --fail --create-dirs -o dados\dicionario\layout.xlsx "$ftp/Layouts/v%EDnculos/RAIS_vinculos_layout2023a2025.xlsx"; Parar-SeFalhou
+    foreach ($regiao in "NORTE", "NORDESTE", "MG_ES_RJ", "SP", "SUL", "CENTRO_OESTE", "NI") {
+        $arquivo = "dados\brutos\2025\RAIS_VINC_PUB_$regiao.7z"
+        curl.exe --fail --create-dirs -o $arquivo "$ftp/2025/RAIS_VINC_PUB_$regiao.7z"; Parar-SeFalhou
+        & "C:\Program Files\7-Zip\7z.exe" t $arquivo; Parar-SeFalhou   # confere o download
+    }
+    $ibge = "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/estimativa_dou_2025.ods"
+    curl.exe --fail --create-dirs -o dados\brutos\ibge\estimativa_dou_2025.ods $ibge; Parar-SeFalhou
 }
 ```
 
-Filtrar o RJ e conferir. Se o 7-Zip estiver em outra pasta, informe o caminho do `7z.exe` em `$env:SEVENZIP`.
+### 3. Filtrar e calcular no PC
+
+Se o 7-Zip estiver em outra pasta, informe o caminho do `7z.exe` em `$env:SEVENZIP`. A última etapa leva cerca de 30 minutos.
 
 ```powershell
 & {
@@ -142,16 +170,17 @@ Filtrar o RJ e conferir. Se o 7-Zip estiver em outra pasta, informe o caminho do
     function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
 
     $env:PYTHONIOENCODING = "utf-8"
-    .\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --uf 33; Parar-SeFalhou   # gera dados\parquet\completo
-    .\.venv\Scripts\python.exe src\ingestao\conferencia.py; Parar-SeFalhou   # total oficial e militares
-    .\.venv\Scripts\python.exe src\ingestao\sem_salario.py; Parar-SeFalhou   # quem está sem salário
-    .\.venv\Scripts\python.exe src\ingestao\analises_extras.py; Parar-SeFalhou   # idade, tempo de emprego, mestres e doutores
+    foreach ($regiao in "NORTE", "NORDESTE", "MG_ES_RJ", "SP", "SUL", "CENTRO_OESTE", "NI") {
+        .\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --regiao $regiao; Parar-SeFalhou   # um Parquet por UF
+    }
+    .\.venv\Scripts\python.exe src\ingestao\filtrar.py --ano 2025 --uf 33; Parar-SeFalhou   # o RJ, usado nas conferências dele
+    .\.venv\Scripts\python.exe src\ingestao\conferir_uf.py; Parar-SeFalhou   # total oficial por UF
+    .\.venv\Scripts\python.exe src\ingestao\populacao.py; Parar-SeFalhou   # tabela de municípios
+    .\.venv\Scripts\python.exe src\ingestao\calcular_b.py; Parar-SeFalhou   # as quatro perguntas
 }
 ```
 
-`conferencia.py` só imprime: o total analisado deve ser 4.871.282, com diferença zero para o oficial. `analises_extras.py` regrava `docs\analises\idade-tempo-e-pos.md`; se `git diff` não mostrar mudança, você chegou ao mesmo resultado.
-
-### Parte 2: no Databricks
+### 4. Levar para o Databricks
 
 Precisa de uma conta (a Free Edition basta) e do [Databricks CLI](https://docs.databricks.com/dev-tools/cli/install). Os comandos usam um perfil chamado `free`.
 
@@ -172,65 +201,67 @@ Precisa de uma conta (a Free Edition basta) e do [Databricks CLI](https://docs.d
         }
     }
 
-    # o pipeline lê um arquivo por UF e a tabela de municípios do IBGE
-    New-Item -ItemType Directory -Force dados\parquet\brasil\ano=2025 | Out-Null
-    Copy-Item dados\parquet\completo\ano=2025\vinculos.parquet dados\parquet\brasil\ano=2025\vinculos_33_MG_ES_RJ.parquet
-    $ibge = "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/estimativa_dou_2025.ods"
-    curl.exe --create-dirs -o dados\brutos\ibge\estimativa_dou_2025.ods $ibge; Parar-SeFalhou
-    .\.venv\Scripts\python.exe src\ingestao\populacao.py; Parar-SeFalhou
-
-    # enviar o RJ e os municípios
+    # os 28 Parquet (27 UFs e o sem município) e a tabela de municípios
     $volume = "dbfs:/Volumes/rais_concurso/bronze/rais_concurso_arquivos"
     databricks fs mkdir "$volume/brasil/ano=2025" --profile free; Parar-SeFalhou
     databricks fs mkdir "$volume/dimensoes" --profile free; Parar-SeFalhou
-    databricks fs cp dados\parquet\brasil\ano=2025\vinculos_33_MG_ES_RJ.parquet "$volume/brasil/ano=2025/vinculos_33_MG_ES_RJ.parquet" --overwrite --profile free; Parar-SeFalhou
+    foreach ($parquet in Get-ChildItem dados\parquet\brasil\ano=2025\*.parquet) {
+        databricks fs cp $parquet.FullName "$volume/brasil/ano=2025/$($parquet.Name)" --overwrite --profile free; Parar-SeFalhou
+    }
     databricks fs cp dados\parquet\dimensoes\dim_municipio.parquet "$volume/dimensoes/dim_municipio.parquet" --overwrite --profile free; Parar-SeFalhou
 
-    # publicar o pipeline e o dashboard, e rodar o pipeline
+    # publicar o pipeline e o painel, e rodar o pipeline
     databricks bundle validate --strict -t free; Parar-SeFalhou
     databricks bundle deploy -t free; Parar-SeFalhou
     databricks bundle run rais_concurso_pipeline -t free; Parar-SeFalhou
 }
 ```
 
-Conferir o resultado contra o PC:
+O painel fica como rascunho no workspace; publique pelo botão **Publish**, sem credenciais embutidas (quem abre precisa de permissão nos dados).
+
+### 5. Conferir o Databricks contra o PC
 
 ```powershell
 & {
     $ErrorActionPreference = "Stop"
     function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
 
-    .\.venv\Scripts\python.exe src\ingestao\conferir.py brasil 33; Parar-SeFalhou
-    .\.venv\Scripts\python.exe src\ingestao\conferir_b.py 33; Parar-SeFalhou
+    $env:PYTHONIOENCODING = "utf-8"
+    .\.venv\Scripts\python.exe src\ingestao\conferir_uf.py databricks; Parar-SeFalhou
+    .\.venv\Scripts\python.exe src\ingestao\conferir.py brasil; Parar-SeFalhou
+    .\.venv\Scripts\python.exe src\ingestao\conferir_b.py; Parar-SeFalhou
     .\.venv\Scripts\python.exe src\ingestao\conferir_dashboard.py; Parar-SeFalhou
-    .\.venv\Scripts\python.exe src\ingestao\resultados.py; Parar-SeFalhou   # regrava docs\analises\primeira-resposta.md
 }
 ```
 
-O painel é publicado sem credenciais embutidas: quem abre precisa de permissão nos dados. Para testar o pipeline com pouco dado, `src\ingestao\amostra.py` gera uma amostra; envie-a para a pasta `amostra` do volume e aponte `rais.origem` para ela em [rais_concurso_pipeline.yml](resources/rais_concurso_pipeline.yml).
+Para regravar os relatórios em `docs\analises`: `resultados_b.py` (fase B) e `resultados.py` (Rio). Se `git diff` não mostrar mudança, você chegou ao mesmo resultado. Para testar o pipeline com pouco dado, `src\ingestao\amostra.py` gera uma amostra; envie-a para a pasta `amostra` do volume e aponte `rais.origem` para ela em [rais_concurso_pipeline.yml](resources/rais_concurso_pipeline.yml).
 
-As expectations do Databricks contam as reprovações sobre todas as linhas que chegam à silver, inclusive as que outra regra descarta.
+### O que foi testado do zero
+
+CLONE_AQUI
+
+## Limites
+
+- A RAIS não diz quem passou em concurso: o vínculo estatutário efetivo é usado como aproximação.
+- A comparação mostra diferença entre grupos, não o efeito de passar em concurso.
+- Só emprego formal. PJ, autônomos e informais não aparecem.
+- Estabilidade, aposentadoria, FGTS e benefícios não entram: a comparação é de salário, tempo de emprego e demissão.
+- Até 3 anos de casa não é primeiro emprego: inclui quem já trabalhava antes, inclusive em outro cargo público.
+- Salário é nominal e não considera o custo de vida do lugar.
+- Há vínculos sem remuneração informada, que ficam fora das medianas; onde faltam em mais de 20%, não há resultado ([análise do Rio](docs/analises/salario-faltando.md)).
+- O salário por hora depende das horas contratadas, que no caso de professores e médicos variam muito.
+- Um ano só (2025).
 
 ## O que eu aprendi
 
-- Arquitetura em camadas (bronze, silver, gold):
-- Unity Catalog e volumes:
-- Lakeflow Declarative Pipelines e expectations:
-- Bundles e dashboard AI/BI:
-- Conferir um resultado antes de acreditar nele:
-- O que os dados me fizeram mudar de ideia:
-- O que eu faria diferente:
+*(espaço reservado para eu escrever)*
 
 ## Próximas fases
 
 | Fase | Entrega |
 |---|---|
 | A (concluída, `v1.0`) | RJ, RAIS 2025, pipeline completo e dashboard |
-| B (em andamento) | Brasil, RAIS 2025, com perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
+| B (concluída) | Brasil, RAIS 2025, com quatro perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
 | C | Comparação agregada com a PNAD Contínua (inclui informais) |
-
-Para o Brasil, o filtro grava um Parquet por UF: `python src/ingestao/filtrar.py --ano 2025 --regiao SUL`, com o arquivo da região (FTP do governo) em `dados/brutos/2025/`. O Brasil são sete arquivos (3,8 GB compactados, 1,5 GB em Parquet). `python src/ingestao/conferir_uf.py` compara os vínculos analisados de cada UF com a Tabela 5 do sumário executivo: as 27 UFs e os 3.065 sem município batem, total de 59.970.945. `python src/ingestao/populacao.py` cria a tabela de municípios com a [população estimada de 2025 do IBGE](https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/estimativa_dou_2025.ods) (arquivo de 01/09/2025, salvo em `dados/brutos/ibge/`): 5.571 municípios, todos os da RAIS com par. `python src/ingestao/medir_brasil.py` gera as [medições do Brasil](docs/analises/fase-b-medicoes.md), com a [leitura delas](docs/analises/fase-b-leitura-medicoes.md). `python src/ingestao/calcular_b.py` calcula as quatro perguntas no PC (cerca de 30 minutos) e `python src/ingestao/resultados_b.py` grava os [resultados](docs/analises/fase-b-resultados.md), que ainda não estão no painel.
-
-Para levar mais estados ao Databricks, envie os Parquet deles para a mesma pasta `brasil/ano=2025` do volume, rode o pipeline uma vez e passe as UFs carregadas aos conferidores, por exemplo `conferir.py brasil 33 13` e `conferir_b.py 33 13`. Com o Brasil inteiro (os 28 arquivos, um por UF mais o `NI`), os dois vão sem UF nenhuma: `conferir.py brasil` e `conferir_b.py`, este contra o `calcular_b.py` feito no PC; o pipeline levou 16 minutos na Free Edition.
 
 Termos usados no projeto: [glossário](CONTEXT.md).

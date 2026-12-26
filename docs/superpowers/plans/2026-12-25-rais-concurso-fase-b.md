@@ -220,3 +220,7 @@ Linhas iguais (recorte, UF, faixa de população, idade e salário) viram uma li
 ## Degrau 3: Brasil inteiro (feito em 2026-12-25)
 
 Uma execução, sem repetição automática: 16 minutos. `conferir_uf.py databricks`, `conferir.py brasil`, `conferir_dashboard.py` e `conferir_b.py` sem nenhuma divergência; 59.970.945 vínculos analisados, iguais à Tabela 5. Nenhum aviso de cota.
+
+## Fase B concluída (2026-12-25)
+
+Tarefas 1 a 21 feitas; as nove abas do painel foram aprovadas na tela. O teste em clone novo da tarefa 21 foi reduzido por decisão do usuário: instalação, testes e `databricks bundle validate`, sem baixar a RAIS de novo e sem rodar o pipeline. Sem tag `v2.0`; o repositório continua privado.
