@@ -1,8 +1,12 @@
 # Estudo de caso: concurso ou CLT?
 
-**Passar em concurso é ficar bem de vida? Uma resposta com os dados de quase 60 milhões de empregos formais do Brasil, em 2025.**
+[![Testes](https://github.com/Ith4c4/Estudo_de_Caso---Concurso_X_CLT/actions/workflows/testes.yml/badge.svg?branch=main)](https://github.com/Ith4c4/Estudo_de_Caso---Concurso_X_CLT/actions/workflows/testes.yml)
+
+**Servidor público ganha mais que CLT? Uma resposta com os dados de quase 60 milhões de empregos formais do Brasil, em 2025.**
 
 Projeto de engenharia de dados em Databricks, do dado bruto do governo ao painel. Autor: Raphael ([Ith4c4](https://github.com/Ith4c4)).
+
+**Em números:** 91,7 milhões de registros brutos, 60 milhões de vínculos analisados e 305 testes automatizados. **Ferramentas:** Python, SQL, PySpark, Databricks, DuckDB, Unity Catalog e pytest.
 
 ## Sumário
 
@@ -49,7 +53,7 @@ A fonte é a [RAIS 2025](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/es
 
 | Pergunta | Resposta curta |
 |---|---|
-| [**Passar em concurso é ficar bem de vida?**](#a-resposta) | No salário, sim. Mas só 13 de cada 100 servidores novos com faculdade estão no federal, que paga muito mais. |
+| [**Servidor público ganha mais que CLT?**](#a-resposta) | No geral, sim, nas três esferas. Mas só 13 de cada 100 servidores novos com faculdade estão no federal, que paga muito mais. |
 | [Em quantos estados o servidor municipal ganha mais?](#1-em-quantos-estados-o-servidor-municipal-novo-ganha-mais-que-o-privado) | Em 23 dos 26, com faculdade. |
 | [Em quais profissões?](#2-em-quais-profissões) | No salário do mês, em 14 de 15. Por hora, em 11, e o médico perde. |
 | [O servidor novo é mandado embora?](#3-o-servidor-novo-é-mandado-embora) | Muito menos: 2,5 em cada 100, contra 23 no privado. |
@@ -59,7 +63,7 @@ A fonte é a [RAIS 2025](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/es
 
 ## A resposta
 
-**No salário, sim: no Brasil, o servidor novo ganha mais que o empregado privado nas três esferas.** Mas só 13 de cada 100 estão no federal, que paga muito mais.
+**No geral, sim: no Brasil, o servidor novo ganha mais que o empregado privado nas três esferas.** Mas só 13 de cada 100 estão no federal, que paga muito mais.
 
 Quem tem faculdade e até 3 anos de casa, em 2025:
 
@@ -171,8 +175,8 @@ A RAIS só enxerga o emprego formal. Para ver o resto, usei outra fonte: a PNAD 
 
 ![Renda mediana por mês de cada grupo, com ensino médio e com faculdade](docs/imagens/bonus-renda.png)
 
-- **Com faculdade, servidor e conta própria com CNPJ empatam no mês**, dentro da margem de erro. Por hora, o servidor ganha 20% a mais.
-- **Com ensino médio, quem tem CNPJ passa o servidor no mês.** Por hora, os dois empatam.
+- **Com faculdade, entre servidor e conta própria com CNPJ, a diferença no mês cabe na margem de erro.** Por hora, o servidor ganha 20% a mais.
+- **Com ensino médio, quem tem CNPJ passa o servidor no mês.** Por hora, a diferença cabe na margem de erro.
 - **Com faculdade, a carteira não muda o salário do mês:** R$ 4.000 com ou sem ela.
 
 Mas o salário não conta tudo. O CLT ainda tem 13º, férias, FGTS e vale-transporte, e muitas vezes alimentação e plano de saúde. Quem trabalha sem carteira tem que pensar nisso tudo por conta própria, inclusive no INSS.
@@ -214,6 +218,7 @@ O painel tem seis abas, em tema claro: **Resposta** (o resumo), **Estados e cida
 2. **PC x Databricks:** os mesmos arquivos passam pelas mesmas regras nos dois lugares, e os resultados são comparados ([conferir.py](src/ingestao/conferir.py), [conferir_b.py](src/ingestao/conferir_b.py)).
 3. **Painel:** os números que as páginas mostram, inclusive os escritos nos textos, são comparados com o calculado no PC ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)). Ficam fora as idades medianas e o salário mínimo.
 4. **Testes automatizados** das regras, do filtro e do painel, com linhas inventadas (`pytest`).
+5. **Sensibilidade:** com faculdade, a prefeitura ganha em 23 estados com limite de empate de 3% ou 5%, e em 21 com 10%. O ajuste por cidade e idade encontra privados para comparar com 100% dos servidores novos com salário informado, nas três esferas, no ensino médio e com faculdade.
 
 Decisões que mudaram o resultado: só conta como militar quem tem ocupação **e** categoria militar ([conferência](docs/analises/conferencia-fase-a.md)); servidores cedidos saem da comparação, pela suspeita de contagem dupla; CLT de estatais e órgãos públicos não é "privado"; vínculos abandonados saem pela regra oficial da RAIS.
 
@@ -531,6 +536,7 @@ Em 25/12/2026, num clone novo: o bloco 1, como está escrito (instalação e tes
 - Há vínculos sem remuneração informada, que ficam fora das medianas; onde faltam em mais de 20%, não há resultado ([análise do Rio](docs/analises/salario-faltando.md)).
 - O salário por hora depende das horas contratadas, que no caso de professores e médicos variam muito.
 - Um ano só (2025).
+- Não mede o caminho até passar (tempo de estudo, custo e chance de aprovação), nem a progressão na carreira ou o patrimônio de cada pessoa. O estudo olha quem já entrou.
 
 ## O que eu aprendi
 

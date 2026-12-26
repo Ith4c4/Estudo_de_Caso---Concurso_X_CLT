@@ -27,6 +27,9 @@ OFICIAL = {
 }
 NIVEIS = ["Total", "Médio completo", "Superior completo"]
 MEDIDAS = {"renda": 0, "horas": 0, "hora": 2}  # casas decimais
+COMPARACOES = [("Servidor estatutário", "Conta própria com CNPJ", "Médio completo"),
+               ("Servidor estatutário", "Conta própria com CNPJ", "Superior completo"),
+               ("Sem carteira privado", "CLT privado", "Superior completo")]
 
 
 def medianas(valores: np.ndarray, pesos: np.ndarray) -> np.ndarray:
@@ -38,6 +41,13 @@ def medianas(valores: np.ndarray, pesos: np.ndarray) -> np.ndarray:
 
 def erro_padrao(estimativa: float, replicas: np.ndarray) -> float:
     return float(np.sqrt(((replicas - estimativa) ** 2).sum() / (len(replicas) - 1)))
+
+
+def diferenca(a: dict, b: dict) -> dict:
+    """Mediana de a menos a de b. A margem usa a diferença em cada réplica, então conta o que as duas têm em comum."""
+    valor = a["mediana"] - b["mediana"]
+    margem = 1.96 * erro_padrao(valor, a["replicas"] - b["replicas"])
+    return {"valor": valor, "margem": margem, "cabe": bool(abs(valor) <= margem)}
 
 
 def confianca(cv: float, n: int) -> str:
@@ -92,9 +102,10 @@ def calcular(d: dict[str, np.ndarray]) -> list[dict]:
                 k = filtro & ~np.isnan(valores)
                 v = valores[k]
                 mediana = medianas(v, d["V1028"][k][:, None])[0]
-                erro = erro_padrao(mediana, medianas(v, d["replicas"][k]))
+                replicas = medianas(v, d["replicas"][k])
+                erro = erro_padrao(mediana, replicas)
                 cv = 100 * erro / mediana
-                celula[medida] = {"mediana": mediana, "margem": 1.96 * erro, "cv": cv,
+                celula[medida] = {"mediana": mediana, "replicas": replicas, "margem": 1.96 * erro, "cv": cv,
                                   "confianca": confianca(cv, int(k.sum())),
                                   "inteiro": medianas(v, inteiro[k][:, None])[0]}
             celulas.append(celula)
@@ -116,6 +127,13 @@ def relatorio(d: dict[str, np.ndarray]) -> str:
 
     resultados = [[c["grupo"], c["nivel"], br(c["n"]), br(c["pessoas"] / 1000, 1), br(c["pessoas_inteiro"]),
                    br(c["sem_renda"], 2) + "%", *(medida(c, m) for m in MEDIDAS)] for c in celulas]
+    por_celula = {(c["grupo"], c["nivel"]): c for c in celulas}
+    diferencas = []
+    for a, b, nivel in COMPARACOES:
+        for m, nome in (("renda", "por mês"), ("hora", "por hora")):
+            x = diferenca(por_celula[a, nivel][m], por_celula[b, nivel][m])
+            diferencas.append([f"{a} menos {b}", nivel, nome, br(x["valor"], MEDIDAS[m]), br(x["margem"], MEDIDAS[m]),
+                               "sim" if x["cabe"] else "não"])
     todas = [(c, m) for c in celulas for m in MEDIDAS]
     reprovadas = [f"{c['grupo']}, {c['nivel']}, {m}" for c, m in todas if c[m]["confianca"] != "confiável"]
     mudam = [f"{c['grupo']}, {c['nivel']}, {m}: {c[m]['mediana']} e {c[m]['inteiro']}"
@@ -130,6 +148,8 @@ def relatorio(d: dict[str, np.ndarray]) -> str:
         n=br(dentro.sum()), pessoas=br(peso[dentro].sum() / 1000, 1),
         resultados=tabela_md(["Grupo", "Escolaridade", "Entrevistados", "Mil pessoas", "Soma do peso inteiro",
                               "Sem renda", "Renda por mês (R$)", "Horas por semana", "Renda por hora (R$)"], resultados, 2),
+        diferencas=tabela_md(["Diferença", "Escolaridade", "Renda", "Valor (R$)", "Margem (R$)", "Cabe na margem"],
+                             diferencas, 3),
         situacao=situacao, peso_inteiro=peso_inteiro, zeros=zeros, maior_cv=br(maior_cv, 1))
 
 
@@ -181,6 +201,12 @@ Medianas ponderadas, com margem de erro de 95%. O asterisco marca margem zero.
 {resultados}
 
 "Total" junta todas as escolaridades do grupo, inclusive as que na tabela do Databricks aparecem como Outros. "Soma do peso inteiro" é o que a coluna `peso` da tabela soma. {peso_inteiro}
+
+## Diferença entre os grupos
+
+{diferencas}
+
+A diferença é recalculada com cada um dos 200 pesos de replicação, e a margem, de 95%, sai dela, não da soma das margens de cada grupo. Quando a diferença cabe na margem, os dados não mostram quem ganha mais; isso não prova que os dois ganham igual.
 
 ## Como ler
 

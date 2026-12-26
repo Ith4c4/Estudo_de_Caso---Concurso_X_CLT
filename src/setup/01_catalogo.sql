@@ -2,7 +2,7 @@
 -- Pode rodar mais de uma vez: o que já existe é mantido.
 
 CREATE CATALOG IF NOT EXISTS rais_concurso
-COMMENT 'Passar em concurso é ficar bem de vida? Estudo com a RAIS';
+COMMENT 'Servidor público ganha mais que CLT? Estudo com a RAIS';
 
 CREATE SCHEMA IF NOT EXISTS rais_concurso.bronze
 COMMENT 'Dado como chegou da coleta, já filtrado por UF e colunas';

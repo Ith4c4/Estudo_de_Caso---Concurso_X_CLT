@@ -83,6 +83,19 @@ Medianas ponderadas, com margem de erro de 95%. O asterisco marca margem zero.
 
 "Total" junta todas as escolaridades do grupo, inclusive as que na tabela do Databricks aparecem como Outros. "Soma do peso inteiro" é o que a coluna `peso` da tabela soma. As 45 medianas são as mesmas com o peso original e com o inteiro.
 
+## Diferença entre os grupos
+
+| Diferença | Escolaridade | Renda | Valor (R$) | Margem (R$) | Cabe na margem |
+| --- | --- | --- | ---: | ---: | ---: |
+| Servidor estatutário menos Conta própria com CNPJ | Médio completo | por mês | -300 | 190 | não |
+| Servidor estatutário menos Conta própria com CNPJ | Médio completo | por hora | -1,15 | 1,53 | sim |
+| Servidor estatutário menos Conta própria com CNPJ | Superior completo | por mês | 230 | 364 | sim |
+| Servidor estatutário menos Conta própria com CNPJ | Superior completo | por hora | 5,77 | 1,03 | não |
+| Sem carteira privado menos CLT privado | Superior completo | por mês | 0 | 234 | sim |
+| Sem carteira privado menos CLT privado | Superior completo | por hora | 3,15 | 1,64 | não |
+
+A diferença é recalculada com cada um dos 200 pesos de replicação, e a margem, de 95%, sai dela, não da soma das margens de cada grupo. Quando a diferença cabe na margem, os dados não mostram quem ganha mais; isso não prova que os dois ganham igual.
+
 ## Como ler
 
 - **0% sem renda não quer dizer que todos responderam.** O IBGE imputa o rendimento de quem não respondeu, e o arquivo não marca quais valores são imputados. A não resposta não pode ser medida aqui.

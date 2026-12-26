@@ -103,6 +103,16 @@ def test_margem_usa_a_distancia_ate_a_estimativa():
     assert margens.erro_padrao(10, np.array([9, 11, 12])) == pytest.approx(3 ** 0.5)  # (1 + 1 + 4) / 2
 
 
+def test_margem_da_diferenca_sai_replica_a_replica():
+    a = {"mediana": 10, "replicas": np.array([9, 11, 12])}
+    # as réplicas da diferença são 2, 4 e 3: erro 1. Somar os erros de cada lado daria mais
+    fora = margens.diferenca(a, {"mediana": 7, "replicas": np.array([7, 7, 9])})
+    assert (fora["valor"], fora["margem"], fora["cabe"]) == (3, pytest.approx(1.96), False)
+    dentro = margens.diferenca({"mediana": 7, "replicas": np.array([7, 7, 9])},
+                               {"mediana": 8, "replicas": np.array([7, 9, 10])})
+    assert (dentro["valor"], dentro["margem"], dentro["cabe"]) == (-1, pytest.approx(1.96), True)
+
+
 @pytest.mark.parametrize("cv, n, esperado", [(15, 100, "confiável"), (15.1, 100, "cautela"), (15, 99, "cautela"),
                                              (30, 50, "cautela"), (30.1, 1000, "não confiável"), (1, 49, "não confiável")])
 def test_criterio_de_confianca(cv, n, esperado):
