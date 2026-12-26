@@ -1,4 +1,6 @@
-# Passar em concurso é ficar bem de vida?
+# concurso-ou-clt
+
+## Passar em concurso é ficar bem de vida?
 
 **No salário, sim: no Brasil, o servidor novo ganha mais que o empregado privado nas três esferas.** Mas só 13 de cada 100 estão no federal, que paga muito mais.
 
@@ -117,8 +119,8 @@ bronze.vinculos                cópia fiel, sem mexer           91.710.262 linha
         ▼
 silver.vinculos                classifica (grupo, esfera,      59.970.945 linhas
         │                      escolaridade) e tira quem não entra
-        │                      + modelo estrela (silver.fato_* e dim_*)
         ▼
+gold.fato_* e gold.dim_*       modelo estrela
 gold.b0 a b4, gold.indicadores respostas prontas (Brasil e Rio)
         │
         ▼
@@ -137,6 +139,130 @@ O painel tem nove abas: **Brasil**, **Estados**, **Rio: a exceção**, **Rio: po
 4. **Testes automatizados** das regras, do filtro e do painel, com linhas inventadas (`pytest`).
 
 Decisões que mudaram o resultado: só conta como militar quem tem ocupação **e** categoria militar ([conferência](docs/analises/conferencia-fase-a.md)); servidores cedidos saem da comparação, pela suspeita de contagem dupla; CLT de estatais e órgãos públicos não é "privado"; vínculos abandonados saem pela regra oficial da RAIS.
+
+## Evidências
+
+Tudo o que está aqui foi criado no Unity Catalog, no catálogo `rais_concurso`.
+
+### Árvore do catálogo
+
+```
+rais_concurso
+├── bronze
+│   ├── vinculos
+│   └── rais_concurso_arquivos (volume)
+├── silver
+│   └── vinculos
+└── gold
+    ├── fato_vinculos, fato_desligamentos
+    ├── dim_municipio, dim_ocupacao, dim_escolaridade, dim_grupo
+    └── b0_brasil, b1_estados, b2_profissoes, b3_desligamentos, b4_cidades, indicadores
+```
+
+![Árvore do catálogo no Databricks](docs/imagens/banco-arvore.png)
+
+### Modelo estrela (gold)
+
+```mermaid
+erDiagram
+    dim_municipio |o--o{ fato_vinculos : municipio
+    dim_ocupacao ||--o{ fato_vinculos : cbo
+    dim_escolaridade ||--o{ fato_vinculos : escolaridade
+    dim_grupo ||--o{ fato_vinculos : "grupo, esfera"
+    dim_municipio |o--o{ fato_desligamentos : municipio
+    dim_escolaridade ||--o{ fato_desligamentos : escolaridade
+    dim_grupo ||--o{ fato_desligamentos : "grupo, esfera"
+
+    fato_vinculos {
+        string municipio FK
+        string cbo FK
+        string escolaridade FK
+        string grupo FK
+        string esfera FK
+        double salario
+        double horas
+        boolean ate_36
+    }
+    fato_desligamentos {
+        string municipio FK
+        string escolaridade FK
+        string grupo FK
+        string esfera FK
+        string motivo_grupo
+        long vinculos
+    }
+    dim_municipio {
+        string municipio PK
+        string nome
+        string uf
+        long populacao
+        string faixa
+    }
+    dim_ocupacao {
+        string cbo PK
+        string profissao
+    }
+    dim_escolaridade {
+        string escolaridade PK
+    }
+    dim_grupo {
+        string grupo PK
+        string esfera PK
+    }
+```
+
+As ligações são lógicas: o banco não declara chave primária nem estrangeira. `fato_vinculos` tem um vínculo analisado por linha; `fato_desligamentos` conta quem começou o ano empregado, por combinação. Só o município fica sem par, quando não é identificado (3.065 vínculos em `fato_vinculos`).
+
+### Catálogo de dados
+
+As 189 colunas das 14 tabelas têm comentário dentro do Unity Catalog, com domínio e unidade ([03_comentarios.sql](src/setup/03_comentarios.sql)). Fontes: o dicionário oficial da RAIS 2025, a [Tabela 01 do eSocial](https://www.gov.br/esocial/pt-br/documentacao-tecnica/leiautes-esocial-versao-s-1-3-nt-06-2026-rev-09-04-2026/tabelas.html) e as regras do código. Três códigos aparecem nos dados sem significado confirmado, e o comentário diz isso: `horas` = 99, `tipo_admissao` = 5 e `tipo_vinculo` = 999.
+
+O `horas` = 99 é o que pesa: está em 3% dos vínculos privados e, se for preenchimento e não jornada, baixa o salário por hora deles. Sem essas linhas, a diferença por hora nas 15 profissões (conta direta) muda até 9 pontos, sem trocar de sinal.
+
+Uma tabela transcrita, `gold.fato_vinculos`:
+
+| Coluna | Tipo | Descrição e domínio |
+|---|---|---|
+| `ano` | int | Ano da RAIS (2025) |
+| `uf` | string | Código IBGE da unidade da federação, 2 dígitos. 99 é não identificado |
+| `municipio` | string | Código do município, liga em dim_municipio. 999999 é não identificado |
+| `faixa` | string | Faixa de população do município: até 20 mil, 20 a 100 mil, 100 a 500 mil, acima de 500 mil, ou não informado |
+| `grupo` | string | Grupo do vínculo: militar, militar_nao_confirmado, servidor_cedido, servidor (estatutário efetivo), comissionado, temporario_publico, celetista_publico, celetista_privado, outros |
+| `esfera` | string | Esfera: federal, estadual, municipal, nao_se_aplica (CLT privado), nao_classificado |
+| `escolaridade` | string | Nível: Analfabeto, Até o 5º ano incompleto, 5º ano completo, 6º ao 9º ano incompleto, Fundamental completo, Médio incompleto, Médio completo, Superior incompleto, Superior completo, Mestrado, Doutorado, ignorada |
+| `cbo` | string | Ocupação CBO 2002, liga em dim_ocupacao |
+| `profissao` | string | Profissão estudada (Professor da educação básica, Professor universitário, Enfermeiro, Técnico de enfermagem, Médico, Dentista, Psicólogo, Assistente social, Advogado, Contador, Engenheiro civil, Analista de TI, Técnico de TI, Assistente administrativo, Motorista). Nulo fora delas |
+| `ate_36` | boolean | Verdadeiro se tem até 36 meses no emprego em 31/12. Falso inclui tempo não informado |
+| `salario` | double | Remuneração média mensal do ano, em reais nominais. Nulo quando não informada |
+| `salario_hora` | double | Reais por hora contratada. Nulo sem salário ou sem horas |
+| `horas` | double | Horas contratadas por semana, de 0 a 99. O valor 99 é muito frequente no CLT privado e o dicionário não diz o que significa: não confirmado |
+| `faixa_idade` | string | até 29, 30 a 39, 40 a 49, 50 ou mais, ou não informada |
+
+![Catálogo de uma tabela no Catalog Explorer](docs/imagens/banco-catalogo.png)
+
+### Auditoria do catálogo
+
+A consulta [04_auditoria.sql](src/setup/04_auditoria.sql) procura no `information_schema` colunas sem comentário em bronze, silver e gold. Voltou **zero linhas**, e o mesmo filtro cobre 14 tabelas e 189 colunas.
+
+![Auditoria voltando zero linhas](docs/imagens/banco-auditoria.png)
+
+### Pipeline e linhas descartadas
+
+Da bronze para a silver saem 31.739.317 linhas, por duas regras de qualidade do pipeline:
+
+| Regra | Linhas descartadas |
+|---|---|
+| `ativo_em_31_12`: não estava ativo em 31/12 | 31.018.492 |
+| `nao_abandonado`: ativo, mas abandonado | 720.825 |
+| **Total** (91.710.262 − 59.970.945) | **31.739.317** |
+
+![Grafo do pipeline com as linhas descartadas](docs/imagens/banco-pipeline.png)
+
+### Linhagem
+
+`bronze.vinculos` alimenta `silver.vinculos` e, direto, `fato_desligamentos` (que precisa de quem saiu durante o ano). Da silver saem `fato_vinculos` (junto com `dim_municipio`) e `indicadores`. De `fato_vinculos` saem as outras três dimensões e `b0`, `b1`, `b2` e `b4`; de `fato_desligamentos` sai `b3`.
+
+![Linhagem no Unity Catalog](docs/imagens/banco-linhagem.png)
 
 ## Como rodar
 
@@ -232,8 +358,18 @@ Precisa de uma conta (a Free Edition basta) e do [Databricks CLI](https://docs.d
     databricks bundle validate --strict -t free; Parar-SeFalhou
     databricks bundle deploy -t free; Parar-SeFalhou
     databricks bundle run rais_concurso_pipeline -t free; Parar-SeFalhou
+
+    # comentário das colunas e auditoria (as tabelas só existem depois do pipeline)
+    $sql = (Get-Content src\setup\03_comentarios.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
+    foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
+        databricks experimental aitools tools query $comando.Trim() --profile free; Parar-SeFalhou
+    }
+    $sql = (Get-Content src\setup\04_auditoria.sql -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
+    databricks experimental aitools tools query $sql.Trim().TrimEnd(';') --profile free; Parar-SeFalhou   # tem que voltar []
 }
 ```
+
+Os comentários ficam no banco; pela documentação da Databricks, o pipeline os preserva nas próximas execuções (não testado aqui).
 
 O painel fica como rascunho no workspace; publique pelo botão **Publish**, sem credenciais embutidas (quem abre precisa de permissão nos dados).
 

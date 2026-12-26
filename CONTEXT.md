@@ -28,7 +28,7 @@
 
 ## Organização no Databricks
 - Um catálogo por projeto, com os schemas `bronze`, `silver` e `gold`. O deste é `rais_concurso`.
-- Pipelines, dashboards e outros recursos começam com o nome do projeto (`rais_concurso`).
+- Pipelines, dashboards e outros recursos começam com o nome do projeto (`rais_concurso`). Exceção: o nome de exibição do painel é `concurso-ou-clt`, o nome público do projeto.
 - Nada deste projeto vai no catálogo `workspace`.
 
 ## Fonte dos códigos

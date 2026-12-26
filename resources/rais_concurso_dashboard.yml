@@ -1,7 +1,7 @@
 resources:
   dashboards:
     rais_concurso_dashboard:
-      display_name: rais_concurso_dashboard
+      display_name: concurso-ou-clt
       file_path: ../src/dashboard/rais_concurso.lvdash.json
       warehouse_id: 1d6e959359ea5ca3  # Serverless Starter Warehouse
       # as consultas usam só o nome da tabela
