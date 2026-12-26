@@ -1,8 +1,10 @@
 """O CLI devolve nulo como texto vazio; o resto continua sendo diferença."""
+import subprocess
 from pathlib import Path
 
 import pytest
 
+import conferir
 from conferir import arquivos_brasil, igual
 from conferir_b import comparar_tabela
 
@@ -58,3 +60,10 @@ def test_tabela_aponta_coluna_diferente_e_linha_que_falta():
 
 def test_chave_repetida_e_divergencia():
     assert comparar_tabela("t", ["uf"], ["uf"], [("RJ",), ("RJ",)], [["RJ"]])
+
+
+def test_consulta_que_falha_mostra_o_erro_do_databricks(monkeypatch):
+    monkeypatch.setattr(conferir.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(
+        a, 1, stdout="", stderr="TABLE_OR_VIEW_NOT_FOUND: gold.x"))
+    with pytest.raises(SystemExit, match="TABLE_OR_VIEW_NOT_FOUND"):
+        conferir.no_databricks("SELECT 1")

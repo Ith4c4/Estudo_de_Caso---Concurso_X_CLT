@@ -42,8 +42,11 @@ GROUP BY e.name"""
 
 
 def no_databricks(sql: str) -> list[list]:
-    saida = subprocess.run([CLI, "experimental", "aitools", "tools", "query", sql, "--profile", "free"],
-                           capture_output=True, encoding="utf-8", check=True).stdout
+    rodada = subprocess.run([CLI, "experimental", "aitools", "tools", "query", sql, "--profile", "free"],
+                            capture_output=True, encoding="utf-8")
+    if rodada.returncode:
+        sys.exit(f"Consulta recusada pelo Databricks:\n{rodada.stderr or rodada.stdout}\n{sql}")
+    saida = rodada.stdout
     return [list(linha.values()) for linha in json.loads(saida[saida.index("["):])]
 
 
