@@ -6,6 +6,7 @@ import json
 import math
 import sys
 from collections import Counter
+from statistics import median
 
 import duckdb
 
@@ -47,44 +48,38 @@ def paginas_do_brasil(sql: dict, confere) -> None:
         return [dict(zip([d[0] for d in cursor.description], l)) for l in cursor.fetchall()]
 
     b0 = {(l["escolaridade"], l["esfera"].capitalize()): l for l in tabela("SELECT * FROM b0_brasil")}
-    colunas = ["escolaridade", "quem", "salario", "valor_texto", "dif_texto", "novos_texto", "federal_100",
-               "parecidas", "sem_df"]
-    linhas = linhas_do_painel(sql["brasil"], colunas)
-    confere("Brasil: barras", "8", str(len(linhas)))
-    for l in linhas:
-        e, quem = l["escolaridade"], l["quem"]
-        privado = b0[e, "Federal"]["salario_privado"]
-        g = None if quem == "Privado" else b0[e, quem]
-        salario = privado if g is None else g["salario_servidor"]
-        confere(f"Brasil {e} {quem} salário", salario, l["salario"])
-        confere(f"Brasil {e} {quem} valor escrito", f"R$ {br(round(salario))}", l["valor_texto"])
-        confere(f"Brasil {e} {quem} diferença", "referência" if g is None else pct(g["diferenca"]), l["dif_texto"])
-        if g is not None:
-            confere(f"Brasil {e} {quem} servidores novos", f"{br(g['vinculos_servidor'])} servidores novos", l["novos_texto"])
-            confere(f"Brasil {e} {quem} ganha nas duas contas", "ganha", g["resultado"])
-        total = sum(b0[e, q]["vinculos_servidor"] for q in ["Municipal", "Estadual", "Federal"])
-        confere(f"Brasil {e} federal em cada 100", round(b0[e, "Federal"]["vinculos_servidor"] * 100 / total),
-                l["federal_100"])
-        m, est, f = (pct(b0[e, q]["diferenca_idade"]) for q in ["Municipal", "Estadual", "Federal"])
-        confere(f"Brasil {e} comparação parecida",
-                f"Comparando cidades e idades parecidas: municipal {m}, estadual {est}, federal {f}.", l["parecidas"])
-        confere(f"Brasil {e} sem DF", f"Sem o Distrito Federal, o federal cai de {pct(b0[e, 'Federal']['diferenca'])} "
-                f"para {pct(b0[e, 'Federal']['diferenca_sem_df'])}.", l["sem_df"])
+    avisos = linhas_do_painel(sql["resposta_notas"], ["sem_df", "medio", "medio_sem_df"])[0]
+    fed = {e: b0[e, "Federal"] for e in ["Superior completo", "Médio completo"]}
+    m, est, f = (pct(b0["Médio completo", q]["diferenca_idade"]) for q in ["Municipal", "Estadual", "Federal"])
+    confere("Resposta: superior sem DF", f"Sem o Distrito Federal, o federal com faculdade cai de "
+            f"{pct(fed['Superior completo']['diferenca'])} para {pct(fed['Superior completo']['diferenca_sem_df'])}.",
+            avisos["sem_df"])
+    confere("Resposta: médio, gente parecida", f"No ensino médio, comparando cidades e idades parecidas: municipal {m}, "
+            f"estadual {est}, federal {f}.", avisos["medio"])
+    confere("Resposta: médio sem DF", f"Sem o Distrito Federal, o federal com ensino médio passa de "
+            f"{pct(fed['Médio completo']['diferenca'])} para {pct(fed['Médio completo']['diferenca_sem_df'])}.",
+            avisos["medio_sem_df"])
 
     b1 = tabela("SELECT * FROM b1_estados WHERE tempo_casa = 'ate_36_meses'")
     superior = {l["uf"]: l for l in b1 if l["escolaridade"] == "Superior completo"}
     situacao = {"ganha": "Ganha", "perde": "Perde", "depende": "Depende", "salario_faltando": "Falta salário",
                 "empata": "Empata"}
-    mapa = {l["sigla"]: l for l in linhas_do_painel(sql["estados"], ["sigla", "linha", "coluna", "situacao", "texto"])}
+    mapa = {l["sigla"]: l for l in linhas_do_painel(sql["estados"], ["sigla", "linha", "coluna", "valor", "situacao", "texto"])}
     confere("Estados: quadradinhos", len(superior), len(mapa))
     for uf, l in sorted(superior.items()):
         q = mapa.get(UFS[uf], {})
         esperado = "–" if l["resultado"] == "salario_faltando" else pct(l["diferenca"])
         confere(f"Estados: {UFS[uf]}", f"{situacao[l['resultado']]} {esperado}", f"{q.get('situacao')} {q.get('texto')}")
     quantos = Counter(q["situacao"] for q in mapa.values())
+    confere("Estados: o mapa não tem perde nem empata", "0 0", f"{quantos['Perde']} {quantos['Empata']}")
+    confere("Estados: só o Rio dá negativo na conta direta", "RJ",
+            " ".join(sorted(UFS[uf] for uf, l in superior.items() if l["diferenca"] is not None and l["diferenca"] < 0)))
+    norte = [l["diferenca"] for uf, l in superior.items() if uf[0] in "12" and l["resultado"] != "salario_faltando"]
+    resto = [l["diferenca"] for uf, l in superior.items() if uf[0] not in "12" and l["resultado"] != "salario_faltando"]
+    confere("Estados: vantagem maior no Norte e Nordeste", "sim", "sim" if median(norte) > median(resto) else "não")
 
     colunas = ["ganha", "perde", "depende", "falta", "total", "depende_nomes", "falta_nomes", "linha_medio",
-               "nota_am", "nota_sp"]
+               "nota_am", "nota_sp", "cidade_medio", "prefeitura_nota"]
     r = linhas_do_painel(sql["estados_resumo"], colunas)[0]
     contagem = Counter(l["resultado"] for l in superior.values())
     for coluna, resultado in [("ganha", "ganha"), ("perde", "perde"), ("depende", "depende"),
@@ -107,6 +102,14 @@ def paginas_do_brasil(sql: dict, confere) -> None:
             " ".join([r["nota_sp"].split("Paulo, ")[1].split(" ")[0], r["nota_sp"].split("cai de ")[1].split(" ")[0],
                       r["nota_sp"].split(" para ")[1].split(" ")[0], sp["resultado_com_clt"]]))
 
+    b4 = {(l["escolaridade"], l["faixa"]): l for l in tabela("SELECT * FROM b4_cidades WHERE tempo_casa = 'ate_36_meses'")}
+    f1, f2, f3, f4 = (f"{f} {pct(b4['Médio completo', f]['diferenca'])}"
+                      for f in ["até 20 mil", "20 a 100 mil", "100 a 500 mil", "acima de 500 mil"])
+    confere("Cidades: nota do ensino médio", "No ensino médio, a prefeitura também paga mais em cidade de todo "
+            f"tamanho: {f1}, {f2}, {f3} e {f4}.", r["cidade_medio"])
+    confere("Cidades: nota dos efetivos", f"Na cidade de até 20 mil, "
+            f"{round(b4['Superior completo', 'até 20 mil']['parte_efetivos'])} de cada 100 empregos formais são de "
+            "servidor efetivo.", r["prefeitura_nota"])
 
     paginas_das_perguntas(sql, confere, tabela)
     aba_resposta(sql, confere, b0)
@@ -145,9 +148,9 @@ def aba_resposta(sql: dict, confere, b0: dict) -> None:
 
 
 def paginas_das_perguntas(sql: dict, confere, tabela) -> None:
-    """Profissões, Por hora, Demissões e Cidades: números e as frases que afirmam um resultado."""
+    """Profissões, Demissões e cidades: números e as frases que afirmam um resultado."""
     b2 = tabela("SELECT * FROM b2_profissoes WHERE esfera = 'todas'")
-    linhas = linhas_do_painel(sql["profissoes"], ["medida", "nome", "valor", "texto", "marca", "ordem"])
+    linhas = linhas_do_painel(sql["profissoes"], ["medida_nome", "medida", "nome", "s", "p", "texto", "marca"])
     confere("Profissões: barras", len(b2), len(linhas))
     painel = {(l["medida"], l["nome"]): l for l in linhas}
     graus = {"Superior completo": "graduação", "Mestrado": "mestrado", "Doutorado": "doutorado"}
@@ -156,15 +159,31 @@ def paginas_das_perguntas(sql: dict, confere, tabela) -> None:
         if nome == "Professor universitário":
             nome += f" ({graus[l['escolaridade']]})"
         q = painel.get((l["medida"], nome), {})
-        confere(f"{l['medida']} {nome}", f"{pct(l['diferenca'])} {l['resultado']}", f"{q.get('texto')} {q.get('marca')}")
+        onde = f"{l['medida']} {nome}"
+        confere(onde, f"{pct(l['diferenca'])} {l['resultado']}", f"{q.get('texto')} {q.get('marca')}")
+        confere(onde + " servidor", l["salario_servidor"], q.get("s"))
+        confere(onde + " privado", l["salario_privado"], q.get("p"))
+        confere(onde + " filtro", "Por hora" if l["medida"] == "hora" else "Por mês", q.get("medida_nome"))
 
     def nomes(medida, resultado):
         return " | ".join(sorted({l["profissao"] for l in b2 if l["medida"] == medida and l["resultado"] == resultado}))
 
     profissoes = {l["profissao"] for l in b2}
     nao_ganham = {l["profissao"] for l in b2 if l["medida"] == "mensal" and l["resultado"] != "ganha"}
-    r = linhas_do_painel(sql["profissoes_resumo"], ["ganham", "total", "horas_privado", "horas_servidor"])[0]
+    r = linhas_do_painel(sql["profissoes_resumo"], ["ganham", "total", "medico_dif", "medico_valores",
+                                                    "horas_privado", "horas_servidor", "doutor_mes", "doutor_hora"])[0]
     medico = next(l for l in b2 if l["profissao"] == "Médico" and l["medida"] == "mensal")
+    hora = next(l for l in b2 if l["profissao"] == "Médico" and l["medida"] == "hora")
+    reais = lambda v: f"{v:,.2f}".translate(str.maketrans(",.", ".,"))
+    confere("Profissões: médico por hora", pct(hora["diferenca"]), r["medico_dif"])
+    confere("Profissões: médico, valores", f"R$ {reais(hora['salario_servidor'])} contra "
+            f"R$ {reais(hora['salario_privado'])} no privado", r["medico_valores"])
+    doutor = {l["medida"]: l for l in b2 if l["profissao"] == "Professor universitário" and l["escolaridade"] == "Doutorado"}
+    confere("Profissões: professor com doutorado", f"{pct(doutor['mensal']['diferenca'])} {pct(doutor['hora']['diferenca'])}",
+            f"{r['doutor_mes']} {r['doutor_hora']}")
+    confere("Por hora: doutorado ganha, graduação e mestrado não", "Mestrado Superior completo", " ".join(sorted(
+        l["escolaridade"] for l in b2
+        if l["profissao"] == "Professor universitário" and l["medida"] == "hora" and l["resultado"] != "ganha")))
     confere("Profissões: total", len(profissoes), r["total"])
     confere("Profissões: quantas ganham por mês", len(profissoes - nao_ganham), r["ganham"])
     confere("Profissões: horas do médico", f"{round(medico['horas_privado'])} {round(medico['horas_servidor'])}",
@@ -188,30 +207,24 @@ def paginas_das_perguntas(sql: dict, confere, tabela) -> None:
             f"{int(float(linhas[0]['menos_de']))} {int(float(linhas[0]['privado']))}")
 
     b4 = tabela("SELECT * FROM b4_cidades WHERE tempo_casa = 'ate_36_meses'")
-    linhas = linhas_do_painel(sql["cidades"], ["escolaridade", "nome", "valor", "texto", "marca", "ordem"])
-    confere("Cidades: barras", len(b4) * 2, len(linhas))
-    painel = {(l["escolaridade"], l["nome"]): l["texto"] for l in linhas}
+    linhas = linhas_do_painel(sql["cidades"], ["escolaridade", "faixa", "ordem", "privado", "municipal", "dif_texto",
+                                               "parte", "parte_texto"])
+    confere("Cidades: linhas", len(b4), len(linhas))
+    painel = {(l["escolaridade"], l["faixa"]): l for l in linhas}
     for l in b4:
         e, faixa = l["escolaridade"], l["faixa"]
-        confere(f"Cidades: {e} {faixa} privado", f"R$ {br(round(l['salario_privado']))}",
-                painel.get((e, f"{faixa} · privado")))
-        confere(f"Cidades: {e} {faixa} municipal", f"R$ {br(round(l['salario_servidor']))} ({pct(l['diferenca'])})",
-                painel.get((e, f"{faixa} · municipal")))
+        q = painel[e, faixa]
+        soma = sum(l[f"parte_{n}"] for n in ["efetivos", "comissionados", "temporarios", "clt"])
+        confere(f"Cidades: {e} {faixa} privado", l["salario_privado"], q["privado"])
+        confere(f"Cidades: {e} {faixa} municipal", l["salario_servidor"], q["municipal"])
+        confere(f"Cidades: {e} {faixa} diferença", pct(l["diferenca"]), q["dif_texto"])
+        confere(f"Cidades: {e} {faixa} parte da prefeitura", f"{round(soma)}%", q["parte_texto"])
+        if faixa == "até 20 mil":
+            confere(f"Prefeitura: mais de um terço ({e})", "sim", "sim" if soma > 100 / 3 else "não")
     confere("Cidades: prefeitura paga mais em todas", "sim", "sim" if all(l["diferenca"] > 5 for l in b4) else "não")
-    menor = {l["escolaridade"]: l["diferenca"] for l in b4 if l["faixa"] == "até 20 mil"}
-    confere("Cidades: vantagem não é maior na pequena", "sim",
-            "sim" if all(menor[l["escolaridade"]] <= l["diferenca"] for l in b4) else "não")
-
-    partes = {l["faixa"]: l for l in b4}
-    linhas = linhas_do_painel(sql["prefeitura"], ["nome", "valor", "texto", "marca", "ordem", "efetivos"])
-    confere("Prefeitura: barras", len(partes), len(linhas))
-    for l in linhas:
-        p = partes[l["nome"]]
-        soma = sum(p[f"parte_{n}"] for n in ["efetivos", "comissionados", "temporarios", "clt"])
-        confere(f"Prefeitura: {l['nome']}", f"{round(soma)}% {round(p['parte_efetivos'])}",
-                f"{l['texto']} {int(float(l['efetivos']))}")
-        if l["nome"] == "até 20 mil":
-            confere("Prefeitura: mais de um terço", "sim", "sim" if soma > 100 / 3 else "não")
+    superiores = {l["faixa"]: l["diferenca"] for l in b4 if l["escolaridade"] == "Superior completo"}
+    confere("Cidades: com faculdade, vantagem não é maior na pequena", "sim",
+            "sim" if superiores["até 20 mil"] <= min(superiores.values()) else "não")
 
 
 def main() -> None:
@@ -264,11 +277,19 @@ def main() -> None:
         sem_aviso(nome, l["rotulo"])
 
     # destaque da página do Rio
-    partes = {l["escolaridade"]: l["parte"] for l in linhas_do_painel(sql["destaque"], ["escolaridade", "parte"])}
-    for escolaridade in ["Superior completo"]:
-        filtros = {"escolaridade": escolaridade, "tempo": "ate_36_meses"}
-        parte = pc("servidor", esfera="municipal", **filtros)["vinculos"] / pc("servidor", **filtros)["vinculos"]
-        confere(f"destaque {escolaridade}", f"{round(parte * 100)}%", partes.get(escolaridade, "falta"))
+    destaque = {l["escolaridade"]: l for l in linhas_do_painel(sql["destaque"], ["escolaridade", "parte_municipal",
+                                                                               "parecida"])}
+    b1 = duckdb.connect(str(calcular_b.BANCO), read_only=True)
+    rio = b1.execute("SELECT diferenca_idade, diferenca FROM b1_estados WHERE uf = '33' AND tempo_casa = "
+                     "'ate_36_meses' AND escolaridade = 'Superior completo'").fetchone()
+    b1.close()
+    filtros = {"escolaridade": "Superior completo", "tempo": "ate_36_meses"}
+    parte = pc("servidor", esfera="municipal", **filtros)["vinculos"] / pc("servidor", **filtros)["vinculos"]
+    l = destaque.get("Superior completo", {})
+    confere("Rio: parte no município", f"{round(parte * 100)}%", l.get("parte_municipal", "falta"))
+    confere("Rio: gente parecida", pct(rio[0]), l.get("parecida", "falta"))
+    confere("Rio: título, município quase igual ao privado", "sim",
+            "sim" if abs(diferenca("Municipal", "Superior completo")) < .05 else "não")
 
     # página 3
     passos = {"Todo mundo": ("todas", "todos"), "Mesma escolaridade": (None, "todos"),
@@ -280,6 +301,10 @@ def main() -> None:
         nome = f"{l['nivel']} {l['passo']}"
         confere(nome + " diferença", s["salario"] / r["salario"] - 1, l["diferenca"])
         sem_aviso(nome, l["rotulo"])
+    curva = [s - 1 for s in (
+        pc("servidor", escolaridade=e, tempo=tm)["salario"] / pc("celetista_privado", escolaridade=e, tempo=tm)["salario"]
+        for e, tm in [("todas", "todos"), ("Superior completo", "todos"), ("Superior completo", "ate_36_meses")])]
+    confere("Rio: a vantagem encolhe a cada passo", "sim", "sim" if curva[0] > curva[1] > curva[2] else "não")
     for l in linhas_do_painel(sql["tempo"], ["quem", "tipo", "rotulo", "anos", "vinculos"]):
         confere(f"tempo {l['quem']} anos", round(servidor_ou_privado(l["quem"])["tempo_meses"] / 12, 1), l["anos"])
 

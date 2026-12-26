@@ -15,7 +15,7 @@ Quem tem faculdade e até 3 anos de casa, em 2025:
 
 No ensino médio, a vantagem é de +31% no município, +190% no estado e +238% na União, contra R$ 2.096 no privado (16.769.165 vínculos privados; 242.414, 38.338 e 9.252 de servidores). Sem o Distrito Federal, o federal com faculdade cai de +351% para +293%.
 
-![Página Brasil do painel](docs/imagens/painel-brasil.png)
+![Aba Resposta do painel](docs/imagens/painel-resposta.png)
 
 Estudo com os microdados públicos da RAIS 2025 (Ministério do Trabalho e Emprego), feito em Databricks como projeto de aprendizado.
 
@@ -35,7 +35,7 @@ Vínculos com faculdade: 404.850 de servidores e 4.805.715 privados. No ensino m
 
 Comparando também a idade, o Amazonas com faculdade cai para +2%, na faixa do empate. Em São Paulo, 28% dos servidores municipais são CLT da prefeitura: contando esses, a diferença cai de +13% para +7% e o estado continua ganhando.
 
-![Página Estados do painel](docs/imagens/painel-estados.png)
+![Aba Estados e cidades do painel](docs/imagens/painel-estados.png)
 
 ### 2. Em quais profissões?
 
@@ -45,7 +45,7 @@ Comparando também a idade, o Amazonas com faculdade cai para +2%, na faixa do e
 
 Vínculos nas 15 profissões: 436.203 de servidores e 2.746.181 privados.
 
-![Página Por hora do painel](docs/imagens/painel-por-hora.png)
+![Aba Profissões do painel](docs/imagens/painel-profissoes.png)
 
 ### 3. O servidor novo é mandado embora?
 
@@ -129,7 +129,7 @@ Dashboard AI/BI                só lê a gold
 
 O pipeline é um Lakeflow Spark Declarative Pipeline, publicado por Databricks Asset Bundle. As regras de classificação estão em [regras.py](src/pipeline/regras.py) e as das quatro perguntas em [perguntas.py](src/pipeline/perguntas.py), usadas iguais no PC (DuckDB) e no Databricks (Spark). O Brasil inteiro rodou uma vez na Free Edition, em 16 minutos.
 
-O painel tem dez abas: **Resposta** (o resumo, já no visual novo, tema claro; as outras ainda serão refeitas), **Brasil**, **Estados**, **Rio: a exceção**, **Rio: por que muda**, **Profissões**, **Por hora**, **Demissões**, **Cidades** e **Como ler**.
+O painel tem seis abas, em tema claro: **Resposta** (o resumo), **Estados e cidades**, **Profissões** (com um filtro para ver por hora ou por mês), **Demissões**, **Rio** e **Como ler**.
 
 ## Como conferi
 
