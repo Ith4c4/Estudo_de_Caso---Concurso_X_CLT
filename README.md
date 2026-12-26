@@ -1,6 +1,62 @@
-# concurso-ou-clt
+# Estudo de caso: concurso ou CLT?
 
-## Passar em concurso é ficar bem de vida?
+**Passar em concurso é ficar bem de vida? Uma resposta com os dados de quase 60 milhões de empregos formais do Brasil, em 2025.**
+
+Projeto de engenharia de dados em Databricks, do dado bruto do governo ao painel. Autor: Raphael ([Ith4c4](https://github.com/Ith4c4)).
+
+## Sumário
+
+- [Contexto](#contexto)
+- [As perguntas](#as-perguntas)
+- [A resposta](#a-resposta)
+- [Quatro perguntas sobre o Brasil](#quatro-perguntas-sobre-o-brasil)
+  - [1. Em quantos estados o servidor municipal novo ganha mais que o privado?](#1-em-quantos-estados-o-servidor-municipal-novo-ganha-mais-que-o-privado)
+  - [2. Em quais profissões?](#2-em-quais-profissões)
+  - [3. O servidor novo é mandado embora?](#3-o-servidor-novo-é-mandado-embora)
+  - [4. A prefeitura vale mais a pena na cidade pequena?](#4-a-prefeitura-vale-mais-a-pena-na-cidade-pequena)
+- [E com mais tempo de casa?](#e-com-mais-tempo-de-casa)
+- [A exceção: o Rio de Janeiro](#a-exceção-o-rio-de-janeiro)
+- [Arquitetura](#arquitetura)
+- [Como conferi](#como-conferi)
+- [Evidências](#evidências)
+- [Como rodar](#como-rodar)
+- [Limites](#limites)
+- [O que eu aprendi](#o-que-eu-aprendi)
+- [Próximas fases](#próximas-fases)
+
+## Contexto
+
+### O problema
+
+No Brasil existe uma cultura de que concursado ganha mais e que passar em concurso é ficar bem de vida. Muita gente organiza anos de estudo em volta dessa ideia, mas quase sempre a conversa se apoia em casos conhecidos: o salário alto de um cargo federal, o vizinho que passou, o edital que saiu na notícia.
+
+Só que "concurso" não é uma coisa só. Tem prefeitura, estado e União, com salários bem diferentes. E o emprego com carteira assinada também muda conforme a profissão, a cidade e o tempo de casa.
+
+Este estudo troca a impressão por dados: compara quanto ganha quem entrou há pouco tempo no serviço público e quem entrou há pouco tempo numa empresa privada. Serve para quem está em dúvida entre os dois caminhos.
+
+### Os dados
+
+A fonte é a [RAIS 2025](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/estatisticas-trabalho/rais/rais-2025/SumrioExecutivo_RAIS20251.pdf), a declaração anual e obrigatória em que os empregadores informam seus vínculos de trabalho ao governo. O Ministério do Trabalho e Emprego publica esses dados sem identificar as pessoas. Foram analisados 59.970.945 vínculos ativos em 31/12/2025.
+
+### O que é comparado
+
+- **Concurso:** o servidor estatutário efetivo, separado em municipal, estadual e federal. A RAIS não diz quem fez concurso, então essa é a aproximação usada.
+- **CLT:** o empregado com carteira assinada em empresa privada.
+- **Mesmo ponto de partida:** a comparação principal é entre pessoas com a mesma escolaridade e até 3 anos de casa.
+
+## As perguntas
+
+| Pergunta | Resposta curta |
+|---|---|
+| [**Passar em concurso é ficar bem de vida?**](#a-resposta) | No salário, sim. Mas só 13 de cada 100 servidores novos com faculdade estão no federal, que paga muito mais. |
+| [Em quantos estados o servidor municipal ganha mais?](#1-em-quantos-estados-o-servidor-municipal-novo-ganha-mais-que-o-privado) | Em 23 dos 26, com faculdade. |
+| [Em quais profissões?](#2-em-quais-profissões) | No salário do mês, em 14 de 15. Por hora, em 11, e o médico perde. |
+| [O servidor novo é mandado embora?](#3-o-servidor-novo-é-mandado-embora) | Muito menos: 2,5 em cada 100, contra 23 no privado. |
+| [A prefeitura vale mais a pena na cidade pequena?](#4-a-prefeitura-vale-mais-a-pena-na-cidade-pequena) | Não. Ela paga mais em cidades de todos os tamanhos, mas a vantagem não é maior nas pequenas. |
+| [E com mais tempo de casa?](#e-com-mais-tempo-de-casa) | Com faculdade e de 3 a 5 anos de casa, o CLT já ganha mais que o servidor municipal novo. |
+| [Existe exceção?](#a-exceção-o-rio-de-janeiro) | O Rio de Janeiro: lá o município paga quase o mesmo que o privado. |
+
+## A resposta
 
 **No salário, sim: no Brasil, o servidor novo ganha mais que o empregado privado nas três esferas.** Mas só 13 de cada 100 estão no federal, que paga muito mais.
 
@@ -16,8 +72,6 @@ Quem tem faculdade e até 3 anos de casa, em 2025:
 No ensino médio, a vantagem é de +31% no município, +190% no estado e +238% na União, contra R$ 2.096 no privado (16.769.165 vínculos privados; 242.414, 38.338 e 9.252 de servidores). Sem o Distrito Federal, o federal com faculdade cai de +351% para +293%.
 
 ![Aba Resposta do painel](docs/imagens/painel-resposta.png)
-
-Estudo com os microdados públicos da RAIS 2025 (Ministério do Trabalho e Emprego), feito em Databricks como projeto de aprendizado.
 
 **Como ler os números:**
 - **Salário** é a mediana da remuneração média mensal do ano: metade ganha menos, metade ganha mais.
