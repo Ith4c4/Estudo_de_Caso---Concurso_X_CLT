@@ -122,7 +122,7 @@ Decisões que mudaram o resultado: só conta como militar quem tem ocupação **
 
 ## Como rodar
 
-Comandos em PowerShell. Precisa de Git, [Python 3.14](https://www.python.org/downloads/), [7-Zip](https://www.7-zip.org/) e cerca de 8 GB livres. Os dados não vêm no repositório.
+Comandos em PowerShell. Precisa de Git, [Python 3.14](https://www.python.org/downloads/), [7-Zip](https://www.7-zip.org/) e cerca de 10 GB livres. Os dados não vêm no repositório.
 
 Copie cada bloco inteiro, do `& {` ao `}`: se um comando falhar, a mensagem aparece e os seguintes do bloco não rodam. Só passe ao bloco seguinte se o anterior terminar sem erro.
 

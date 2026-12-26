@@ -120,6 +120,7 @@ def test_por_que_muda():
     for nome in ["compara", "tempo"]:
         titulo = VEGA[nome]["title"]
         assert (titulo["anchor"], titulo["color"], titulo["fontSize"]) == ("middle", "#EF9F27", 30)
+        assert titulo["frame"] == "bounds"
     assert VEGA["compara"]["layer"][1]["encoding"]["text"]["format"] == "+.0%"  # +160%, +56%, +22%
     assert filtro("compara") == "`nivel` = 'Superior completo'"
     assert "E até 3 anos de casa" in VEGA["compara"]["encoding"]["y"]["axis"]["labelExpr"]
