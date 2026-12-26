@@ -458,6 +458,39 @@ O painel fica como rascunho no workspace; publique pelo botão **Publish**, sem 
 
 Para regravar os relatórios em `docs\analises`: `resultados_b.py` (fase B), `resultados.py` (Rio) e `tempo_de_casa.py` (tempo de casa). Se `git diff` não mostrar mudança, você chegou ao mesmo resultado. Para testar o pipeline com pouco dado, `src\ingestao\amostra.py` gera uma amostra; envie-a para a pasta `amostra` do volume e aponte `rais.origem` para ela em [rais_concurso_pipeline.yml](resources/rais_concurso_pipeline.yml).
 
+### 6. Bônus: PNAD Contínua
+
+Independe dos blocos 2, 3 e 5. Do bloco 4, precisa só do login e do catálogo. São 212 MB de download e 1,8 GB em disco.
+
+```powershell
+& {
+    $ErrorActionPreference = "Stop"
+    function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
+    function Enviar-Sql($arquivo) {
+        $sql = (Get-Content $arquivo -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
+        foreach ($comando in ($sql -split ';' | Where-Object { $_.Trim() })) {
+            databricks experimental aitools tools query $comando.Trim() --profile free; Parar-SeFalhou
+        }
+    }
+
+    $env:PYTHONIOENCODING = "utf-8"
+    $ibge = "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Trimestral/Microdados"
+    foreach ($zip in "2025/PNADC_042025.zip", "Documentacao/Dicionario_e_input_20221031.zip") {
+        $destino = "dados\brutos\pnadc\" + ($zip -split "/")[1]
+        curl.exe --fail --create-dirs -o $destino "$ibge/$zip"; Parar-SeFalhou
+        & "C:\Program Files\7-Zip\7z.exe" x -y -odados\brutos\pnadc $destino; Parar-SeFalhou
+    }
+    .\.venv\Scripts\python.exe src\bonus\margens.py; Parar-SeFalhou   # confere com o IBGE e grava docs\analises\bonus-pnad.md
+    .\.venv\Scripts\python.exe src\bonus\pnad.py; Parar-SeFalhou   # o Parquet dos cinco grupos
+
+    Enviar-Sql src\setup\05_bonus_schema.sql
+    databricks fs cp dados\parquet\bonus\trabalhadores.parquet dbfs:/Volumes/rais_concurso/bonus_pnad/arquivos/trabalhadores.parquet --overwrite --profile free; Parar-SeFalhou
+    Enviar-Sql src\setup\06_bonus_tabela.sql
+}
+```
+
+Este bloco rodou inteiro, como está escrito, em 26/12/2026, com o ambiente, o login e o catálogo que já existiam.
+
 ### O que foi testado do zero
 
 Em 25/12/2026, num clone novo: o bloco 1, como está escrito (instalação e testes: 272 passaram e 1 foi pulado, o que lê o dicionário ainda não baixado), e `databricks bundle validate --strict -t free`, com um login que já existia na máquina. O `pip` usou pacotes já guardados em cache.
