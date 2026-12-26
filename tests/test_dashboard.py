@@ -112,13 +112,26 @@ def test_por_que_muda():
     pagina = PAGINAS["Rio: por que muda"]
     assert VEGA["compara"]["title"]["text"] == "A vantagem encolhe quando se compara gente parecida"
     assert VEGA["tempo"]["title"]["text"] == "Anos no mesmo emprego"
-    assert VEGA["compara"]["title"]["subtitle"] == (
-        "Quanto o servidor ganha a mais que o privado. Superior completo a partir da segunda barra")
-    assert VEGA["tempo"]["title"]["subtitle"] == "Metade está há mais tempo que isso, metade há menos"
+    assert " ".join(VEGA["compara"]["title"]["subtitle"]) == (
+        "Rio de Janeiro, 2025. Quanto o servidor ganha a mais que o privado. "
+        "Superior completo a partir da segunda barra")
+    assert " ".join(VEGA["tempo"]["title"]["subtitle"]) == (
+        "Rio de Janeiro, 2025. Metade está há mais tempo que isso, metade há menos")
+    for nome in ["compara", "tempo"]:
+        titulo = VEGA[nome]["title"]
+        assert (titulo["anchor"], titulo["color"], titulo["fontSize"]) == ("middle", "#EF9F27", 30)
+    assert VEGA["compara"]["layer"][1]["encoding"]["text"]["format"] == "+.0%"  # +160%, +56%, +22%
     assert filtro("compara") == "`nivel` = 'Superior completo'"
     assert "E até 3 anos de casa" in VEGA["compara"]["encoding"]["y"]["axis"]["labelExpr"]
     a, b = pagina["compara"]["position"], pagina["tempo"]["position"]
     assert b["y"] > a["y"] + a["height"]  # espaço entre os blocos
+
+
+def test_profissoes_avisa_no_topo_sobre_as_horas():
+    topo = json.dumps(VEGA["profissoes-topo"], ensure_ascii=False)
+    for trecho in ["Salário do mês. No privado, muito professor universitário",
+                   "tem contrato de poucas horas: veja a aba Por hora."]:
+        assert trecho in topo, trecho
 
 
 def test_como_ler_em_duas_colunas_com_fonte_no_fim():

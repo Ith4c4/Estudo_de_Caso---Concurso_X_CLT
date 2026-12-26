@@ -1128,7 +1128,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"A vantagem encolhe quando se compara gente parecida\", \"fontSize\": 28, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 24, \"subtitle\": \"Quanto o servidor ganha a mais que o privado. Superior completo a partir da segunda barra\", \"subtitleFontSize\": 18, \"subtitleColor\": \"#E8ECF0\", \"subtitlePadding\": 8}, \"encoding\": {\"y\": {\"field\": \"passo\", \"type\": \"nominal\", \"sort\": [\"Todo mundo\", \"Mesma escolaridade\", \"Até 36 meses\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 320, \"labelPadding\": 12, \"labelExpr\": \"datum.label == 'Até 36 meses' ? 'E até 3 anos de casa' : datum.label\"}, \"scale\": {\"paddingInner\": 0.35}}, \"x\": {\"field\": \"diferenca\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1.9]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"value\": \"#AFA9EC\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dx\": 10, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"diferenca\", \"type\": \"quantitative\", \"format\": \".0%\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"A vantagem encolhe quando se compara gente parecida\", \"fontSize\": 30, \"color\": \"#EF9F27\", \"anchor\": \"middle\", \"offset\": 24, \"subtitle\": [\"Rio de Janeiro, 2025. Quanto o servidor ganha a mais que o privado.\", \"Superior completo a partir da segunda barra\"], \"subtitleFontSize\": 18, \"subtitleColor\": \"#E8ECF0\", \"subtitlePadding\": 8}, \"encoding\": {\"y\": {\"field\": \"passo\", \"type\": \"nominal\", \"sort\": [\"Todo mundo\", \"Mesma escolaridade\", \"Até 36 meses\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 320, \"labelPadding\": 12, \"labelExpr\": \"datum.label == 'Até 36 meses' ? 'E até 3 anos de casa' : datum.label\"}, \"scale\": {\"paddingInner\": 0.35}}, \"x\": {\"field\": \"diferenca\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1.9]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"value\": \"#AFA9EC\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dx\": 10, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"diferenca\", \"type\": \"quantitative\", \"format\": \"+.0%\"}}}]}"
               },
               "encodings": {
                 "fields": [
@@ -1182,7 +1182,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"Anos no mesmo emprego\", \"fontSize\": 28, \"color\": \"#E8ECF0\", \"anchor\": \"start\", \"offset\": 24, \"subtitle\": \"Metade está há mais tempo que isso, metade há menos\", \"subtitleFontSize\": 18, \"subtitleColor\": \"#E8ECF0\", \"subtitlePadding\": 8}, \"encoding\": {\"y\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 320, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.35}}, \"x\": {\"field\": \"anos\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 22]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dx\": 10, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"anos_texto\", \"type\": \"nominal\"}}}], \"transform\": [{\"calculate\": \"replace(format(datum.anos, '.1f'), '.', ',')\", \"as\": \"anos_texto\"}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"title\": {\"text\": \"Anos no mesmo emprego\", \"fontSize\": 30, \"color\": \"#EF9F27\", \"anchor\": \"middle\", \"offset\": 24, \"subtitle\": [\"Rio de Janeiro, 2025. Metade está há mais tempo que isso, metade há menos\"], \"subtitleFontSize\": 18, \"subtitleColor\": \"#E8ECF0\", \"subtitlePadding\": 8}, \"encoding\": {\"y\": {\"field\": \"quem\", \"type\": \"nominal\", \"sort\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"axis\": {\"title\": null, \"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#E8ECF0\", \"labelLimit\": 320, \"labelPadding\": 12}, \"scale\": {\"paddingInner\": 0.35}}, \"x\": {\"field\": \"anos\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 22]}, \"axis\": null}}, \"layer\": [{\"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 4}, \"encoding\": {\"color\": {\"field\": \"quem\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Privado\", \"Municipal\", \"Estadual\", \"Federal\"], \"range\": [\"#878787\", \"#EF9F27\", \"#378ADD\", \"#1D9E75\"]}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 24, \"fontWeight\": \"bold\", \"dx\": 10, \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"field\": \"anos_texto\", \"type\": \"nominal\"}}}], \"transform\": [{\"calculate\": \"replace(format(datum.anos, '.1f'), '.', ',')\", \"as\": \"anos_texto\"}]}"
               },
               "encodings": {
                 "fields": [
@@ -1239,7 +1239,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"Por mês, o servidor ganha mais que o privado\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.22\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"field\": \"linhas\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.54\"}}}, \"transform\": [{\"calculate\": \"'em ' + datum.ganham + ' de ' + datum.total + ' profissões'\", \"as\": \"linhas\"}]}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Brasil, 2025. Até 3 anos de casa, somando municipal, estadual e federal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.86\"}}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}}, \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"value\": \"Por mês, o servidor ganha mais que o privado\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.13\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 30, \"fontWeight\": \"bold\", \"color\": \"#EF9F27\"}, \"encoding\": {\"text\": {\"field\": \"linhas\", \"type\": \"nominal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.33\"}}}, \"transform\": [{\"calculate\": \"'em ' + datum.ganham + ' de ' + datum.total + ' profissões'\", \"as\": \"linhas\"}]}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Brasil, 2025. Até 3 anos de casa, somando municipal, estadual e federal\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.54\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"Salário do mês. No privado, muito professor universitário\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.72\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"center\", \"baseline\": \"middle\", \"fontSize\": 18, \"fontWeight\": \"normal\", \"color\": \"#E8ECF0\"}, \"encoding\": {\"text\": {\"value\": \"tem contrato de poucas horas: veja a aba Por hora.\"}, \"x\": {\"value\": {\"expr\": \"width / 2\"}}, \"y\": {\"value\": {\"expr\": \"height * 0.87\"}}}}]}"
               },
               "encodings": {
                 "fields": [
@@ -1261,7 +1261,7 @@
             "x": 0,
             "y": 0,
             "width": 12,
-            "height": 3
+            "height": 5
           }
         },
         {
@@ -1337,7 +1337,7 @@
           },
           "position": {
             "x": 0,
-            "y": 3,
+            "y": 5,
             "width": 12,
             "height": 19
           }
@@ -1382,7 +1382,7 @@
           },
           "position": {
             "x": 0,
-            "y": 22,
+            "y": 24,
             "width": 12,
             "height": 4
           }
@@ -2236,7 +2236,7 @@
             "x": 0,
             "y": 0,
             "width": 6,
-            "height": 26
+            "height": 23
           }
         },
         {
@@ -2266,7 +2266,7 @@
             "x": 6,
             "y": 0,
             "width": 6,
-            "height": 20
+            "height": 17
           }
         },
         {
@@ -2336,7 +2336,7 @@
           },
           "position": {
             "x": 6,
-            "y": 20,
+            "y": 17,
             "width": 6,
             "height": 6
           }
@@ -2353,7 +2353,7 @@
           },
           "position": {
             "x": 0,
-            "y": 26,
+            "y": 23,
             "width": 12,
             "height": 2
           }
