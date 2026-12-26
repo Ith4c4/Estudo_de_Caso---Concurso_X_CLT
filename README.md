@@ -189,13 +189,13 @@ erDiagram
         string grupo FK
         string esfera FK
         string motivo_grupo
-        long vinculos
+        bigint vinculos
     }
     dim_municipio {
         string municipio PK
         string nome
         string uf
-        long populacao
+        bigint populacao
         string faixa
     }
     dim_ocupacao {
@@ -211,7 +211,7 @@ erDiagram
     }
 ```
 
-As ligações são lógicas: o banco não declara chave primária nem estrangeira. `fato_vinculos` tem um vínculo analisado por linha; `fato_desligamentos` conta quem começou o ano empregado, por combinação. Só o município fica sem par, quando não é identificado (3.065 vínculos em `fato_vinculos`).
+O diagrama mostra só os campos principais. As ligações são lógicas: o banco não declara chave primária nem estrangeira. `fato_vinculos` tem um vínculo analisado por linha; `fato_desligamentos` conta quem começou o ano empregado, por combinação. Só o município fica sem par, quando não é identificado (3.065 vínculos em `fato_vinculos`).
 
 ### Catálogo de dados
 
@@ -219,7 +219,9 @@ As 189 colunas das 14 tabelas têm comentário dentro do Unity Catalog, com dom�
 
 O `horas` = 99 é o que pesa: está em 3% dos vínculos privados e, se for preenchimento e não jornada, baixa o salário por hora deles. Sem essas linhas, a diferença por hora nas 15 profissões (conta direta) muda até 9 pontos, sem trocar de sinal.
 
-Uma tabela transcrita, `gold.fato_vinculos`:
+Uma tabela transcrita, `gold.fato_vinculos`.
+
+**Grão:** um vínculo ativo em 31/12 e não abandonado.
 
 | Coluna | Tipo | Descrição e domínio |
 |---|---|---|
@@ -242,7 +244,19 @@ Uma tabela transcrita, `gold.fato_vinculos`:
 
 ### Auditoria do catálogo
 
-A consulta [04_auditoria.sql](src/setup/04_auditoria.sql) procura no `information_schema` colunas sem comentário em bronze, silver e gold. Voltou **zero linhas**, e o mesmo filtro cobre 14 tabelas e 189 colunas.
+A consulta [04_auditoria.sql](src/setup/04_auditoria.sql) procura no `information_schema` colunas sem comentário em bronze, silver e gold:
+
+```sql
+SELECT c.table_schema, c.table_name, c.column_name
+FROM rais_concurso.information_schema.columns AS c
+JOIN rais_concurso.information_schema.tables AS t USING (table_schema, table_name)
+WHERE c.table_schema IN ('bronze', 'silver', 'gold')
+  AND t.table_type = 'MATERIALIZED_VIEW'
+  AND (c.comment IS NULL OR trim(c.comment) = '')
+ORDER BY c.table_schema, c.table_name, c.ordinal_position;
+```
+
+Voltou **zero linhas**, e o mesmo filtro cobre 14 tabelas e 189 colunas. O filtro `MATERIALIZED_VIEW` deixa de fora as tabelas internas que o pipeline cria (`__materialization_*`, `event_log_*`).
 
 ![Auditoria voltando zero linhas](docs/imagens/banco-auditoria.png)
 
