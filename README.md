@@ -177,7 +177,7 @@ A RAIS só enxerga o emprego formal. Para ver o resto, usei outra fonte: a PNAD 
 
 - **Com faculdade, entre servidor e conta própria com CNPJ, a diferença no mês cabe na margem de erro.** Por hora, o servidor ganha 20% a mais.
 - **Com ensino médio, quem tem CNPJ passa o servidor no mês.** Por hora, a diferença cabe na margem de erro.
-- **Com faculdade, a carteira não muda o salário do mês:** R$ 4.000 com ou sem ela.
+- **Com faculdade, a carteira não muda o salário do mês:** R$ 4.000 com ou sem ela. Por hora, quem não tem carteira ganha 14% a mais.
 
 Mas o salário não conta tudo. O CLT ainda tem 13º, férias, FGTS e vale-transporte, e muitas vezes alimentação e plano de saúde. Quem trabalha sem carteira tem que pensar nisso tudo por conta própria, inclusive no INSS.
 
