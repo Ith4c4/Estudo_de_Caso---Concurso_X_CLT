@@ -223,4 +223,6 @@ Uma execução, sem repetição automática: 16 minutos. `conferir_uf.py databri
 
 ## Fase B concluída (2026-12-25)
 
-Tarefas 1 a 21 feitas; as nove abas do painel foram aprovadas na tela. O teste em clone novo da tarefa 21 foi reduzido por decisão do usuário: instalação, testes e `databricks bundle validate`, sem baixar a RAIS de novo e sem rodar o pipeline. Sem tag `v2.0`; o repositório continua privado.
+Tarefas 1 a 21 feitas; as nove abas do painel foram aprovadas na tela. O teste em clone novo da tarefa 21 foi reduzido por decisão do usuário: instalação, testes e `databricks bundle validate`, sem baixar a RAIS de novo e sem rodar o pipeline. Ao fim da tarefa 21, sem tag e com o repositório privado.
+
+Última etapa: análise por tempo de casa só no PC ([tempo-de-casa.md](../../analises/tempo-de-casa.md), sem Databricks e sem painel), seção no README, texto de "O que eu aprendi" escrito pelo usuário e tag `v2.0`. O repositório continua privado.

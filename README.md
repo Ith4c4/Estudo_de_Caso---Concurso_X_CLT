@@ -74,6 +74,24 @@ O que muda na cidade pequena é o peso da prefeitura: nas de até 20 mil habitan
 
 Tabelas completas: [resultados da fase B](docs/analises/fase-b-resultados.md).
 
+## E com mais tempo de casa?
+
+**Com 3 a 5 anos de casa, o CLT privado (R$ 4.802) já ganha mais que o servidor municipal novo, de até 3 anos (R$ 4.422).** Na mesma faixa de 3 a 5 anos, o municipal ainda ganha mais (R$ 5.019). Isso não vale para estadual e federal: os novos ganham R$ 7.639 e R$ 16.815, bem acima do CLT com 3 a 5 anos. Só o CLT com mais de 20 anos (R$ 8.718) passa o estadual novo.
+
+Brasil, superior completo: salário e, entre parênteses, o número de vínculos.
+
+| Tempo de casa | Privado | Municipal | Estadual | Federal |
+|---|---|---|---|---|
+| até 3 anos | R$ 3.726 (4.949.957) | R$ 4.422 (404.850) | R$ 7.639 (202.131) | R$ 16.815 (89.730) |
+| 3 a 5 anos | R$ 4.802 (1.318.635) | R$ 5.019 (145.320) | R$ 7.571 (50.600) | R$ 14.538* (23.767) |
+| 5 a 10 anos | R$ 5.143 (1.188.984) | R$ 5.392 (318.978) | R$ 6.825 (169.902) | R$ 14.351* (60.794) |
+| 10 a 20 anos | R$ 6.209 (835.572) | R$ 6.127 (801.153) | R$ 8.426 (517.991) | R$ 17.278 (173.221) |
+| mais de 20 anos | R$ 8.718 (245.332) | R$ 7.213 (577.732) | R$ 10.064 (458.574) | R$ 19.495* (132.795) |
+
+\* Mais de 20% dos vínculos da célula estão sem salário informado: não tire conclusão desse valor.
+
+É uma foto de 2025, com pessoas diferentes em cada faixa, não a evolução do salário de alguém. **Essa conta foi feita só no PC**: não está no Databricks nem no painel. Com o Rio e os percentuais sem salário: [tempo de casa](docs/analises/tempo-de-casa.md).
+
 ## A exceção: o Rio de Janeiro
 
 **No Rio, o servidor municipal novo com faculdade ganha quase o mesmo que o privado: R$ 3.588 contra R$ 3.652 (-2%)**, com 26.614 vínculos de servidor e 411.124 privados. É o único estado em que essa conta direta dá negativo.
@@ -234,7 +252,7 @@ O painel fica como rascunho no workspace; publique pelo botão **Publish**, sem 
 }
 ```
 
-Para regravar os relatórios em `docs\analises`: `resultados_b.py` (fase B) e `resultados.py` (Rio). Se `git diff` não mostrar mudança, você chegou ao mesmo resultado. Para testar o pipeline com pouco dado, `src\ingestao\amostra.py` gera uma amostra; envie-a para a pasta `amostra` do volume e aponte `rais.origem` para ela em [rais_concurso_pipeline.yml](resources/rais_concurso_pipeline.yml).
+Para regravar os relatórios em `docs\analises`: `resultados_b.py` (fase B), `resultados.py` (Rio) e `tempo_de_casa.py` (tempo de casa). Se `git diff` não mostrar mudança, você chegou ao mesmo resultado. Para testar o pipeline com pouco dado, `src\ingestao\amostra.py` gera uma amostra; envie-a para a pasta `amostra` do volume e aponte `rais.origem` para ela em [rais_concurso_pipeline.yml](resources/rais_concurso_pipeline.yml).
 
 ### O que foi testado do zero
 
@@ -256,14 +274,18 @@ Em 25/12/2026, num clone novo: o bloco 1, como está escrito (instalação e tes
 
 ## O que eu aprendi
 
-*(espaço reservado para eu escrever)*
+Aqui a gente tem uma cultura de que concursado ganha mais e que vale a pena. O que mais me surpreendeu foram os casos em que ele chega perto do CLT, como no Rio de Janeiro: lá, o servidor municipal novo com faculdade ganha quase o mesmo que o privado. E, com alguns anos de casa, o CLT já chega no nível de quem está entrando na prefeitura.
+
+Sobre o Databricks, entendi que os passos são os mesmos que eu já faço no Excel: tratar os dados, procurar o que está estranho, transformar em informação e apresentar num dashboard, como no Power BI. A diferença é que fica tudo na mesma plataforma, organizado em bronze, silver e gold. A interface ainda não é familiar para mim, e quero continuar usando para me acostumar.
+
+Fiz este projeto com ajuda de IA (Claude): eu escolhi o tema e as perguntas e tomei as decisões, e ela escreveu o código.
 
 ## Próximas fases
 
 | Fase | Entrega |
 |---|---|
 | A (concluída, `v1.0`) | RJ, RAIS 2025, pipeline completo e dashboard |
-| B (concluída) | Brasil, RAIS 2025, com quatro perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
+| B (concluída, `v2.0`) | Brasil, RAIS 2025, com quatro perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
 | C | Comparação agregada com a PNAD Contínua (inclui informais) |
 
 Termos usados no projeto: [glossário](CONTEXT.md).
