@@ -22,7 +22,7 @@ Projeto de engenharia de dados em Databricks, do dado bruto do governo ao painel
 - [Como rodar](#como-rodar)
 - [Limites](#limites)
 - [O que eu aprendi](#o-que-eu-aprendi)
-- [Próximas fases](#próximas-fases)
+- [Etapas do projeto](#etapas-do-projeto)
 
 ## Contexto
 
@@ -484,12 +484,14 @@ Sobre o Databricks, entendi que os passos são os mesmos que eu já faço no Exc
 
 Fiz este projeto com ajuda de IA (Claude): eu escolhi o tema e as perguntas e tomei as decisões, e ela escreveu o código.
 
-## Próximas fases
+## Etapas do projeto
+
+O estudo está concluído. O bônus é uma curiosidade, fora da pergunta principal.
 
 | Fase | Entrega |
 |---|---|
 | A (concluída, `v1.0`) | RJ, RAIS 2025, pipeline completo e dashboard |
 | B (concluída, `v2.0`) | Brasil, RAIS 2025, com quatro perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
-| C | Comparação agregada com a PNAD Contínua (inclui informais) |
+| Bônus (em andamento) | E quem trabalha sem carteira ou por conta própria? Comparação com a PNAD Contínua, do IBGE |
 
 Termos usados no projeto: [glossário](CONTEXT.md).
