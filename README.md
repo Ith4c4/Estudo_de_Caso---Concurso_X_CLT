@@ -6,7 +6,7 @@
 
 Projeto de engenharia de dados em Databricks, do dado bruto do governo ao painel. Autor: Raphael ([Ith4c4](https://github.com/Ith4c4)).
 
-**Em números:** 91,7 milhões de registros brutos, 60 milhões de vínculos analisados e 305 testes automatizados. **Ferramentas:** Python, SQL, PySpark, Databricks, DuckDB, Unity Catalog e pytest.
+**Em números:** 91,7 milhões de registros brutos, 60 milhões de vínculos analisados e 308 testes automatizados. **Ferramentas:** Python, SQL, PySpark, Databricks, DuckDB, Unity Catalog e pytest.
 
 ## Sumário
 
@@ -28,6 +28,7 @@ Projeto de engenharia de dados em Databricks, do dado bruto do governo ao painel
 - [Limites](#limites)
 - [O que eu aprendi](#o-que-eu-aprendi)
 - [Etapas do projeto](#etapas-do-projeto)
+- [Licença](#licença)
 
 ## Contexto
 
@@ -219,6 +220,7 @@ O painel tem seis abas, em tema claro: **Resposta** (o resumo), **Estados e cida
 3. **Painel:** os números que as páginas mostram, inclusive os escritos nos textos, são comparados com o calculado no PC ([conferir_dashboard.py](src/ingestao/conferir_dashboard.py)). Ficam fora as idades medianas e o salário mínimo.
 4. **Testes automatizados** das regras, do filtro e do painel, com linhas inventadas (`pytest`).
 5. **Sensibilidade:** com faculdade, a prefeitura ganha em 23 estados com limite de empate de 3% ou 5%, e em 21 com 10%. O ajuste por cidade e idade encontra privados para comparar com 100% dos servidores novos com salário informado, nas três esferas, no ensino médio e com faculdade.
+6. **Arquivos de origem:** [fontes.csv](docs/fontes.csv) guarda o endereço, a data, o tamanho e o SHA-256 (a impressão digital) dos 11 arquivos baixados, e [conferir_fontes.py](src/ingestao/conferir_fontes.py) diz se cada um bate, mudou ou falta. A data é a do arquivo no PC.
 
 Decisões que mudaram o resultado: só conta como militar quem tem ocupação **e** categoria militar ([conferência](docs/analises/conferencia-fase-a.md)); servidores cedidos saem da comparação, pela suspeita de contagem dupla; CLT de estatais e órgãos públicos não é "privado"; vínculos abandonados saem pela regra oficial da RAIS.
 
@@ -383,6 +385,8 @@ Copie cada bloco inteiro, do `& {` ao `}`: se um comando falhar, a mensagem apar
 
 ### 2. Baixar os dados oficiais (3,8 GB)
 
+O último comando compara os arquivos com os que usei. Se um arquivo não bater, ou o download falhou ou o órgão publicou uma versão nova, e os números podem mudar.
+
 ```powershell
 & {
     $ErrorActionPreference = "Stop"
@@ -397,6 +401,7 @@ Copie cada bloco inteiro, do `& {` ao `}`: se um comando falhar, a mensagem apar
     }
     $ibge = "https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/estimativa_dou_2025.ods"
     curl.exe --fail --create-dirs -o dados\brutos\ibge\estimativa_dou_2025.ods $ibge; Parar-SeFalhou
+    .\.venv\Scripts\python.exe src\ingestao\conferir_fontes.py dados\brutos\2025 dados\dicionario dados\brutos\ibge; Parar-SeFalhou
 }
 ```
 
@@ -488,7 +493,7 @@ Para regravar os relatórios em `docs\analises`: `resultados_b.py` (fase B), `re
 
 ### 6. Bônus: PNAD Contínua
 
-Independe dos blocos 2, 3 e 5. Do bloco 4, precisa só do login e do catálogo. São 212 MB de download e 1,8 GB em disco.
+Independe dos blocos 2, 3 e 5. Do bloco 4, precisa só do login e do catálogo. São 212 MB de download e 1,8 GB em disco. Os arquivos baixados também são comparados com os que usei, antes do cálculo. Se um arquivo não bater, ou o download falhou ou o órgão publicou uma versão nova, e os números podem mudar.
 
 ```powershell
 & {
@@ -508,6 +513,7 @@ Independe dos blocos 2, 3 e 5. Do bloco 4, precisa só do login e do catálogo. 
         curl.exe --fail --create-dirs -o $destino "$ibge/$zip"; Parar-SeFalhou
         & "C:\Program Files\7-Zip\7z.exe" x -y -odados\brutos\pnadc $destino; Parar-SeFalhou
     }
+    .\.venv\Scripts\python.exe src\ingestao\conferir_fontes.py dados\brutos\pnadc; Parar-SeFalhou
     .\.venv\Scripts\python.exe src\bonus\margens.py; Parar-SeFalhou   # confere com o IBGE e grava docs\analises\bonus-pnad.md
     .\.venv\Scripts\python.exe src\bonus\pnad.py; Parar-SeFalhou   # o Parquet dos cinco grupos
 
@@ -517,7 +523,7 @@ Independe dos blocos 2, 3 e 5. Do bloco 4, precisa só do login e do catálogo. 
 }
 ```
 
-Este bloco rodou inteiro, como está escrito, em 26/12/2026, com o ambiente, o login e o catálogo que já existiam.
+Este bloco rodou inteiro em 26/12/2026, com o ambiente, o login e o catálogo que já existiam. O comando do `conferir_fontes.py` entrou depois e foi testado à parte.
 
 ### O que foi testado do zero
 
@@ -554,6 +560,10 @@ O estudo está concluído. O bônus é uma curiosidade, fora da pergunta princip
 |---|---|
 | A (concluída, `v1.0`) | RJ, RAIS 2025, pipeline completo e dashboard |
 | B (concluída, `v2.0`) | Brasil, RAIS 2025, com quatro perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
-| Bônus (concluído) | E quem trabalha sem carteira ou por conta própria? Comparação com a PNAD Contínua, do IBGE |
+| Bônus (concluído, `v2.2`) | E quem trabalha sem carteira ou por conta própria? Comparação com a PNAD Contínua, do IBGE |
 
 Termos usados no projeto: [glossário](CONTEXT.md).
+
+## Licença
+
+Código sob a licença [MIT](LICENSE). Os dados são públicos, do Ministério do Trabalho e Emprego e do IBGE, e não estão no repositório.

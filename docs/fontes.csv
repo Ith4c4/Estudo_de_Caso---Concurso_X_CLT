@@ -1,0 +1,12 @@
+arquivo,origem,data_download,bytes,sha256
+dados/brutos/2025/RAIS_VINC_PUB_NORTE.7z,ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/RAIS_VINC_PUB_NORTE.7z,2026-12-25,211992734,c7deb880bf43db4e0250c1cba20a84a61dcedc6d1888a0687a18b01483ce2e29
+dados/brutos/2025/RAIS_VINC_PUB_NORDESTE.7z,ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/RAIS_VINC_PUB_NORDESTE.7z,2026-12-25,639823548,4366dda32c86e5fdb16f62b09028c7c693852f9b44118cd5536d79613eced089
+dados/brutos/2025/RAIS_VINC_PUB_MG_ES_RJ.7z,ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/RAIS_VINC_PUB_MG_ES_RJ.7z,2026-12-24,766814132,d9c4e359fa16c6a1f929f49c8aec0201a9fbfb801964dc2e27032914924f1f15
+dados/brutos/2025/RAIS_VINC_PUB_SP.7z,ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/RAIS_VINC_PUB_SP.7z,2026-12-25,1107305918,d19f924d71578c782408678888ee59d89b05688e3b31babc1f174d06270d29df
+dados/brutos/2025/RAIS_VINC_PUB_SUL.7z,ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/RAIS_VINC_PUB_SUL.7z,2026-12-25,704888712,c537caaaa8318b04e6f4cbbc7e59b130988668b7ea58ce67a0ab2caebf2f5bd0
+dados/brutos/2025/RAIS_VINC_PUB_CENTRO_OESTE.7z,ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/RAIS_VINC_PUB_CENTRO_OESTE.7z,2026-12-25,354015896,0e4459ee90c0219d9b40b9d6129e494034b8d6cd4dbe86eeb1f49e54f964d724
+dados/brutos/2025/RAIS_VINC_PUB_NI.7z,ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/2025/RAIS_VINC_PUB_NI.7z,2026-12-24,209311,dfd32817429cb732963b538d987c1537b12e119e81f667c3f7ffeb279ec0c201
+dados/dicionario/layout.xlsx,ftp://ftp.mtps.gov.br/pdet/microdados/RAIS/Layouts/v%EDnculos/RAIS_vinculos_layout2023a2025.xlsx,2026-12-25,348256,cb71e4391245026bafb6ea4a2b35677e9a8689d294783918aa428be57242a969
+dados/brutos/ibge/estimativa_dou_2025.ods,https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/estimativa_dou_2025.ods,2026-12-25,214193,16e2efbb0d2a43d18994d4354b58020b7231b0e99fafb08d86f5142c17ca0a6a
+dados/brutos/pnadc/PNADC_042025.zip,https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Trimestral/Microdados/2025/PNADC_042025.zip,2026-12-26,222550359,bc1fa6d44948b0601b6b8f3cf6692e79d743d2b01e1e8b600b34030976b361d9
+dados/brutos/pnadc/Dicionario_e_input_20221031.zip,https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_continua/Trimestral/Microdados/Documentacao/Dicionario_e_input_20221031.zip,2026-12-26,70208,691ce2acd94e805741c71ea699888ad628a5fb5cbf1037fdf9626eba6b99cadc

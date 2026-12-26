@@ -3,6 +3,7 @@ dados/
 *.7z
 *.txt
 *.csv
+!docs/fontes.csv
 *.parquet
 !requirements.txt
 
