@@ -13,3 +13,6 @@ dados/
 __pycache__/
 .databricks/
 .venv/
+
+# configuração local do Claude Code
+.claude/

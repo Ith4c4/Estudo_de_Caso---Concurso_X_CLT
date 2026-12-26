@@ -91,8 +91,9 @@ def paginas_do_brasil(sql: dict, confere) -> None:
     confere("Estados: nome sem salário", "Amapá", r["falta_nomes"])
     medio = Counter(l["resultado"] for l in b1 if l["escolaridade"] == "Médio completo")
     confere("Estados: ensino médio",
-            f"No ensino médio: {medio['ganha']} ganha, {medio['empata']} empata (Alagoas e Tocantins), "
-            f"{medio['depende']} depende (Amapá, poucos salários) e {medio['salario_faltando']} falta salário (Maranhão).",
+            f"No ensino médio, o servidor ganha em {medio['ganha']} estados, empata em {medio['empata']} "
+            f"(Alagoas e Tocantins), depende em {medio['depende']} (Amapá, poucos salários) e falta salário em "
+            f"{medio['salario_faltando']} (Maranhão).",
             r["linha_medio"])
     confere("Estados: nota do Amazonas", f"cai para {pct(superior['13']['diferenca_idade'])},",
             "cai para " + r["nota_am"].split("cai para ")[1].split(" ")[0])

@@ -291,8 +291,8 @@ Copie cada bloco inteiro, do `& {` ao `}`: se um comando falhar, a mensagem apar
     $ErrorActionPreference = "Stop"
     function Parar-SeFalhou { if ($LASTEXITCODE) { throw "Parou: o comando acima falhou (código $LASTEXITCODE)." } }
 
-    git clone https://github.com/Ith4c4/rais-concurso.git; Parar-SeFalhou
-    cd rais-concurso
+    git clone https://github.com/Ith4c4/concurso-ou-clt.git; Parar-SeFalhou
+    cd concurso-ou-clt
     py -3.14 -m venv .venv; Parar-SeFalhou
     .\.venv\Scripts\python.exe -m pip install -r requirements.txt; Parar-SeFalhou
     .\.venv\Scripts\python.exe -m pytest; Parar-SeFalhou

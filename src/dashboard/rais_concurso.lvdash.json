@@ -144,10 +144,10 @@
         "  SELECT count_if(escolaridade = 'Superior completo' AND resultado = 'ganha') AS ganha, count_if(escolaridade = 'Superior completo' AND resultado = 'perde') AS perde, count_if(escolaridade = 'Superior completo' AND resultado = 'depende') AS depende,\n",
         "    count_if(escolaridade = 'Superior completo' AND resultado = 'salario_faltando') AS falta, count_if(escolaridade = 'Superior completo') AS total,\n",
         "    array_join(sort_array(collect_list(IF(escolaridade = 'Superior completo' AND resultado = 'depende', estado, NULL))), ' e ') AS depende_nomes, array_join(sort_array(collect_list(IF(escolaridade = 'Superior completo' AND resultado = 'salario_faltando', estado, NULL))), ' e ') AS falta_nomes,\n",
-        "    concat('No ensino médio: ', count_if(escolaridade = 'Médio completo' AND resultado = 'ganha'), ' ganha, ', count_if(escolaridade = 'Médio completo' AND resultado = 'empata'), ' empata (', array_join(sort_array(collect_list(IF(escolaridade = 'Médio completo' AND resultado = 'empata', estado, NULL))), ' e '),\n",
-        "      '), ', count_if(escolaridade = 'Médio completo' AND resultado = 'depende'), ' depende (', array_join(sort_array(collect_list(IF(escolaridade = 'Médio completo' AND resultado = 'depende', estado, NULL))), ' e '), ', ',\n",
-        "      max(IF(escolaridade = 'Médio completo' AND resultado = 'depende', motivo, NULL)), ') e ',\n",
-        "      count_if(escolaridade = 'Médio completo' AND resultado = 'salario_faltando'), ' falta salário (', array_join(sort_array(collect_list(IF(escolaridade = 'Médio completo' AND resultado = 'salario_faltando', estado, NULL))), ' e '), ').') AS linha_medio,\n",
+        "    concat('No ensino médio, o servidor ganha em ', count_if(escolaridade = 'Médio completo' AND resultado = 'ganha'), ' estados, empata em ', count_if(escolaridade = 'Médio completo' AND resultado = 'empata'), ' (', array_join(sort_array(collect_list(IF(escolaridade = 'Médio completo' AND resultado = 'empata', estado, NULL))), ' e '),\n",
+        "      '), depende em ', count_if(escolaridade = 'Médio completo' AND resultado = 'depende'), ' (', array_join(sort_array(collect_list(IF(escolaridade = 'Médio completo' AND resultado = 'depende', estado, NULL))), ' e '), ', ',\n",
+        "      max(IF(escolaridade = 'Médio completo' AND resultado = 'depende', motivo, NULL)), ') e falta salário em ',\n",
+        "      count_if(escolaridade = 'Médio completo' AND resultado = 'salario_faltando'), ' (', array_join(sort_array(collect_list(IF(escolaridade = 'Médio completo' AND resultado = 'salario_faltando', estado, NULL))), ' e '), ').') AS linha_medio,\n",
         "    concat('O Distrito Federal não tem município. Comparando também a idade, o Amazonas cai para ',\n",
         "      max(IF(estado = 'Amazonas' AND escolaridade = 'Superior completo', concat(IF(round(diferenca_idade) > 0, '+', ''), CAST(CAST(round(diferenca_idade) AS INT) AS STRING), '%'), NULL)),\n",
         "      ', na faixa do empate.') AS nota_am,\n",
@@ -1331,7 +1331,7 @@
               "widgetType": "custom-vega-viz",
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"font\": \"Inter, Arial, sans-serif\", \"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"axis\": {\"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#16202e\", \"grid\": false, \"title\": null, \"labelLimit\": 380}, \"text\": {\"fontSize\": 20, \"color\": \"#16202e\"}, \"title\": {\"anchor\": \"start\", \"frame\": \"bounds\", \"color\": \"#16202e\", \"fontSize\": 26, \"fontWeight\": 600, \"subtitleColor\": \"#5b6675\", \"subtitleFontSize\": 18, \"offset\": 16}}, \"transform\": [{\"window\": [{\"op\": \"row_number\", \"as\": \"n\"}]}, {\"filter\": \"datum.n == 1\"}], \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"datum.linha_medio\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + -120.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"split(replace(datum.nota_sp, '. Contando', '.|Contando'), '|')[0]\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + -90.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"split(replace(datum.nota_sp, '. Contando', '.|Contando'), '|')[1]\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + -60.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"datum.nota_am\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + -30.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"split(replace(datum.cidade_medio, ': ', ':|'), '|')[0]\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + 0.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"split(replace(datum.cidade_medio, ': ', ':|'), '|')[1]\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + 30.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + 60.0\"}}, \"text\": {\"value\": \"Com faculdade, a vantagem não é maior na cidade pequena.\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"datum.prefeitura_nota\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + 90.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + 120.0\"}}, \"text\": {\"value\": \"Prefeitura: efetivos, comissionados, temporários e CLT. Sem o Distrito Federal.\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"background\": \"transparent\", \"config\": {\"font\": \"Inter, Arial, sans-serif\", \"view\": {\"stroke\": null}, \"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"axis\": {\"domain\": false, \"ticks\": false, \"labelFontSize\": 20, \"labelColor\": \"#16202e\", \"grid\": false, \"title\": null, \"labelLimit\": 380}, \"text\": {\"fontSize\": 20, \"color\": \"#16202e\"}, \"title\": {\"anchor\": \"start\", \"frame\": \"bounds\", \"color\": \"#16202e\", \"fontSize\": 26, \"fontWeight\": 600, \"subtitleColor\": \"#5b6675\", \"subtitleFontSize\": 18, \"offset\": 16}}, \"transform\": [{\"window\": [{\"op\": \"row_number\", \"as\": \"n\"}]}, {\"filter\": \"datum.n == 1\"}], \"layer\": [{\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"split(replace(datum.linha_medio, '), depende', '),|depende'), '|')[0]\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + -135.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"split(replace(datum.linha_medio, '), depende', '),|depende'), '|')[1]\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + -105.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"split(replace(datum.nota_sp, '. Contando', '.|Contando'), '|')[0]\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + -75.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"split(replace(datum.nota_sp, '. Contando', '.|Contando'), '|')[1]\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + -45.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"datum.nota_am\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + -15.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"split(replace(datum.cidade_medio, ': ', ':|'), '|')[0]\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + 15.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"split(replace(datum.cidade_medio, ': ', ':|'), '|')[1]\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + 45.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + 75.0\"}}, \"text\": {\"value\": \"Com faculdade, a vantagem não é maior na cidade pequena.\"}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0, \"text\": {\"expr\": \"datum.prefeitura_nota\"}}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + 105.0\"}}}}, {\"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"middle\", \"fontSize\": 20, \"fontWeight\": 400, \"color\": \"#16202e\", \"limit\": 0}, \"encoding\": {\"x\": {\"value\": 8}, \"y\": {\"value\": {\"expr\": \"height / 2 + 135.0\"}}, \"text\": {\"value\": \"Prefeitura: efetivos, comissionados, temporários e CLT. Sem o Distrito Federal.\"}}}]}"
               },
               "encodings": {
                 "fields": [
@@ -1365,7 +1365,7 @@
             "x": 0,
             "y": 21,
             "width": 12,
-            "height": 8
+            "height": 9
           }
         }
       ]
@@ -2549,7 +2549,7 @@
             "x": 0,
             "y": 0,
             "width": 6,
-            "height": 25
+            "height": 15
           }
         },
         {
@@ -2579,7 +2579,7 @@
             "x": 6,
             "y": 0,
             "width": 6,
-            "height": 18
+            "height": 8
           }
         },
         {
@@ -2653,7 +2653,7 @@
           },
           "position": {
             "x": 6,
-            "y": 18,
+            "y": 8,
             "width": 6,
             "height": 7
           }
@@ -2664,13 +2664,13 @@
             "multilineTextboxSpec": {
               "lines": [
                 "Fonte: RAIS 2025, Ministério do Trabalho e Emprego, e população estimada de 2025 (IBGE). Salário mínimo: Decreto nº 12.342/2024. Código: ",
-                "[https://github.com/Ith4c4/rais-concurso](https://github.com/Ith4c4/rais-concurso)"
+                "[https://github.com/Ith4c4/concurso-ou-clt](https://github.com/Ith4c4/concurso-ou-clt)"
               ]
             }
           },
           "position": {
             "x": 0,
-            "y": 25,
+            "y": 15,
             "width": 12,
             "height": 2
           }
