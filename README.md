@@ -16,6 +16,7 @@ Projeto de engenharia de dados em Databricks, do dado bruto do governo ao painel
   - [4. A prefeitura vale mais a pena na cidade pequena?](#4-a-prefeitura-vale-mais-a-pena-na-cidade-pequena)
 - [E com mais tempo de casa?](#e-com-mais-tempo-de-casa)
 - [A exceção: o Rio de Janeiro](#a-exceção-o-rio-de-janeiro)
+- [Bônus: e quem trabalha sem carteira ou por conta própria?](#bônus-e-quem-trabalha-sem-carteira-ou-por-conta-própria)
 - [Arquitetura](#arquitetura)
 - [Como conferi](#como-conferi)
 - [Evidências](#evidências)
@@ -155,6 +156,28 @@ Brasil, superior completo: salário e, entre parênteses, o número de vínculos
 Ela mistura cidades grandes e pequenas e idades diferentes. Comparando cidades e idades parecidas, o município passa a +8%; só com cidades de tamanho parecido, +12%. Por isso o Rio entra como "depende", não como "perde".
 
 Nas outras esferas do Rio, o estadual ganha 72% a mais (7.488 vínculos) e o federal, 261% (6.226). A primeira fase do projeto foi só sobre o Rio: [primeiros números](docs/analises/primeira-resposta.md) e [idade, tempo de emprego, mestres e doutores](docs/analises/idade-tempo-e-pos.md).
+
+## Bônus: e quem trabalha sem carteira ou por conta própria?
+
+A RAIS só enxerga o emprego formal. Para ver o resto, usei outra fonte: a PNAD Contínua, pesquisa do IBGE que entrevista as pessoas em casa (4º trimestre de 2025).
+
+| Grupo | Ensino médio, por mês | Faculdade, por mês | Faculdade, por hora |
+|---|---|---|---|
+| Servidor estatutário | R$ 2.700 | R$ 5.230 | R$ 34,62 |
+| Conta própria com CNPJ | R$ 3.000 | R$ 5.000 | R$ 28,85 |
+| CLT privado | R$ 2.000 | R$ 4.000 | R$ 23,08 |
+| Sem carteira | R$ 1.518 | R$ 4.000 | R$ 26,22 |
+| Conta própria sem CNPJ | R$ 1.600 | R$ 3.000 | R$ 21,63 |
+
+![Renda mediana por mês de cada grupo, com ensino médio e com faculdade](docs/imagens/bonus-renda.png)
+
+- **Com faculdade, servidor e conta própria com CNPJ empatam no mês**, dentro da margem de erro. Por hora, o servidor ganha 20% a mais.
+- **Com ensino médio, quem tem CNPJ passa o servidor no mês.** Por hora, os dois empatam.
+- **Com faculdade, a carteira não muda o salário do mês:** R$ 4.000 com ou sem ela.
+
+Mas o salário não conta tudo. O CLT ainda tem 13º, férias, FGTS e vale-transporte, e muitas vezes alimentação e plano de saúde. Quem trabalha sem carteira tem que pensar nisso tudo por conta própria, inclusive no INSS.
+
+Esses números não se comparam com os da RAIS: aqui a renda é declarada pela pessoa e entra gente com qualquer tempo de casa. Consultas em [src/bonus/consultas](src/bonus/consultas), margens de erro e método em [bonus-pnad.md](docs/analises/bonus-pnad.md).
 
 ## Arquitetura
 
@@ -515,7 +538,7 @@ Aqui a gente tem uma cultura de que concursado ganha mais e que vale a pena. O q
 
 Sobre o Databricks, entendi que os passos são os mesmos que eu já faço no Excel: tratar os dados, procurar o que está estranho, transformar em informação e apresentar num dashboard, como no Power BI. A diferença é que fica tudo na mesma plataforma, organizado em bronze, silver e gold. A interface ainda não é familiar para mim, e quero continuar usando para me acostumar.
 
-Fiz este projeto com ajuda de IA (Claude): eu escolhi o tema e as perguntas e tomei as decisões, e ela escreveu o código.
+Fiz este projeto com ajuda de IA (Claude): eu escolhi o tema e as perguntas e tomei as decisões, e ela escreveu o código. As consultas do bônus eu escrevi no SQL Editor, com ela me ensinando.
 
 ## Etapas do projeto
 
@@ -525,6 +548,6 @@ O estudo está concluído. O bônus é uma curiosidade, fora da pergunta princip
 |---|---|
 | A (concluída, `v1.0`) | RJ, RAIS 2025, pipeline completo e dashboard |
 | B (concluída, `v2.0`) | Brasil, RAIS 2025, com quatro perguntas novas ([desenho](docs/superpowers/specs/2026-12-25-rais-concurso-fase-b-design.md), [plano](docs/superpowers/plans/2026-12-25-rais-concurso-fase-b.md)) |
-| Bônus (em andamento) | E quem trabalha sem carteira ou por conta própria? Comparação com a PNAD Contínua, do IBGE |
+| Bônus (concluído) | E quem trabalha sem carteira ou por conta própria? Comparação com a PNAD Contínua, do IBGE |
 
 Termos usados no projeto: [glossário](CONTEXT.md).
