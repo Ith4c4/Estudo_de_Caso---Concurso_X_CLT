@@ -129,7 +129,7 @@ Dashboard AI/BI                só lê a gold
 
 O pipeline é um Lakeflow Spark Declarative Pipeline, publicado por Databricks Asset Bundle. As regras de classificação estão em [regras.py](src/pipeline/regras.py) e as das quatro perguntas em [perguntas.py](src/pipeline/perguntas.py), usadas iguais no PC (DuckDB) e no Databricks (Spark). O Brasil inteiro rodou uma vez na Free Edition, em 16 minutos.
 
-O painel tem nove abas: **Brasil**, **Estados**, **Rio: a exceção**, **Rio: por que muda**, **Profissões**, **Por hora**, **Demissões**, **Cidades** e **Como ler**.
+O painel tem dez abas: **Resposta** (o resumo, já no visual novo, tema claro; as outras ainda serão refeitas), **Brasil**, **Estados**, **Rio: a exceção**, **Rio: por que muda**, **Profissões**, **Por hora**, **Demissões**, **Cidades** e **Como ler**.
 
 ## Como conferi
 
@@ -217,7 +217,7 @@ O diagrama mostra só os campos principais. As ligações são lógicas: o banco
 
 As 189 colunas das 14 tabelas têm comentário dentro do Unity Catalog, com domínio e unidade ([03_comentarios.sql](src/setup/03_comentarios.sql)). Fontes: o dicionário oficial da RAIS 2025, a [Tabela 01 do eSocial](https://www.gov.br/esocial/pt-br/documentacao-tecnica/leiautes-esocial-versao-s-1-3-nt-06-2026-rev-09-04-2026/tabelas.html) e as regras do código. Três códigos aparecem nos dados sem significado confirmado, e o comentário diz isso: `horas` = 99, `tipo_admissao` = 5 e `tipo_vinculo` = 999.
 
-O `horas` = 99 é o que pesa: está em 3% dos vínculos privados e, se for preenchimento e não jornada, baixa o salário por hora deles. Sem essas linhas, a diferença por hora nas 15 profissões (conta direta) muda até 9 pontos, sem trocar de sinal.
+O `horas` = 99 é o que pesa: está em 3% dos vínculos privados e, se for preenchimento e não jornada, baixa o salário por hora deles. Sem essas linhas, a diferença por hora nas 15 profissões muda até 9 pontos na conta direta e 6 na ajustada, sem trocar de sinal, e a classificação (ganha, empata, perde ou depende) não muda em nenhuma, no conjunto ou por esfera.
 
 Uma tabela transcrita, `gold.fato_vinculos`.
 

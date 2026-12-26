@@ -109,6 +109,39 @@ def paginas_do_brasil(sql: dict, confere) -> None:
 
 
     paginas_das_perguntas(sql, confere, tabela)
+    aba_resposta(sql, confere, b0)
+
+
+def aba_resposta(sql: dict, confere, b0: dict) -> None:
+    """Aba Resposta: os números e as frases que afirmam um resultado, contra a b0 do PC."""
+    colunas = ["escolaridade", "quem", "ordem", "salario", "valor_texto", "diferenca", "dif_texto", "parecida",
+               "parecida_texto", "ponto_ini", "ponto_fim", "federal_100", "vezes_texto"]
+    linhas = {(l["escolaridade"], l["quem"]): l for l in linhas_do_painel(sql["resposta"], colunas)}
+    confere("Resposta: linhas", "8", str(len(linhas)))
+    esferas = ["Municipal", "Estadual", "Federal"]
+    for e in ["Superior completo", "Médio completo"]:
+        privado = b0[e, "Federal"]["salario_privado"]
+        confere(f"Resposta {e} privado", f"R$ {br(round(privado))}", linhas[e, "Privado"]["valor_texto"])
+        total = sum(b0[e, q]["vinculos_servidor"] for q in esferas)
+        for quem in esferas:
+            g, l = b0[e, quem], linhas[e, quem]
+            confere(f"Resposta {e} {quem} salário", f"R$ {br(round(g['salario_servidor']))}", l["valor_texto"])
+            confere(f"Resposta {e} {quem} diferença", pct(g["diferenca"]), l["dif_texto"])
+            confere(f"Resposta {e} {quem} parecida", pct(g["diferenca_idade"]), l["parecida_texto"])
+            pontos = int(float(l["ponto_fim"])) - int(float(l["ponto_ini"]))
+            perto = abs(pontos - g["vinculos_servidor"] * 100 / total) < 1
+            confere(f"Resposta {e} {quem} pontos em 100", "ok", "ok" if perto else str(pontos))
+            confere(f"Resposta {e} {quem} a vantagem existe", "ganha", g["resultado"])
+        confere(f"Resposta {e} pontos somam 100", "100", str(int(float(linhas[e, "Federal"]["ponto_fim"]))))
+    e = "Superior completo"
+    confere("Resposta: título do federal", "quatro vezes e meia", linhas[e, "Federal"]["vezes_texto"])
+    confere("Resposta: título da razão confere", "sim",
+            "sim" if 4.25 <= b0[e, "Federal"]["salario_servidor"] / b0[e, "Federal"]["salario_privado"] < 4.75 else "não")
+    confere("Resposta: federal em 100", str(int(float(linhas[e, "Federal"]["ponto_fim"]) - float(linhas[e, "Federal"]["ponto_ini"]))),
+            str(int(float(linhas[e, "Federal"]["federal_100"]))))
+    # o subtítulo da página: quem paga muito mais tem a menor parte dos novos
+    confere("Resposta: federal é a menor parte e o maior salário", "Federal Federal",
+            f"{min(esferas, key=lambda q: b0[e, q]['vinculos_servidor'])} {max(esferas, key=lambda q: b0[e, q]['salario_servidor'])}")
 
 
 def paginas_das_perguntas(sql: dict, confere, tabela) -> None:

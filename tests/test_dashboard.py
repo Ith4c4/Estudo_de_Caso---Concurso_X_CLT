@@ -30,7 +30,7 @@ def filtro(nome):
 
 
 def test_abas_na_ordem_aprovada():
-    assert list(PAGINAS) == ["Brasil", "Estados", "Rio: a exceção", "Rio: por que muda", "Profissões", "Por hora",
+    assert list(PAGINAS) == ["Resposta", "Brasil", "Estados", "Rio: a exceção", "Rio: por que muda", "Profissões", "Por hora",
                              "Demissões", "Cidades", "Como ler"]
 
 
@@ -40,11 +40,12 @@ def test_fontes_do_tema_como_no_rascunho():
         "fieldTitle": {"fontSize": 18}, "fieldValue": {"fontSize": 20}}
 
 
-def test_tema_escuro_igual_nos_dois_modos():
+def test_tema_claro_igual_nos_dois_modos():
     tema = PAINEL["uiSettings"]["theme"]
-    for chave, cor in [("canvasBackgroundColor", "#10161D"), ("widgetBackgroundColor", "#1B2530"),
-                       ("widgetBorderColor", "#2F3D4B"), ("fontColor", "#E8ECF0")]:
+    for chave, cor in [("canvasBackgroundColor", "#EEF0F0"), ("widgetBackgroundColor", "#FFFFFF"),
+                       ("widgetBorderColor", "#FFFFFF"), ("fontColor", "#16202E")]:
         assert tema[chave] == {"light": cor, "dark": cor}, chave
+    assert tema["fontFamily"] == "Inter"
 
 
 def test_toda_consulta_filtra_o_tempo_de_casa():
@@ -65,14 +66,18 @@ def test_graficos_so_em_vega_com_campos_declarados():
         lidos = {n["field"] for n in nos(spec) if isinstance(n.get("field"), str)}
         lidos |= set(re.findall(r"datum\.(\w+)", json.dumps(spec)))
         criados = {"coluna", "quanto", "label", "anos_texto", "linhas"}
+        for n in nos(spec):  # o que as transformações criam não vem da consulta
+            como = n.get("as", [])
+            criados |= set(como if isinstance(como, list) else [como])
         assert lidos - criados <= set(campos), (nome, lidos - set(campos))
 
 
 def test_sem_legenda_grade_eixo_de_valores_nem_fonte_pequena():
     for nome, spec in VEGA.items():
+        menor = 15 if nome in PAGINAS["Resposta"] else 16  # o visual aprovado usa 15 nas legendas pequenas
         for n in nos(spec):
             assert n.get("legend") is None and not n.get("grid"), nome
-            assert n.get("fontSize", 16) >= 16 and n.get("labelFontSize", 16) >= 16, nome
+            assert n.get("fontSize", 16) >= menor and n.get("labelFontSize", 16) >= menor, nome
             if n.get("type") == "quantitative" and "scale" in n:
                 assert n["axis"] is None, nome
     assert "Salário mínimo" not in json.dumps(VEGA, ensure_ascii=False)
@@ -281,3 +286,32 @@ def test_textos_aprovados_das_paginas_novas():
             assert trecho in textos_vega(nome), (nome, trecho)
     for trecho in ["PJ ou autônomos", "Depende", "de -5% a +5%", "população estimada de 2025 (IBGE)"]:
         assert trecho in TEXTO, trecho
+
+
+NOVAS = {"Privado": "#a3abb5", "Municipal": "#7fb2e5", "Estadual": "#2f74c0", "Federal": "#0c3b7a"}
+
+
+def test_resposta_na_grade_do_desenho_aprovado():
+    casas = {n: (i["position"]["x"], i["position"]["width"]) for n, i in PAGINAS["Resposta"].items()}
+    assert casas == {"resposta-titulo": (0, 12), "resposta-privado": (0, 3), "resposta-municipal": (3, 3),
+                     "resposta-estadual": (6, 3), "resposta-federal": (9, 3), "resposta-salario": (0, 7),
+                     "resposta-pontos": (7, 5), "resposta-medio": (0, 7), "resposta-parecida": (7, 5)}
+
+
+def test_resposta_le_tudo_da_gold():
+    assert "b0_brasil" in sql_de("resposta")
+    nomes = [n for n in PAGINAS["Resposta"] if n != "resposta-titulo"]
+    for nome in nomes:
+        assert WIDGETS[nome]["queries"][0]["query"]["datasetName"] == "resposta", nome
+    escrito = json.dumps([VEGA[n] for n in nomes], ensure_ascii=False)
+    escrito += "".join(WIDGETS["resposta-titulo"]["multilineTextboxSpec"]["lines"])
+    assert not re.search(r"3\.726|4\.422|7\.639|16\.815|2\.096|6\.078|\+19%|\+105|\+351|\+331|quatro vezes|13 em cada",
+                         escrito)
+
+
+def test_resposta_cores_e_titulos_a_esquerda():
+    for nome in ["resposta-salario", "resposta-pontos", "resposta-medio", "resposta-parecida"]:
+        spec = VEGA[nome]
+        assert spec["config"]["title"]["anchor"] == "start" and spec["title"]["subtitle"], nome
+        escalas = [n for n in nos(spec) if n.get("domain") == list(NOVAS) and "range" in n]
+        assert escalas and all(e["range"] == list(NOVAS.values()) for e in escalas), nome

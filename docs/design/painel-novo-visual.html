@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proposta do painel RAIS</title>
+<meta name="claude:search" content="Proposta de visual para um painel do Databricks sobre salário de servidor público e de empregado privado no Brasil em 2025. Três páginas navegáveis com números, mapa em quadradinhos, colunas, régua, área e gráfico de halteres por profissão. Mockup de dashboard, tema claro.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#16202e;--mut:#5b6675;--bg:#eef0f0;--card:#fff;--b1:#7fb2e5;--b2:#2f74c0;--b3:#0c3b7a;--red:#d9532c;--g:#a3abb5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+main{max-width:1320px;margin:0 auto;padding:20px 24px 48px}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px;border-bottom:1px solid #d3d8dc;margin-bottom:28px}
+nav button{font:500 16px Inter,Arial,sans-serif;color:var(--mut);background:none;border:0;border-bottom:3px solid transparent;padding:12px 2px;min-height:44px;cursor:pointer}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--b2)}
+nav button:focus-visible,.seg button:focus-visible{outline:2px solid var(--b2);outline-offset:2px}
+h1{font-size:clamp(28px,3.4vw,42px);line-height:1.1;letter-spacing:-.02em;margin:0 0 10px;font-weight:700;text-wrap:balance}
+.lead{font-size:19px;color:var(--mut);margin:0 0 28px;max-width:86ch}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.c{background:var(--card);border-radius:10px;padding:22px 24px}
+.w3{grid-column:span 3}.w4{grid-column:span 4}.w5{grid-column:span 5}.w7{grid-column:span 7}.w8{grid-column:span 8}.w12{grid-column:span 12}
+h2{font-size:20px;line-height:1.3;margin:0 0 2px;font-weight:600}
+.s{color:var(--mut);font-size:15px;margin:0 0 14px}
+.k b{display:block;font-size:46px;line-height:1.1;letter-spacing:-.03em;font-weight:700;margin:4px 0 2px}
+.k span{font-size:16px;font-weight:600}.k small{display:block;font-size:15px;color:var(--mut)}
+.v{width:100%}.vega-embed{width:100%}
+.seg{display:inline-flex;background:#e8ebed;border-radius:8px;padding:3px;margin-bottom:12px}
+.seg button{font:500 15px Inter,Arial,sans-serif;border:0;background:none;color:var(--mut);padding:8px 16px;min-height:40px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;color:var(--mut);margin-bottom:6px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+.big{font-size:54px;font-weight:700;letter-spacing:-.03em;line-height:1.05;color:var(--red)}
+section[hidden]{display:none}
+@media(max-width:900px){main{padding:12px 16px 40px}.w3{grid-column:span 6}.w4,.w5,.w7,.w8{grid-column:span 12}.c{padding:18px 16px}.w8{overflow-x:auto}#pro{min-width:600px}.k b{font-size:clamp(27px,7.4vw,36px);white-space:nowrap}}
+</style></head><body><main>
+<nav role="tablist" aria-label="Páginas">
+<button role="tab" id="t0" aria-selected="true">Resposta</button><button role="tab" id="t1" aria-selected="false">Estados e cidades</button><button role="tab" id="t2" aria-selected="false">Profissões</button></nav>
+
+<section id="p0" role="tabpanel" aria-labelledby="t0">
+<h1>Passar em concurso é ficar bem de vida?</h1>
+<p class="lead">No salário, sim. Mas o concurso que paga muito mais é onde está a menor parte dos servidores novos.</p>
+<div class="grid">
+<div class="c k w3"><span>Privado</span><b>R$ 3.726</b><small>salário de referência</small></div>
+<div class="c k w3"><span>Municipal</span><b style="color:#4a8fd0">+19%</b><small>R$ 4.422 por mês</small></div>
+<div class="c k w3"><span>Estadual</span><b style="color:var(--b2)">+105%</b><small>R$ 7.639 por mês</small></div>
+<div class="c k w3"><span>Federal</span><b style="color:var(--b3)">+351%</b><small>R$ 16.815 por mês</small></div>
+<div class="c w7"><h2>O federal paga quatro vezes e meia o privado</h2><p class="s">Salário mediano, com faculdade e até 3 anos de casa</p><div class="v" id="sal" style="height:290px"></div></div>
+<div class="c w5"><h2>Só 13 em cada 100 estão no federal</h2><p class="s">Cada ponto é 1 de cada 100 servidores novos</p><div class="v" id="waf" style="height:290px"></div></div>
+<div class="c w7"><h2>No ensino médio, a vantagem também existe</h2><p class="s">Salário mediano, até 3 anos de casa. Quanto mais à direita, maior o salário</p><div class="v" id="med" style="height:250px"></div></div>
+<div class="c w5"><h2>E comparando gente parecida?</h2><p class="s">Quanto o servidor com faculdade ganha a mais</p><div class="v" id="aju" style="height:250px"></div></div>
+</div></section>
+
+<section id="p1" role="tabpanel" aria-labelledby="t1" hidden>
+<h1>A prefeitura paga mais em 23 dos 26 estados</h1>
+<p class="lead">A vantagem costuma ser maior no Norte e no Nordeste. O Rio é o único estado em que a conta direta dá negativo.</p>
+<div class="grid">
+<div class="c w7"><h2>Quanto o servidor municipal ganha a mais</h2><p class="s">Com faculdade e até 3 anos de casa. Contorno: depende da comparação. Cinza: falta salário</p><div class="v" id="map" style="height:620px"></div></div>
+<div class="c w5"><h2>A vantagem aparece em cidade de todo tamanho</h2><p class="s">Salário mediano por número de habitantes, com faculdade</p><div class="key"><span><i style="background:var(--g)"></i>Privado</span><span><i style="background:var(--b2)"></i>Municipal</span></div><div class="v" id="cid" style="height:300px"></div>
+<h2 style="margin-top:22px">Na cidade pequena, a prefeitura é o grande empregador</h2><p class="s">Parte da prefeitura no emprego formal</p><div class="v" id="pre" style="height:190px"></div></div>
+</div></section>
+
+<section id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+<h1>Por hora, o médico é quem perde</h1>
+<p class="lead">Na maioria das profissões, o servidor ganha mais. Troque entre hora e mês para ver o que muda.</p>
+<div class="grid">
+<div class="c w8"><div class="seg" role="group" aria-label="Medida"><button id="mh" aria-pressed="true">Por hora</button><button id="mm" aria-pressed="false">Por mês</button></div>
+<div class="key"><span><i style="background:var(--g)"></i>Privado</span><span><i style="background:var(--b2)"></i>Servidor ganha</span><span><i style="background:var(--red)"></i>Servidor perde</span><span><i style="border:2px solid var(--ink)"></i>Depende</span></div>
+<div class="v" id="pro" style="height:640px"></div></div>
+<div class="w4" style="display:grid;gap:16px;align-content:start">
+<div class="c"><h2>Médico servidor, por hora</h2><div class="big">−30%</div><p class="s" style="margin:6px 0 0">R$ 91,80 contra R$ 131,50 no privado</p></div>
+<div class="c"><h2>O motivo está nas horas</h2><p class="s">Cada tracinho é uma hora por semana, na mediana</p><div class="v" id="hor" style="height:130px"></div></div>
+<div class="c"><h2>Cuidado ao ler</h2><p style="margin:6px 0 0">Muitos médicos do privado trabalham como PJ ou autônomos e não aparecem na RAIS. A comparação é só com carteira assinada.</p></div>
+<div class="c"><h2>Professor com doutorado</h2><p style="margin:6px 0 0">Por mês, o servidor ganha <b>+216%</b>. Por hora, só <b>+14%</b>: no privado, muitos contratos são de poucas horas.</p></div>
+</div></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/vega@5.30.0/build/vega.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-lite@5.21.0/build/vega-lite.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-embed@6.26.0/build/vega-embed.min.js"></script>
+<script>
+{
+const S=innerWidth<560;const INK='#16202e',MUT='#5b6675',G='#a3abb5',B1='#7fb2e5',B2='#2f74c0',B3='#0c3b7a',RED='#d9532c',ESF=['Privado','Municipal','Estadual','Federal'],COR=[G,B1,B2,B3];
+const cfg={font:'Inter, Arial, sans-serif',view:{stroke:null},axis:{domain:false,ticks:false,labelFontSize:16,labelColor:INK,grid:false,title:null,labelLimit:260},text:{fontSize:16,color:INK}};
+const rs=v=>'R$ '+Math.round(v).toLocaleString('pt-BR'),pc=v=>(v>0?'+':v<0?'−':'')+Math.round(Math.abs(v))+'%';
+const show=(id,s)=>vegaEmbed('#'+id,{$schema:'https://vega.github.io/schema/vega-lite/v5.json',width:'container',height:'container',background:'transparent',autosize:{type:'fit',contains:'padding'},config:cfg,...s},{actions:false,renderer:'svg'});
+const Y=(f,sort,x={})=>({field:f,type:'nominal',sort,axis:{labelPadding:10},...x});
+const colunas=(id,d)=>show(id,{data:{values:d.map((v,i)=>({q:ESF[i],v,t:rs(v)}))},encoding:{x:{field:'q',type:'nominal',sort:ESF,axis:{labelAngle:0,labelPadding:10},scale:{paddingInner:.62,paddingOuter:.3}},y:{field:'v',type:'quantitative',axis:null,scale:{domain:[0,19000]}}},layer:[
+ {mark:{type:'bar',cornerRadiusEnd:5},encoding:{color:{field:'q',scale:{domain:ESF,range:COR},legend:null}}},
+ {mark:{type:'rule',strokeDash:[4,4],color:MUT},encoding:{y:{datum:d[0]},x:null}},
+ {mark:{type:'text',baseline:'bottom',dy:-8,fontSize:S?14:18,fontWeight:600},encoding:{text:{field:'t'}}}]});
+const regua=(id,d)=>{const v=d.map((v,i)=>({q:ESF[i],v,t:rs(v),l:i%2})),x={field:'v',type:'quantitative',axis:null,scale:{domain:[1600,7600],nice:false,zero:false}};
+ const tx=(f,dy,l)=>({transform:[{filter:'datum.l=='+l}],mark:{type:'text',dy,fontSize:f=='q'?16:S?17:21,fontWeight:f=='q'?400:700},encoding:{x,text:{field:f},color:{value:f=='q'?MUT:INK}}});
+ const fio=(a,b,c)=>({data:{values:[{a,b}]},mark:{type:'rule',strokeWidth:7,color:c,strokeCap:'round'},encoding:{x:{field:'a',type:'quantitative'},x2:{field:'b'}}});
+ show(id,{data:{values:v},layer:[fio(1600,7600,'#e3e7ea'),fio(d[0],d[3],'#cfe0f2'),{mark:{type:'circle',size:S?600:900,opacity:1},encoding:{x,color:{field:'q',scale:{domain:ESF,range:COR},legend:null}}},tx('q',-62,0),tx('t',-38,0),tx('q',38,1),tx('t',62,1)]});};
+const A1=S?'Direta':'Conta direta',A2=S?'Ajustada':'Cidade e idade parecidas';
+const pages=[()=>{
+ colunas('sal',[3726,4422,7639,16815]);regua('med',[2096,2748,6078,7079]);
+ const w=[];for(let i=0;i<100;i++)w.push({x:i%10,y:Math.floor(i/10),e:i<58?'Municipal':i<87?'Estadual':'Federal'});
+ show('waf',{data:{values:w},layer:[{mark:{type:'circle',size:S?120:300,opacity:1},encoding:{x:{field:'x',type:'quantitative',axis:null,scale:{domain:[-.6,S?19:15.5]}},y:{field:'y',type:'quantitative',axis:null,scale:{domain:[9.7,-.7]}},color:{field:'e',scale:{domain:ESF,range:COR},legend:null}}},
+ {data:{values:[{y:2.4,n:'58',e:'Municipal'},{y:6.9,n:'29',e:'Estadual'},{y:9,n:'13',e:'Federal'}]},encoding:{y:{field:'y',type:'quantitative'}},layer:[{mark:{type:'text',align:'left',fontSize:26,fontWeight:700},encoding:{x:{datum:10.1},text:{field:'n'},color:{field:'e',scale:{domain:ESF,range:COR}}}},{mark:{type:'text',align:'left',fontSize:16},encoding:{x:{datum:S?12.6:11.7},text:{field:'e'}}}]}]});
+ const a=[['Municipal',19,31],['Estadual',105,101],['Federal',351,331]].flatMap(r=>[{e:r[0],q:A1,v:r[1]},{e:r[0],q:A2,v:r[2]}]).map(r=>({...r,t:pc(r.v)}));
+ const q=[A1,A2];
+ show('aju',{data:{values:a},encoding:{x:{field:'q',type:'nominal',sort:q,axis:{labelAngle:0,orient:'top',labelFontSize:15,labelColor:MUT,labelPadding:8,labelLimit:220},scale:{type:'point',padding:S?1.25:.55}},y:{field:'v',type:'quantitative',axis:null,scale:{domain:[0,370]}},color:{field:'e',scale:{domain:ESF,range:COR},legend:null}},layer:[{mark:{type:'line',strokeWidth:4,point:{size:130,filled:true,opacity:1}}},
+ {transform:[{filter:'datum.q=="'+A1+'"'},{calculate:"datum.e+'  '+datum.t",as:'l'}],mark:{type:'text',align:'right',dx:S?-10:-14,fontSize:S?14:16},encoding:{text:{field:'l'},color:{value:INK}}},{transform:[{filter:'datum.q!="'+A1+'"'}],mark:{type:'text',align:'left',dx:14,fontSize:18,fontWeight:700},encoding:{text:{field:'t'},color:{value:INK}}}]});
+},()=>{
+ const M=[['RR',0,1,72.49],['AP',0,2,null],['AM',1,1,7.49],['PA',1,2,77.9],['MA',1,3,55.2],['CE',1,4,47],['RN',1,5,101.2],['AC',2,0,86.48],['RO',2,1,82.8],['TO',2,2,79.1],['PI',2,3,65],['PE',2,4,59.4],['PB',2,5,78.1],['MT',3,1,55.49],['GO',3,2,46.52],['BA',3,3,32.52],['SE',3,4,86.49],['AL',3,5,25.2],['MS',4,1,59.8],['SP',4,2,12.7],['MG',4,3,15.7],['ES',4,4,.8],['PR',5,2,13.1],['RJ',5,3,-1.8],['RS',6,1,9],['SC',6,2,44.6]].map(([u,r,c,v])=>({u,r,c,v,k:v==null?'na':u=='RJ'||u=='ES'?'dep':'ok',t:v==null?'–':pc(v),w:v>50}));
+ const pos={x:{field:'c',type:'ordinal',axis:null,scale:{paddingInner:.07}},y:{field:'r',type:'ordinal',axis:null,scale:{paddingInner:.07}}};
+ const tx=(dy,f,s,w)=>({mark:{type:'text',dy,fontSize:s,fontWeight:w},encoding:{text:{field:f},color:{condition:{test:'datum.w',value:'#fff'},value:INK}}});
+ show('map',{data:{values:M},encoding:pos,layer:[{transform:[{filter:"datum.k=='ok'"}],mark:{type:'rect',cornerRadius:8},encoding:{color:{field:'v',type:'quantitative',scale:{type:'threshold',domain:[25,50,75],range:['#d4e5f6','#9cc4ec',B2,B3]},legend:null}}},{transform:[{filter:"datum.k=='dep'"}],mark:{type:'rect',cornerRadius:8,fill:'#fff',stroke:INK,strokeWidth:2}},{transform:[{filter:"datum.k=='na'"}],mark:{type:'rect',cornerRadius:8,fill:'#e3e6e9'}},tx(-13,'u',S?13:16,500),tx(11,'t',S?13:21,700)]});
+ const F=['até 20 mil','20 a 100 mil','100 a 500 mil','acima de 500 mil'];
+ show('cid',{data:{values:[[3033,3719],[3100,4171],[3448,4650],[4196,5249]].map((p,i)=>({f:F[i],p:p[0],s:p[1],t:pc((p[1]/p[0]-1)*100)}))},encoding:{y:Y('f',F)},layer:[{mark:{type:'rule',strokeWidth:8,color:'#cfe0f2'},encoding:{x:{field:'p',type:'quantitative',axis:null,scale:{domain:[S?2400:2800,S?7300:5900],zero:false}},x2:{field:'s'}}},{mark:{type:'circle',size:240,color:G,opacity:1},encoding:{x:{field:'p',type:'quantitative'}}},{mark:{type:'circle',size:240,color:B2,opacity:1},encoding:{x:{field:'s',type:'quantitative'}}},{mark:{type:'text',align:'left',dx:15,fontSize:18,fontWeight:700},encoding:{x:{field:'s',type:'quantitative'},text:{field:'t'}}}]});
+ const FS=S?['até 20','20 a 100','100 a 500','500 +']:['até 20 mil','20 a 100 mil','100 a 500 mil','+ de 500 mil'];
+ show('pre',{data:{values:[37,22,11,5].map((v,i)=>({f:FS[i],v,t:v+'%'}))},encoding:{x:{field:'f',type:'nominal',sort:FS,axis:{labelAngle:0,labelPadding:8,labelFontSize:14},scale:{type:'point',padding:.45}},y:{field:'v',type:'quantitative',axis:null,scale:{domain:[0,48]}}},layer:[{mark:{type:'area',color:'#d4e5f6',line:{color:B2,strokeWidth:3}}},{mark:{type:'circle',size:130,color:B2,opacity:1}},{mark:{type:'text',dy:-17,fontSize:17,fontWeight:700},encoding:{text:{field:'t'}}}]});
+},()=>{prof('h');
+ const H=[];for(const[q,n]of[['Privado',22],['Servidor',40]])for(let i=0;i<n;i++)H.push({q,i,n});
+ show('hor',{data:{values:H},encoding:{y:Y('q',['Privado','Servidor'])},layer:[{mark:{type:'tick',thickness:3,size:30,opacity:1},encoding:{x:{field:'i',type:'quantitative',axis:null,scale:{domain:[-1,47]}},color:{field:'q',scale:{domain:['Privado','Servidor'],range:[G,B2]},legend:null}}},{transform:[{filter:'datum.i==datum.n-1'}],mark:{type:'text',align:'left',dx:9,fontSize:18,fontWeight:700},encoding:{x:{field:'i',type:'quantitative'},text:{field:'n'}}}]});
+}];
+const P=[['Médico',91.8,131.5,-30.2,13643.6,12414.7,9.9],['Analista de TI',88.1,30.7,187.3,15238,5908,157.9],['Prof. universitário (doutorado)',84.2,74,13.8,14592.5,4619.9,215.9],['Advogado',69,25.7,168.9,11603.6,4634,150.4],['Engenheiro civil',51,55.8,-8.5,8430,10033.7,-16],['Prof. universitário (mestrado)',49.9,53.6,-6.8,8521,2964.7,187.4],['Contador',49.3,23.5,109.9,8345,4423.5,88.7],['Dentista',43.7,49.8,-12.3,6794,6055.7,12.2],['Enfermeiro',36.9,30.2,22.1,6133,5070,21],['Prof. universitário (graduação)',36.3,35.2,3,5912,2292,157.9],['Prof. da educação básica',31.3,26,20.3,4726,2578,83.3],['Assistente social',29.8,26.7,11.9,4746,3436.5,38.1],['Psicólogo',29.1,25.6,13.4,4676,3457,35.2],['Técnico de TI',22.7,12.5,82,3922,2290,71.3],['Técnico de enfermagem',22.1,19.5,13.2,3769,3199.5,17.8],['Motorista',18.1,15.1,19.7,3150,2959,6.5],['Assistente administrativo',17.9,11.4,56.6,3067,2134,43.7]];
+const DEP={h:['Engenheiro civil','Dentista','Prof. universitário (graduação)','Prof. universitário (mestrado)'],m:['Engenheiro civil']};
+function prof(m){const o=m=='h'?1:4,d=P.map(r=>({n:r[0],s:r[o],p:r[o+1],t:pc(r[o+2]),k:DEP[m].includes(r[0])?'d':r[o+2]<0?'x':'g'}));
+ const max=Math.max(...d.flatMap(r=>[r.s,r.p])),x=(f,e={})=>({field:f,type:'quantitative',scale:{domain:[0,max*1.16]},axis:{orient:'top',tickCount:4,grid:true,gridColor:'#e6e9ec',labelFontSize:14,labelColor:MUT,labelExpr:m=='h'?"'R$ '+datum.value":"'R$ '+replace(format(datum.value,',.0f'),',','.')"},...e});
+ const C={condition:[{test:"datum.k=='x'",value:RED},{test:"datum.k=='d'",value:'#fff'}],value:B2};
+ show('pro',{data:{values:d},encoding:{y:Y('n',{field:'s',order:'descending'})},layer:[{mark:{type:'rule',strokeWidth:7},encoding:{x:x('p'),x2:{field:'s'},color:{condition:[{test:"datum.k=='x'",value:'#f3c9bb'},{test:"datum.k=='d'",value:'#dfe3e7'}],value:'#cfe0f2'}}},{mark:{type:'circle',size:190,color:G,opacity:1},encoding:{x:x('p')}},{mark:{type:'point',filled:true,size:190,opacity:1,strokeWidth:2},encoding:{x:x('s'),fill:C,stroke:{condition:[{test:"datum.k=='x'",value:RED},{test:"datum.k=='d'",value:INK}],value:B2}}},
+ {transform:[{calculate:'max(datum.s,datum.p)',as:'mx'}],mark:{type:'text',align:'left',dx:15,fontSize:17,fontWeight:700},encoding:{x:x('mx'),text:{field:'t'},color:{condition:[{test:"datum.k=='x'",value:RED},{test:"datum.k=='d'",value:MUT}],value:INK}}}]});}
+const done=[];function go(i){for(let j=0;j<3;j++){document.getElementById('p'+j).hidden=j!=i;document.getElementById('t'+j).setAttribute('aria-selected',j==i)}if(!done[i]){done[i]=1;pages[i]()}window.dispatchEvent(new Event('resize'));}
+for(let j=0;j<3;j++)document.getElementById('t'+j).onclick=()=>go(j);
+for(const m of['h','m'])document.getElementById('m'+m).onclick=()=>{prof(m);document.getElementById('mh').setAttribute('aria-pressed',m=='h');document.getElementById('mm').setAttribute('aria-pressed',m=='m')};
+go(0);
+}
+</script></body></html>
