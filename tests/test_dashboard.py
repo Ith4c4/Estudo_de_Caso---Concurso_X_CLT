@@ -151,7 +151,7 @@ def test_avisos_das_abas_antigas_continuam():
                       "arredondados", "começou 2025 empregado"],
         "Como ler": ["PJ ou autônomos", "Depende", "de -5% a +5%", "população estimada de 2025 (IBGE)", "R$ 1.518",
                      "estatais e outros celetistas públicos", "Estabilidade, aposentadoria e FGTS",
-                     "https://github.com/Ith4c4/concurso-ou-clt"],
+                     "https://github.com/Ith4c4/Estudo_de_Caso---Concurso_X_CLT"],
     }.items():
         for trecho in trechos:
             assert trecho in escrito_em(pagina), (pagina, trecho)
