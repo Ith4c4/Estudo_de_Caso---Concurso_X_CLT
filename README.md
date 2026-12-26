@@ -238,7 +238,9 @@ Para regravar os relatórios em `docs\analises`: `resultados_b.py` (fase B) e `r
 
 ### O que foi testado do zero
 
-CLONE_AQUI
+Em 25/12/2026, num clone novo: o bloco 1, como está escrito (instalação e testes: 272 passaram e 1 foi pulado, o que lê o dicionário ainda não baixado), e `databricks bundle validate --strict -t free`, com um login que já existia na máquina. O `pip` usou pacotes já guardados em cache.
+
+**Não foi testado do zero:** os blocos 2 a 5 (download, filtro, cálculo no PC, login, criação do catálogo, envio, deploy, pipeline, publicação do painel e conferências). Essas etapas rodaram no ambiente original, em partes, e não seguindo estes blocos de ponta a ponta.
 
 ## Limites
 
